@@ -11,6 +11,11 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.22.1-alpha] - 2026-11-29
+
+- Floating button: the speed limit number is dark by day and light by night; it no longer stays white after the car switches from night to day.
+- Floating button: its colors, including the duration next to it, follow the car switching between day and night.
+
 ## [4.22.0-alpha] - 2026-11-28
 
 - Speed limits: moved out of developer options to Settings → Buttons → Show speed limit on floating button; the row opens Speed limit data.
