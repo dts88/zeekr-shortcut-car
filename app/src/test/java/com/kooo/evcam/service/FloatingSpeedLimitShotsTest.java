@@ -33,7 +33,8 @@ import java.io.File;
 
 /**
  * 悬浮按钮中间写限速（「设置 → 按键 → 悬浮按钮显示限速」，项目所有者 2026-11-28）：没在录、在录、等摄像头三种样子，
- * 各画「没有限速」「60」「110」。外圈照旧说录没录，数字代替中间的点 / 方块；数字是正文色（红色只标「正在录」）。
+ * 各画「没有限速」「60」「110」。数字代替中间的点 / 方块，是正文色；没在录、写着限速时外圈整圈录制红，像限速牌
+ * （项目所有者 2026-11-29）。
  *
  * <p>车机白天黑夜切换时按钮不重建（项目所有者 2026-11-29：白天时数字是白的，和淡粉的底分不清），
  * 按钮上的颜色都在画的时候照此刻的日夜取。</p>
@@ -124,6 +125,39 @@ public class FloatingSpeedLimitShotsTest {
             assertTrue("夜间是近白的字", count(one, nightText, size) > 50);
             assertEquals("夜间没有深色的字", 0, count(one, dayText, size));
         }
+    }
+
+    /**
+     * 外圈（项目所有者 2026-11-29）：没在录、写着限速时整圈录制红；没写限速、等摄像头照旧灰圈；在录照旧是轨道，
+     * 红弧从十二点走到 35%，量的是九点钟那一处。白天、夜间各一遍。
+     */
+    @Test
+    public void idleRingIsRedWithLimit() {
+        for (String theme : new String[] {Shots.DAY, Shots.NIGHT}) {
+            RuntimeEnvironment.setQualifiers(theme);
+            Context context = RuntimeEnvironment.getApplication();
+            int size = buttonSize(context);
+            int red = ContextCompat.getColor(context, R.color.recording);
+            int gray = ContextCompat.getColor(context, R.color.text_tertiary);
+            int track = ContextCompat.getColor(context, R.color.recording_track);
+            assertRing(context, size, false, false, "60", red);
+            assertRing(context, size, false, false, null, gray);
+            assertRing(context, size, true, true, "60", gray);
+            assertRing(context, size, true, false, "60", track);
+        }
+    }
+
+    private static void assertRing(Context context, int size, boolean recording, boolean waiting, String limit,
+            int expected) {
+        RecordingFloatingService.RecordingButtonView button = button(context, size);
+        button.setRecording(recording, waiting);
+        button.setProgress(0.35f);
+        button.setLimit(limit);
+        Bitmap one = alone(button, size);
+        float radius = size / 2f - 6;
+        int pixel = one.getPixel(Math.round(size / 2f - radius * 0.72f), Math.round(size / 2f));
+        assertTrue(String.format("外圈九点钟那一处是 #%08X，应为 #%08X（在录 %b，等摄像头 %b，限速 %s）",
+                pixel, expected, recording, waiting, limit), near(pixel, expected));
     }
 
     private void shot(String qualifiers, String tag) {
