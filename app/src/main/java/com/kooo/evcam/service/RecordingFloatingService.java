@@ -287,8 +287,8 @@ public class RecordingFloatingService extends Service {
     }
 
     /**
-     * 车机切换白天黑夜（或别的配置变了）：服务不像界面那样被重建，按钮在画的时候照此刻的日夜取色（ui-spec §八），
-     * 这里叫它当场重画一次，不等下一次状态、进度、限速变。
+     * 车机切换白天黑夜（或别的配置变了）：服务不像界面那样被重建（ui-spec §八）。按钮在画的时候照此刻的日夜取色，
+     * 这里叫它当场重画一次，不等下一次状态、进度、限速变；时长那一格重新上色。
      */
     @Override
     public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
@@ -296,6 +296,16 @@ public class RecordingFloatingService extends Service {
         if (recordingButton != null) {
             recordingButton.invalidate();
         }
+        if (timeTextView != null) {
+            paintTimeText(timeTextView);
+        }
+    }
+
+    /** 时长那一格的字和底，照此刻的日夜取：建的时候一次，车机切换白天黑夜时再一次。 */
+    static void paintTimeText(TextView view) {
+        Context context = view.getContext();
+        view.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
+        view.setBackgroundColor(ContextCompat.getColor(context, R.color.surface));
     }
 
     @Override
@@ -435,9 +445,8 @@ public class RecordingFloatingService extends Service {
 
         // 创建时间显示
         timeTextView = new TextView(this);
-        timeTextView.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        paintTimeText(timeTextView);
         timeTextView.setTextSize(timeTextSizeSp);
-        timeTextView.setBackgroundColor(ContextCompat.getColor(this, R.color.surface));
         // 根据按钮大小调整padding
         int padding = Math.max(8, buttonSize / 8);
         timeTextView.setPadding(padding, padding / 2, padding, padding / 2);
