@@ -725,7 +725,7 @@ public class RecordingFloatingService extends Service {
         private Paint backgroundPaint;
         private Paint iconPaint;
         private Paint shadowPaint;
-        /** 外面那一圈：待机、等摄像头是灰的空心圈，录制中是浅红的轨道。 */
+        /** 外面那一圈：待机、等摄像头是灰的空心圈（待机写着限速时整圈录制红），录制中是浅红的轨道。 */
         private Paint ringPaint;
         /** 录制中沿着轨道走的那一段，和主界面录制键的分段进度环同一个意思。 */
         private Paint progressPaint;
@@ -860,12 +860,19 @@ public class RecordingFloatingService extends Service {
             //
             // 待机时是<b>灰的空心圈</b> —— 合并之前那个「打开主界面」的悬浮按钮
             // 就长这样，而这个按钮默认干的也正是那件事。红色留给「正在录」。
+            // 例外：待机、中间写着限速时整圈录制红，像路边的限速牌（项目所有者 2026-11-29，ui-spec §八）；
+            // 和在录靠底色分（灰底整圈红 / 淡粉底红弧在走）。等摄像头照旧灰圈。
             float stroke = radius * 0.14f;
             float ringRadius = radius * 0.72f;
             ringPaint.setStrokeWidth(stroke);
             progressPaint.setStrokeWidth(stroke);
-            ringPaint.setColor(ContextCompat.getColor(getContext(),
-                    live ? R.color.recording_track : R.color.text_tertiary));
+            int ring = R.color.text_tertiary;
+            if (live) {
+                ring = R.color.recording_track;
+            } else if (!isRecording && limitText != null) {
+                ring = R.color.recording;
+            }
+            ringPaint.setColor(ContextCompat.getColor(getContext(), ring));
             canvas.drawCircle(centerX, centerY, ringRadius, ringPaint);
 
             if (isRecording) {
