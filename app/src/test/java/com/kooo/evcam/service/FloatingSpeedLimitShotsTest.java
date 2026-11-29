@@ -7,11 +7,13 @@
 
 package com.kooo.evcam.service;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.view.View;
 
 import androidx.core.content.ContextCompat;
@@ -30,13 +32,19 @@ import org.robolectric.annotation.GraphicsMode;
 import java.io.File;
 
 /**
- * 悬浮按钮中间写限速（开发者选项，项目所有者 2026-11-28）：没在录、在录、等摄像头三种样子，各画「没有限速」「60」「110」。
- * 外圈照旧说录没录，数字代替中间的点 / 方块；数字是正文色（红色只标「正在录」）。
+ * 悬浮按钮中间写限速（「设置 → 按键 → 悬浮按钮显示限速」，项目所有者 2026-11-28）：没在录、在录、等摄像头三种样子，
+ * 各画「没有限速」「60」「110」。外圈照旧说录没录，数字代替中间的点 / 方块；数字是正文色（红色只标「正在录」）。
+ *
+ * <p>车机白天黑夜切换时按钮不重建（项目所有者 2026-11-29：白天时数字是白的，和淡粉的底分不清），
+ * 按钮上的颜色都在画的时候照此刻的日夜取。</p>
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class FloatingSpeedLimitShotsTest {
+
+    /** 没在录、等摄像头、在录。 */
+    private static final boolean[][] STATES = {{false, false}, {true, true}, {true, false}};
 
     @Test
     public void byDay() {
@@ -48,11 +56,81 @@ public class FloatingSpeedLimitShotsTest {
         shot(Shots.NIGHT, "night");
     }
 
+    /** 给项目所有者看的那一张：上排白天、下排夜间，从左到右没在录、等摄像头、在录，都写 60。 */
+    @Test
+    public void allColors() {
+        RuntimeEnvironment.setQualifiers(Shots.DAY);
+        Context context = RuntimeEnvironment.getApplication();
+        int size = buttonSize(context);
+        int gap = Math.round(24 * context.getResources().getDisplayMetrics().density);
+        int band = size + 2 * gap;
+        Bitmap bitmap = Bitmap.createBitmap(gap + STATES.length * (size + gap), 2 * band, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        String[] themes = {Shots.DAY, Shots.NIGHT};
+        for (int row = 0; row < themes.length; row++) {
+            RuntimeEnvironment.setQualifiers(themes[row]);
+            canvas.save();
+            canvas.translate(0, row * band);
+            canvas.clipRect(0, 0, bitmap.getWidth(), band);
+            canvas.drawColor(ContextCompat.getColor(context, R.color.bg));
+            for (int col = 0; col < STATES.length; col++) {
+                RecordingFloatingService.RecordingButtonView button = button(context, size);
+                button.setRecording(STATES[col][0], STATES[col][1]);
+                button.setProgress(0.35f);
+                button.setLimit("60");
+                canvas.save();
+                canvas.translate(gap + col * (size + gap), gap);
+                button.draw(canvas);
+                canvas.restore();
+            }
+            canvas.restore();
+        }
+        File file = Shots.save(bitmap, "floating-speed-limit-colors");
+        assertTrue(file + " 是空的", file.length() > 2_000);
+    }
+
+    /**
+     * 按钮夜间建出来、车机切到白天再画：数字是白天的正文色（深色），不是夜间的（近白）；再切回夜间又是夜间的。
+     * 原来数字的颜色在建按钮那一刻定下，底色每次画时取，于是白天出现白字配淡粉的底。
+     */
+    @Test
+    public void followsDayNightSwitch() {
+        RuntimeEnvironment.setQualifiers(Shots.NIGHT);
+        Context context = RuntimeEnvironment.getApplication();
+        int size = buttonSize(context);
+        int dayText = 0xFF2A2B2E;
+        int nightText = 0xFFF0F1F2;
+        assertEquals(nightText, ContextCompat.getColor(context, R.color.text_primary));
+        RecordingFloatingService.RecordingButtonView[] buttons = new RecordingFloatingService.RecordingButtonView[STATES.length];
+        for (int i = 0; i < STATES.length; i++) {
+            buttons[i] = button(context, size);
+            buttons[i].setRecording(STATES[i][0], STATES[i][1]);
+            buttons[i].setProgress(0.35f);
+            buttons[i].setLimit("60");
+        }
+
+        RuntimeEnvironment.setQualifiers(Shots.DAY);
+        assertEquals(dayText, ContextCompat.getColor(context, R.color.text_primary));
+        Shots.save(row(context, buttons, size), "floating-speed-limit-night-to-day");
+        for (RecordingFloatingService.RecordingButtonView button : buttons) {
+            Bitmap one = alone(button, size);
+            assertTrue("白天是深色的字", count(one, dayText, size) > 50);
+            assertEquals("白天没有近白的字", 0, count(one, nightText, size));
+        }
+
+        RuntimeEnvironment.setQualifiers(Shots.NIGHT);
+        for (RecordingFloatingService.RecordingButtonView button : buttons) {
+            Bitmap one = alone(button, size);
+            assertTrue("夜间是近白的字", count(one, nightText, size) > 50);
+            assertEquals("夜间没有深色的字", 0, count(one, dayText, size));
+        }
+    }
+
     private void shot(String qualifiers, String tag) {
         RuntimeEnvironment.setQualifiers(qualifiers);
         Context context = RuntimeEnvironment.getApplication();
         float density = context.getResources().getDisplayMetrics().density;
-        int size = Math.round(new AppConfig(context).getRecordingFloatingButtonSizeDp() * density);
+        int size = buttonSize(context);
         int gap = Math.round(24 * density);
         String[] limits = {null, "60", "110"};
         boolean[][] states = {{false, false}, {true, false}, {true, true}};  // 没在录、在录、等摄像头
@@ -63,11 +141,7 @@ public class FloatingSpeedLimitShotsTest {
         canvas.drawColor(ContextCompat.getColor(context, R.color.bg));
         for (int row = 0; row < states.length; row++) {
             for (int col = 0; col < limits.length; col++) {
-                RecordingFloatingService.RecordingButtonView button =
-                        new RecordingFloatingService.RecordingButtonView(context, size);
-                button.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-                button.layout(0, 0, size, size);
+                RecordingFloatingService.RecordingButtonView button = button(context, size);
                 button.setRecording(states[row][0], states[row][1]);
                 button.setProgress(0.35f);
                 button.setLimit(limits[col]);
@@ -79,5 +153,63 @@ public class FloatingSpeedLimitShotsTest {
         }
         File file = Shots.save(bitmap, "floating-speed-limit-" + tag);
         assertTrue(file + " 是空的", file.length() > 2_000);
+    }
+
+    private static int buttonSize(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        return Math.round(new AppConfig(context).getRecordingFloatingButtonSizeDp() * density);
+    }
+
+    private static RecordingFloatingService.RecordingButtonView button(Context context, int size) {
+        RecordingFloatingService.RecordingButtonView button = new RecordingFloatingService.RecordingButtonView(context, size);
+        button.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+        button.layout(0, 0, size, size);
+        return button;
+    }
+
+    /** 几个按钮排成一行，底是此刻日夜的整屏底色。 */
+    private static Bitmap row(Context context, RecordingFloatingService.RecordingButtonView[] buttons, int size) {
+        int gap = Math.round(24 * context.getResources().getDisplayMetrics().density);
+        Bitmap bitmap = Bitmap.createBitmap(gap + buttons.length * (size + gap), size + 2 * gap, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(ContextCompat.getColor(context, R.color.bg));
+        for (int i = 0; i < buttons.length; i++) {
+            canvas.save();
+            canvas.translate(gap + i * (size + gap), gap);
+            buttons[i].draw(canvas);
+            canvas.restore();
+        }
+        return bitmap;
+    }
+
+    private static Bitmap alone(RecordingFloatingService.RecordingButtonView button, int size) {
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        button.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    /** 外圈里面（只有底色和数字的那一块）有几个点是这个颜色。 */
+    private static int count(Bitmap bitmap, int color, int size) {
+        float center = size / 2f;
+        float radius = (size / 2f - 6) * 0.6f;
+        int n = 0;
+        for (int y = 0; y < bitmap.getHeight(); y++) {
+            for (int x = 0; x < bitmap.getWidth(); x++) {
+                float dx = x + 0.5f - center;
+                float dy = y + 0.5f - center;
+                if (dx * dx + dy * dy <= radius * radius && near(bitmap.getPixel(x, y), color)) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static boolean near(int a, int b) {
+        return Color.alpha(a) == 255
+                && Math.abs(Color.red(a) - Color.red(b)) <= 3
+                && Math.abs(Color.green(a) - Color.green(b)) <= 3
+                && Math.abs(Color.blue(a) - Color.blue(b)) <= 3;
     }
 }
