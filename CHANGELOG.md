@@ -11,6 +11,10 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.23.0-alpha] - 2026-11-29
+
+- Floating button: when not recording, a shown speed limit has a full red ring, like a road sign; waiting for cameras keeps the gray ring.
+
 ## [4.22.1-alpha] - 2026-11-29
 
 - Floating button: the speed limit number is dark by day and light by night; it no longer stays white after the car switches from night to day.
