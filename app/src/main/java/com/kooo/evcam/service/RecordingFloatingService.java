@@ -286,6 +286,28 @@ public class RecordingFloatingService extends Service {
         return binder;
     }
 
+    /**
+     * 车机切换白天黑夜（或别的配置变了）：服务不像界面那样被重建（ui-spec §八）。按钮在画的时候照此刻的日夜取色，
+     * 这里叫它当场重画一次，不等下一次状态、进度、限速变；时长那一格重新上色。
+     */
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (recordingButton != null) {
+            recordingButton.invalidate();
+        }
+        if (timeTextView != null) {
+            paintTimeText(timeTextView);
+        }
+    }
+
+    /** 时长那一格的字和底，照此刻的日夜取：建的时候一次，车机切换白天黑夜时再一次。 */
+    static void paintTimeText(TextView view) {
+        Context context = view.getContext();
+        view.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
+        view.setBackgroundColor(ContextCompat.getColor(context, R.color.surface));
+    }
+
     @Override
     public void onDestroy() {
         com.kooo.evcam.blackbox.BlackBox.noteImportant("RecordingFloatingService onDestroy");
@@ -423,9 +445,8 @@ public class RecordingFloatingService extends Service {
 
         // 创建时间显示
         timeTextView = new TextView(this);
-        timeTextView.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        paintTimeText(timeTextView);
         timeTextView.setTextSize(timeTextSizeSp);
-        timeTextView.setBackgroundColor(ContextCompat.getColor(this, R.color.surface));
         // 根据按钮大小调整padding
         int padding = Math.max(8, buttonSize / 8);
         timeTextView.setPadding(padding, padding / 2, padding, padding / 2);
@@ -751,11 +772,9 @@ public class RecordingFloatingService extends Service {
             progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             progressPaint.setStyle(Paint.Style.STROKE);
             progressPaint.setStrokeCap(Paint.Cap.ROUND);
-            progressPaint.setColor(ContextCompat.getColor(getContext(), R.color.recording));
 
             // 限速的数：正文色、粗体，不用红（红色只标「正在录」，ui-spec §二）
             limitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            limitPaint.setColor(ContextCompat.getColor(getContext(), R.color.text_primary));
             limitPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             limitPaint.setTextAlign(Paint.Align.CENTER);
         }
@@ -805,9 +824,14 @@ public class RecordingFloatingService extends Service {
             // 和主界面那个录制键一样：底色只在两档之间走（待机、等摄像头 sunken、
             // 录制中 recording_quiet），红色始终只出现在中间那个点上。
             // 整块变红等于把「这个按钮」和「正在录」混为一谈。
+            //
+            // 颜色都在画的时候照此刻的日夜取：车机切换白天黑夜时按钮不重建（ui-spec §八）。数字的颜色原来在建按钮时
+            // 定下，夜间建的按钮到了白天是近白的字配淡粉的底（项目所有者 2026-11-29）。
             boolean live = isRecording && !waiting;
             backgroundPaint.setColor(ContextCompat.getColor(getContext(),
                     live ? R.color.recording_quiet : R.color.sunken));
+            progressPaint.setColor(ContextCompat.getColor(getContext(), R.color.recording));
+            limitPaint.setColor(ContextCompat.getColor(getContext(), R.color.text_primary));
 
             // 绘制阴影（iOS 风格）
             float shadowOffset = radius * 0.08f;
