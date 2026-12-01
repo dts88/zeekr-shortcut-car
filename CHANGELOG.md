@@ -11,6 +11,12 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.24.0-alpha] - 2026-12-01
+
+- Info bar: the rear seats show whether someone is sitting there; the car does not report rear seat belts, so they are never red.
+- Info bar: a seat with someone in it whose belt cannot be read is a solid gray block, the front passenger included (it used to show no data).
+- Vehicle signals: rear left, rear center and rear right seats.
+
 ## [4.23.0-alpha] - 2026-11-29
 
 - Floating button: when not recording, a shown speed limit has a full red ring, like a road sign; waiting for cameras keeps the gray ring.
