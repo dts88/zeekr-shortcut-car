@@ -11,6 +11,12 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.25.0-alpha] - 2026-12-01
+
+- Cluster: a speed limit sign in the top left corner of the navigation map while the floating button shows a speed limit; temporary size setting (80 to 140) under Buttons.
+- Blind spot view: Show on adds Cluster and Center screen and cluster; on the cluster the view fills the navigation map and shows one side at a time.
+- Cluster: both only show while the right side of the cluster shows the map.
+
 ## [4.24.0-alpha] - 2026-12-01
 
 - Info bar: the rear seats show whether someone is sitting there; the car does not report rear seat belts, so they are never red.
