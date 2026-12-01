@@ -453,6 +453,9 @@
     <string name="vi_belt_rear_right">Tali pinggang belakang kanan</string>
     <string name="vi_seat_driver">Tempat duduk pemandu</string>
     <string name="vi_seat_passenger">Tempat duduk penumpang</string>
+    <string name="vi_seat_rear_left">Tempat duduk belakang kiri</string>
+    <string name="vi_seat_rear_center">Tempat duduk belakang tengah</string>
+    <string name="vi_seat_rear_right">Tempat duduk belakang kanan</string>
     <string name="vi_mirror_dip_driver">Cermin pemandu, condong semasa undur</string>
     <string name="vi_mirror_dip_passenger">Cermin penumpang, condong semasa undur</string>
     <string name="vi_stock_360">Paparan 360 kilang</string>

@@ -137,6 +137,10 @@ public class InfoBarLayoutTest {
                 {Signal.BRAKE_PEDAL, InfoBarLayout.Cell.PEDALS},
                 {Signal.SEAT_DRIVER, InfoBarLayout.Cell.CABIN},
                 {Signal.SEAT_PASSENGER, InfoBarLayout.Cell.CABIN},
+                // 后排座位有没有人（项目所有者 2026-12-01）
+                {Signal.SEAT_REAR_LEFT, InfoBarLayout.Cell.CABIN},
+                {Signal.SEAT_REAR_CENTER, InfoBarLayout.Cell.CABIN},
+                {Signal.SEAT_REAR_RIGHT, InfoBarLayout.Cell.CABIN},
                 // 驾驶模式画成挡位框的颜色（项目所有者 2026-10-21），不再是文字格
                 {Signal.DRIVE_MODE, InfoBarLayout.Cell.GEAR},
                 // 后视镜上的灯画成转向灯箭头的边框（项目所有者 2026-11-03）：只勾灯也带出这一格
@@ -177,6 +181,18 @@ public class InfoBarLayoutTest {
         }
     }
 
+    /** 后排安全带车上读不到（Lab findings §2.169）：车厢图不拿来画，不在那一格；开发者勾了是文字格。 */
+    @Test
+    public void rearBeltsAreNotPartOfTheCabin() {
+        for (Signal s : new Signal[]{Signal.BELT_REAR_LEFT, Signal.BELT_REAR_CENTER, Signal.BELT_REAR_RIGHT}) {
+            assertFalse(s.name(), InfoBarLayout.Cell.CABIN.signals().contains(s));
+            assertTrue(s.name(), InfoBarLayout.cellsFor(s.name()).isEmpty());
+            List<InfoBarLayout.Placed> placed = InfoBarLayout.fit(SURROUND, pick(s));
+            assertEquals(s.name(), 1, placed.size());
+            assertEquals(s.name(), s, placed.get(0).text);
+        }
+    }
+
     /**
      * 系统信息页每一行说「勾上显示成哪几格」用的就是 {@link InfoBarLayout#cellsFor}：一项带出两格的两格都列，
      * 经纬度那一项是位置格，只在面板上的格不列；每一格都有名字。
@@ -199,14 +215,15 @@ public class InfoBarLayoutTest {
     }
 
     /**
-     * 新列进格子的信号（座椅、转向指示显示、刹车踏板）都已确认，跟着进默认；默认带出来的格不变，
+     * 新列进格子的信号（座椅、转向指示显示、刹车踏板，后排座位先用着）都能用，跟着进默认；默认带出来的格不变，
      * 没验证的、驾驶辅助那一格的不在默认里。
      */
     @Test
     public void theDefaultSelectionTakesTheNewlyListedSignals() {
         Set<String> defaults = InfoBarLayout.defaultSelection();
         for (Signal s : new Signal[]{Signal.SEAT_DRIVER, Signal.SEAT_PASSENGER, Signal.INDICATOR_DISPLAY,
-                Signal.BRAKE_PEDAL, Signal.BELT_DRIVER, Signal.BLIND_SPOT_LEFT, Signal.DOOR_WARNING_RIGHT}) {
+                Signal.BRAKE_PEDAL, Signal.BELT_DRIVER, Signal.BLIND_SPOT_LEFT, Signal.DOOR_WARNING_RIGHT,
+                Signal.SEAT_REAR_LEFT, Signal.SEAT_REAR_CENTER, Signal.SEAT_REAR_RIGHT}) {
             assertTrue(s.name(), defaults.contains(s.name()));
         }
         for (Signal s : new Signal[]{Signal.BELT_PASSENGER, Signal.BELT_REAR_LEFT, Signal.AEB, Signal.AUTO_HOLD,
@@ -216,7 +233,8 @@ public class InfoBarLayoutTest {
         Set<String> without = new LinkedHashSet<>(defaults);
         without.removeAll(Arrays.asList(Signal.SEAT_DRIVER.name(), Signal.SEAT_PASSENGER.name(),
                 Signal.INDICATOR_DISPLAY.name(), Signal.BRAKE_PEDAL.name(), Signal.BLIND_SPOT_LEFT.name(),
-                Signal.BLIND_SPOT_RIGHT.name(), Signal.DOOR_WARNING_LEFT.name(), Signal.DOOR_WARNING_RIGHT.name()));
+                Signal.BLIND_SPOT_RIGHT.name(), Signal.DOOR_WARNING_LEFT.name(), Signal.DOOR_WARNING_RIGHT.name(),
+                Signal.SEAT_REAR_LEFT.name(), Signal.SEAT_REAR_CENTER.name(), Signal.SEAT_REAR_RIGHT.name()));
         List<InfoBarLayout.Placed> before = InfoBarLayout.fit(SURROUND, without);
         List<InfoBarLayout.Placed> after = InfoBarLayout.fit(SURROUND, defaults);
         assertEquals(cellsOf(before), cellsOf(after));

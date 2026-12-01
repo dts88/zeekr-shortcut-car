@@ -451,6 +451,9 @@
     <string name="vi_belt_rear_right">حزام الأمان الخلفي الأيمن</string>
     <string name="vi_seat_driver">مقعد السائق</string>
     <string name="vi_seat_passenger">مقعد الراكب</string>
+    <string name="vi_seat_rear_left">المقعد الخلفي الأيسر</string>
+    <string name="vi_seat_rear_center">المقعد الخلفي الأوسط</string>
+    <string name="vi_seat_rear_right">المقعد الخلفي الأيمن</string>
     <string name="vi_mirror_dip_driver">إمالة مرآة السائق عند الرجوع للخلف</string>
     <string name="vi_mirror_dip_passenger">إمالة مرآة الراكب عند الرجوع للخلف</string>
     <string name="vi_stock_360">رؤية 360 الأصلية</string>
