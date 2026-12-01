@@ -114,7 +114,21 @@ public final class SettingsRegistry {
             "side_view_target", "显示位置", com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_BOTH,
             entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_CENTER, "中控屏", R.string.opt_side_view_target_center),
             entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_HUD, "HUD", R.string.opt_side_view_target_hud),
-            entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_BOTH, "中控屏和 HUD", R.string.opt_side_view_target_both));
+            entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_CLUSTER, "仪表", R.string.opt_side_view_target_cluster),
+            entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_BOTH, "中控屏和 HUD", R.string.opt_side_view_target_both),
+            entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_CENTER_CLUSTER, "中控屏和仪表",
+                    R.string.opt_side_view_target_center_cluster));
+
+    /**
+     * 仪表上的限速角标多大（边长，像素；项目所有者 2026-12-01 要的临时设置，定了大小就拿掉）：「按键」页一行分段，
+     * 项目所有者说的「滑块」。
+     */
+    public static final SettingSpec CLUSTER_LIMIT_SIZE = SettingSpec.of(
+            "cluster_limit_size", "仪表上的限速大小", "100",
+            entry("80", "80"),
+            entry("100", "100"),
+            entry("120", "120"),
+            entry("140", "140"));
 
     /**
      * 盲区画面的情境（项目所有者 2026-11-09）：哪几种情形显示画面，一档包含下一档（{@code zeekr.SideViewDecision.Mode}）；默认标准。
@@ -245,6 +259,7 @@ public final class SettingsRegistry {
             REARVIEW_VIEWS,
             SIDE_VIEW_TARGET,
             SIDE_VIEW_MODE,
+            CLUSTER_LIMIT_SIZE,
             FOOTAGE_AUDIO_SOURCE,
             SCREEN_OFF_FPS,
             DRIVE_SOUND_VOLUME,

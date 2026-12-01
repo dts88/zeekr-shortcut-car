@@ -57,12 +57,15 @@
     <string name="set_side_view_title">Blind spot view</string>
     <string name="set_side_view_summary">Shows the side camera on that side of the screen, depending on the chosen mode</string>
     <string name="set_side_view_min_speed_title">Minimum speed</string>
-    <string name="set_side_view_min_speed_summary">When the turn signal is on, not shown on the center screen below this speed (doesn\'t apply when that side\'s blind spot light is on, or on the HUD); 0 means no limit</string>
+    <string name="set_side_view_min_speed_summary">When the turn signal is on, not shown on the center screen below this speed (doesn\'t apply when that side\'s blind spot light is on, or on the HUD or cluster); 0 means no limit</string>
     <string name="side_view_close">Close Blind spot view</string>
     <string name="set_side_view_target_title">Show on</string>
     <string name="opt_side_view_target_center">Center screen</string>
     <string name="opt_side_view_target_hud">HUD</string>
     <string name="opt_side_view_target_both">Center screen and HUD</string>
+    <string name="opt_side_view_target_cluster">Cluster</string>
+    <string name="opt_side_view_target_center_cluster">Center screen and cluster</string>
+    <string name="set_cluster_map_note">Switch the right side of the cluster to the map to see it</string>
     <string name="set_group_side_view_hud">HUD picture</string>
     <string name="opt_side_view_mode_full">Full</string>
     <string name="opt_side_view_mode_standard">Standard</string>
@@ -1559,7 +1562,8 @@
     <string name="auto_import_pick">Choose a place</string>
     <!-- Speed limits (added to developer options by the owner 2026-11-28, moved to Settings → Buttons the same day after testing in the car). Approved by the owner 2026-11-28 -->
     <string name="set_speed_limit_title">Show speed limit on floating button</string>
-    <string name="set_speed_limit_summary">Shows the limit of the road you are on in the middle of the floating button, from downloaded speed limit data</string>
+    <string name="set_speed_limit_summary">Shows the limit of the road you are on in the middle of the floating button and on the cluster, from downloaded speed limit data</string>
+    <string name="set_cluster_limit_size_title">Speed limit size on the cluster (temporary)</string>
     <string name="set_speed_limit_data_title">Speed limit data</string>
     <string name="set_speed_limit_data_none">Not downloaded</string>
     <string name="set_speed_limit_data_some">Downloaded: %1$s</string>

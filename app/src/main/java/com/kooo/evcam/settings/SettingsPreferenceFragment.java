@@ -1516,6 +1516,16 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
         if (speedLimit != null) {
             speedLimit.setValue(SpeedLimitDataFragment.summary(requireContext()));
         }
+        // 仪表上的限速角标多大（临时，项目所有者 2026-12-01）：改了悬浮按钮那边当场换一个
+        bindSegmented("pref_cluster_limit_size", SettingsRegistry.CLUSTER_LIMIT_SIZE,
+                appConfig.getClusterLimitSizeValue(), value -> {
+                    appConfig.setClusterLimitSize(value);
+                    pushFloatingStyle();
+                });
+        SegmentedPreference clusterSize = findPreference("pref_cluster_limit_size");
+        if (clusterSize != null) {
+            clusterSize.setNote(getString(R.string.set_cluster_map_note));
+        }
         bindAccessories();
     }
 
@@ -2282,26 +2292,32 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
 
         boolean side = appConfig.isSideViewEnabled();
         String target = appConfig.getSideViewTarget();
-        boolean hudOnly = AppConfig.SIDE_VIEW_TARGET_HUD.equals(target);
-        boolean centerOnly = AppConfig.SIDE_VIEW_TARGET_CENTER.equals(target);
+        boolean onCenter = AppConfig.sideViewOnCenter(target);
         boolean minimal = AppConfig.SIDE_VIEW_MODE_MINIMAL.equals(appConfig.getSideViewMode());
         show("pref_side_view_target", side);
         show("pref_side_view_min_speed", side);
         show("pref_side_view_place", side);
         show("cat_side_view_hud", side);
-        // 最低车速、中控屏上的位置和大小只管中控屏；简洁里没有只打转向灯的那一种，最低车速也用不上
-        CharSequence onHud = reason(R.string.set_side_view_target_title, R.string.opt_side_view_target_hud);
-        block("pref_side_view_min_speed", hudOnly ? onHud
+        // 最低车速、中控屏上的位置和大小只管中控屏；简洁里没有只打转向灯的那一种，最低车速也用不上。
+        // 「HUD 画面」一组只管 HUD：显示位置里没有 HUD 时变灰（2026-12-01 起含仪表的两项也是）。原因写此刻选的那一档
+        CharSequence chosen = getString(R.string.reason_when, getString(R.string.set_side_view_target_title),
+                nameOf(SettingsRegistry.SIDE_VIEW_TARGET, target));
+        block("pref_side_view_min_speed", !onCenter ? chosen
                 : minimal ? reason(R.string.set_side_view_title, R.string.opt_side_view_mode_minimal) : null);
-        block("pref_side_view_place", hudOnly ? onHud : null);
-        block("cat_side_view_hud", centerOnly
-                ? reason(R.string.set_side_view_target_title, R.string.opt_side_view_target_center) : null);
+        block("pref_side_view_place", !onCenter ? chosen : null);
+        block("cat_side_view_hud", !AppConfig.sideViewOnHud(target) ? chosen : null);
+        // 选了含仪表的两项：下面一行小字提示把仪表右侧切到地图（项目所有者 2026-12-01）
+        SegmentedPreference targetRow = findPreference("pref_side_view_target");
+        if (targetRow != null) {
+            targetRow.setNote(AppConfig.sideViewOnCluster(target) ? getString(R.string.set_cluster_map_note) : null);
+        }
 
         boolean floating = appConfig.isRecordingFloatingEnabled();
         show("pref_floating_tap", floating);
         show("pref_floating_long_press", floating);
         show("pref_floating_appearance", floating);
         show("pref_speed_limit_on_button", floating);
+        show("pref_cluster_limit_size", floating && appConfig.isSpeedLimitOnButton());
 
         // 总开关下面的都跟着它（绑定的每一台是代码里加的行，AccessoryRows）
         androidx.preference.PreferenceCategory accessories = findPreference(AccessoryRows.CATEGORY_KEY);

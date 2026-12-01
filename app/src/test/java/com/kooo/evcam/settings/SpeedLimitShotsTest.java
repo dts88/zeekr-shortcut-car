@@ -123,6 +123,51 @@ public class SpeedLimitShotsTest {
         keysRow(Shots.DAY_EN, "day-en");
     }
 
+    /**
+     * 「仪表上的限速大小（临时）」（项目所有者 2026-12-01）：悬浮按钮显示限速开着才出现，分段 80 / 100 / 120 / 140，
+     * 默认 100，下面一行小字提示把仪表右侧切到地图；关掉悬浮按钮显示限速就收起。
+     */
+    @Test
+    public void clusterSizeRow() throws Exception {
+        clusterSizeRow(Shots.DAY, "day");
+    }
+
+    @Test
+    public void clusterSizeRowInEnglish() throws Exception {
+        clusterSizeRow(Shots.DAY_EN, "day-en");
+    }
+
+    private void clusterSizeRow(String qualifiers, String tag) throws Exception {
+        Context app = RuntimeEnvironment.getApplication();
+        AppConfig config = new AppConfig(app);
+        config.setRecordingFloatingEnabled(true);
+        config.setSpeedLimitOnButton(true);
+        install("SG", 20261128);
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        ShotActivity activity = Robolectric.buildActivity(ShotActivity.class).setup().get();
+        Shots.stillFrames(activity);
+        SettingsShellFragment shell = new SettingsShellFragment();
+        activity.getSupportFragmentManager().beginTransaction().replace(activity.container, shell).commitNow();
+        Shots.settle();
+        shell.showSection("screen_floating");
+        Shots.settle();
+        SettingsPreferenceFragment section = (SettingsPreferenceFragment)
+                shell.getChildFragmentManager().findFragmentById(R.id.settings_detail);
+        assertNotNull(section);
+        Preference size = section.findPreference("pref_cluster_limit_size");
+        assertNotNull(size);
+        assertTrue("悬浮按钮显示限速开着才出现", size.isVisible());
+        assertEquals("100", new AppConfig(app).getClusterLimitSizeValue());
+        File file = save(activity, "settings-keys-cluster-size-" + tag);
+        assertTrue(file + " 是空的", file.length() > 10_000);
+
+        SwitchNavPreference row = section.findPreference("pref_speed_limit_on_button");
+        assertNotNull(row);
+        assertTrue(row.callChangeListener(false));
+        Shots.settle();
+        assertFalse("关掉悬浮按钮显示限速就收起", size.isVisible());
+    }
+
     private void keysRow(String qualifiers, String tag) throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         AppConfig config = new AppConfig(app);

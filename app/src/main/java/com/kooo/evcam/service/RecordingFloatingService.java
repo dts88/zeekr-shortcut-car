@@ -121,6 +121,8 @@ public class RecordingFloatingService extends Service {
     private TextView timeTextView;
     /** 「悬浮按钮显示限速」开着、按钮在时才有（{@link #syncSpeedLimit}）。 */
     private com.kooo.evcam.speedlimit.LimitDisplay speedLimits;
+    /** 仪表上的限速角标（{@link ClusterLimitBadge}，项目所有者 2026-12-01）：跟着悬浮按钮显示限速。 */
+    private ClusterLimitBadge clusterBadge;
 
     // 布局参数
     private WindowManager.LayoutParams layoutParams;
@@ -590,6 +592,34 @@ public class RecordingFloatingService extends Service {
         } else if (!on) {
             stopSpeedLimit();
         }
+        syncClusterBadge(on);
+    }
+
+    /**
+     * 仪表上的限速角标（{@link ClusterLimitBadge}，项目所有者 2026-12-01）：悬浮按钮显示限速开着就有一个，和按钮同一份状态
+     * （{@link RecordingButtonView#setMirror}）；临时设置改了大小就换一个。
+     */
+    private void syncClusterBadge(boolean on) {
+        int size = appConfig.getClusterLimitSize();
+        if (clusterBadge != null && (!on || clusterBadge.size() != size)) {
+            stopClusterBadge();
+        }
+        if (on && clusterBadge == null) {
+            clusterBadge = new ClusterLimitBadge(this, size);
+        }
+        if (clusterBadge != null && recordingButton != null) {
+            recordingButton.setMirror(clusterBadge);
+        }
+    }
+
+    private void stopClusterBadge() {
+        if (recordingButton != null) {
+            recordingButton.setMirror(null);
+        }
+        if (clusterBadge != null) {
+            clusterBadge.stop();
+            clusterBadge = null;
+        }
     }
 
     private void stopSpeedLimit() {
@@ -600,6 +630,7 @@ public class RecordingFloatingService extends Service {
         if (recordingButton != null) {
             recordingButton.setLimit(null);
         }
+        stopClusterBadge();
     }
 
     // ========== 按钮动作 ==========
@@ -743,11 +774,43 @@ public class RecordingFloatingService extends Service {
         private float radius;
         private int buttonSize;
         private float cornerRadius;
+        /** 仪表上的限速角标（{@link ClusterLimitBadge}，项目所有者 2026-12-01）：没有方底和阴影，圈里填底色，圈的外沿贴着边。 */
+        private final boolean badge;
+        /** 同一份状态的另一处显示（仪表上的限速角标）：这里的状态一变就照样告诉它。 */
+        private Mirror mirror;
+
+        /** 外圈的半径、线宽占 {@link #radius} 的比例：按钮、角标同一套。 */
+        private static final float RING = 0.72f;
+        private static final float STROKE = 0.14f;
+
+        /** 照这个按钮的状态显示的另一处（{@link #setMirror}）。 */
+        interface Mirror {
+            void setRecording(boolean recording, boolean waiting);
+
+            void setProgress(float value);
+
+            void setLimit(String text);
+        }
 
         RecordingButtonView(Context context, int buttonSize) {
+            this(context, buttonSize, false);
+        }
+
+        RecordingButtonView(Context context, int buttonSize, boolean badge) {
             super(context);
             this.buttonSize = buttonSize;
+            this.badge = badge;
             init();
+        }
+
+        /** 状态照样给另一处（仪表上的限速角标）；接上时先把此刻的状态给它一遍。null = 不给了。 */
+        void setMirror(Mirror mirror) {
+            this.mirror = mirror;
+            if (mirror != null) {
+                mirror.setRecording(isRecording, waiting);
+                mirror.setProgress(progress);
+                mirror.setLimit(limitText);
+            }
         }
 
         private void init() {
@@ -784,6 +847,9 @@ public class RecordingFloatingService extends Service {
             if (!java.util.Objects.equals(text, limitText)) {
                 limitText = text;
                 invalidate();
+                if (mirror != null) {
+                    mirror.setLimit(text);
+                }
             }
         }
 
@@ -793,6 +859,9 @@ public class RecordingFloatingService extends Service {
             if (Math.abs(clamped - progress) > 0.002f) {
                 progress = clamped;
                 invalidate();
+                if (mirror != null) {
+                    mirror.setProgress(clamped);
+                }
             }
         }
 
@@ -800,6 +869,9 @@ public class RecordingFloatingService extends Service {
             isRecording = recording;
             waiting = waitingForCameras;
             invalidate();
+            if (mirror != null) {
+                mirror.setRecording(recording, waitingForCameras);
+            }
         }
 
         public void setButtonSize(int size) {
@@ -812,7 +884,8 @@ public class RecordingFloatingService extends Service {
             super.onSizeChanged(w, h, oldw, oldh);
             centerX = w / 2f;
             centerY = h / 2f;
-            radius = Math.min(w, h) / 2f - 6;
+            // 角标：圈的外沿（外圈半径 + 半个线宽）正好贴着边，不留空隙（项目所有者 2026-12-01）
+            radius = badge ? Math.min(w, h) / (2f * (RING + STROKE / 2f)) : Math.min(w, h) / 2f - 6;
             // iOS 风格圆角 - 圆形按钮但带轻微圆角
             cornerRadius = radius * 0.25f;
         }
@@ -833,28 +906,33 @@ public class RecordingFloatingService extends Service {
             progressPaint.setColor(ContextCompat.getColor(getContext(), R.color.recording));
             limitPaint.setColor(ContextCompat.getColor(getContext(), R.color.text_primary));
 
-            // 绘制阴影（iOS 风格）
-            float shadowOffset = radius * 0.08f;
-            canvas.drawRoundRect(
-                    centerX - radius + shadowOffset,
-                    centerY - radius + shadowOffset,
-                    centerX + radius + shadowOffset,
-                    centerY + radius + shadowOffset,
-                    cornerRadius,
-                    cornerRadius,
-                    shadowPaint
-            );
+            if (badge) {
+                // 角标：没有方底和阴影，圈里填按钮的底色 —— 数字压在仪表的地图上也看得清（项目所有者 2026-12-01）
+                canvas.drawCircle(centerX, centerY, radius * RING, backgroundPaint);
+            } else {
+                // 绘制阴影（iOS 风格）
+                float shadowOffset = radius * 0.08f;
+                canvas.drawRoundRect(
+                        centerX - radius + shadowOffset,
+                        centerY - radius + shadowOffset,
+                        centerX + radius + shadowOffset,
+                        centerY + radius + shadowOffset,
+                        cornerRadius,
+                        cornerRadius,
+                        shadowPaint
+                );
 
-            // 绘制圆角矩形背景（iOS 扁平化风格）
-            canvas.drawRoundRect(
-                    centerX - radius,
-                    centerY - radius,
-                    centerX + radius,
-                    centerY + radius,
-                    cornerRadius,
-                    cornerRadius,
-                    backgroundPaint
-            );
+                // 绘制圆角矩形背景（iOS 扁平化风格）
+                canvas.drawRoundRect(
+                        centerX - radius,
+                        centerY - radius,
+                        centerX + radius,
+                        centerY + radius,
+                        cornerRadius,
+                        cornerRadius,
+                        backgroundPaint
+                );
+            }
 
             // 外面那一圈，和主界面录制键的分段进度环一个意思。
             //
@@ -862,8 +940,8 @@ public class RecordingFloatingService extends Service {
             // 就长这样，而这个按钮默认干的也正是那件事。红色留给「正在录」。
             // 例外：待机、中间写着限速时整圈录制红，像路边的限速牌（项目所有者 2026-11-29，ui-spec §八）；
             // 和在录靠底色分（灰底整圈红 / 淡粉底红弧在走）。等摄像头照旧灰圈。
-            float stroke = radius * 0.14f;
-            float ringRadius = radius * 0.72f;
+            float stroke = radius * STROKE;
+            float ringRadius = radius * RING;
             ringPaint.setStrokeWidth(stroke);
             progressPaint.setStrokeWidth(stroke);
             int ring = R.color.text_tertiary;

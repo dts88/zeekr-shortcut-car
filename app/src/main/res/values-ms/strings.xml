@@ -57,12 +57,15 @@
     <string name="set_side_view_title">Paparan titik buta</string>
     <string name="set_side_view_summary">Memaparkan kamera sisi di sebelah skrin itu mengikut mod yang dipilih</string>
     <string name="set_side_view_min_speed_title">Kelajuan minimum</string>
-    <string name="set_side_view_min_speed_summary">Apabila lampu isyarat menyala, tidak dipaparkan pada skrin tengah di bawah kelajuan ini (tidak terpakai apabila lampu titik buta sebelah itu menyala, atau pada HUD); 0 bermaksud tiada had</string>
+    <string name="set_side_view_min_speed_summary">Apabila lampu isyarat menyala, tidak dipaparkan pada skrin tengah di bawah kelajuan ini (tidak terpakai apabila lampu titik buta sebelah itu menyala, atau pada HUD atau panel instrumen); 0 bermaksud tiada had</string>
     <string name="side_view_close">Tutup Paparan titik buta</string>
     <string name="set_side_view_target_title">Papar pada</string>
     <string name="opt_side_view_target_center">Skrin tengah</string>
     <string name="opt_side_view_target_hud">HUD</string>
     <string name="opt_side_view_target_both">Skrin tengah dan HUD</string>
+    <string name="opt_side_view_target_cluster">Panel instrumen</string>
+    <string name="opt_side_view_target_center_cluster">Skrin tengah dan panel instrumen</string>
+    <string name="set_cluster_map_note">Tukar bahagian kanan panel instrumen kepada peta untuk melihatnya</string>
     <string name="opt_side_view_mode_full">Penuh</string>
     <string name="opt_side_view_mode_standard">Piawai</string>
     <string name="opt_side_view_mode_minimal">Minimum</string>
@@ -1533,7 +1536,8 @@
     <string name="auto_import_pick">Pilih tempat</string>
     <!-- Had laju (ditambah pada pilihan pembangun oleh pemilik 2026-11-28, dipindahkan ke Tetapan → Butang pada hari yang sama selepas diuji dalam kereta). Diluluskan oleh pemilik 2026-11-28 -->
     <string name="set_speed_limit_title">Tunjukkan had laju pada butang terapung</string>
-    <string name="set_speed_limit_summary">Menunjukkan had laju jalan semasa di tengah butang terapung, daripada data had laju yang dimuat turun</string>
+    <string name="set_speed_limit_summary">Menunjukkan had laju jalan semasa di tengah butang terapung dan pada panel instrumen, daripada data had laju yang dimuat turun</string>
+    <string name="set_cluster_limit_size_title">Saiz had laju pada panel instrumen (sementara)</string>
     <string name="set_speed_limit_data_title">Data had laju</string>
     <string name="set_speed_limit_data_none">Belum dimuat turun</string>
     <string name="set_speed_limit_data_some">Dimuat turun: %1$s</string>

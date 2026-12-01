@@ -986,8 +986,12 @@ public final class DiagnosticsCollector {
         int hudId = HudScreen.find(candidates);
         sb.append("HUD（盲区画面投这一块）: ").append(bySize != HudScreen.NONE ? "id " + bySize + "（按尺寸 1440x480 找到）"
                 : hudId != HudScreen.NONE ? "id " + hudId + "（没有 1440x480 的屏，退到 id 3）" : "找不到").append('\n');
+        // 仪表（ClusterScreen：2560x536、不是主屏，按尺寸找；只有导航地图卡那一块看得见）：限速角标、盲区画面投这一块
+        int clusterId = ClusterScreen.find(candidates);
+        sb.append("仪表（限速角标、盲区画面投这一块）: ").append(clusterId != ClusterScreen.NONE
+                ? "id " + clusterId + "（按尺寸 2560x536 找到）" : "找不到").append('\n');
         String hudWindow = SideViewService.describeHud();
-        sb.append("HUD 盲区画面窗口: ").append(hudWindow == null ? "盲区画面没在运行" : hudWindow).append('\n');
+        sb.append("HUD / 仪表盲区画面窗口: ").append(hudWindow == null ? "盲区画面没在运行" : hudWindow).append('\n');
         if (displays.length <= 1) {
             sb.append(">> 只有一块屏，副屏推送不可用").append('\n');
         } else {

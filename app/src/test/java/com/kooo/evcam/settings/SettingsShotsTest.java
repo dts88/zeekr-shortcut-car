@@ -95,6 +95,45 @@ public class SettingsShotsTest {
         shoot(Shots.DAY, "day-on");
     }
 
+    /**
+     * 显示位置选了含仪表的一项（项目所有者 2026-12-01）：下面一行小字提示把仪表右侧切到地图；显示位置里没有 HUD，
+     * 「HUD 画面」一组变灰、写明原因；有中控屏，最低车速、中控屏上的位置和大小照常。
+     */
+    @Test
+    public void sideViewOnTheCluster() {
+        sideViewOnTheCluster(Shots.DAY, "day-cluster");
+    }
+
+    @Test
+    public void sideViewOnTheClusterInEnglish() {
+        sideViewOnTheCluster(Shots.DAY_EN, "day-cluster-en");
+    }
+
+    private void sideViewOnTheCluster(String qualifiers, String tag) {
+        AppConfig config = new AppConfig(RuntimeEnvironment.getApplication());
+        config.setSideViewEnabled(true);
+        config.setSideViewTarget(AppConfig.SIDE_VIEW_TARGET_CENTER_CLUSTER);
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        ShotActivity activity = Robolectric.buildActivity(ShotActivity.class).setup().get();
+        Shots.stillFrames(activity);
+        SettingsShellFragment shell = new SettingsShellFragment();
+        activity.getSupportFragmentManager().beginTransaction().replace(activity.container, shell).commitNow();
+        Shots.settle();
+        shell.showSection("screen_side_view");
+        Shots.settle();
+        SettingsPreferenceFragment section = (SettingsPreferenceFragment)
+                shell.getChildFragmentManager().findFragmentById(R.id.settings_detail);
+        assertNotNull(section);
+        Preference hud = section.findPreference("cat_side_view_hud");
+        assertNotNull(hud);
+        assertFalse("显示位置里没有 HUD：HUD 画面一组变灰", hud.isEnabled());
+        Preference minSpeed = section.findPreference("pref_side_view_min_speed");
+        assertNotNull(minSpeed);
+        assertTrue("有中控屏：最低车速照常", minSpeed.isEnabled());
+        File file = Shots.save(activity, "settings-side_view-" + tag);
+        assertTrue(file + " 是空的", file.length() > 10_000);
+    }
+
     @Test
     public void everySectionWithEverythingOnInEnglish() {
         AppConfig config = new AppConfig(RuntimeEnvironment.getApplication());
