@@ -1112,6 +1112,9 @@
     <!-- Bahagian pilihan pembangun -->
     <string name="set_section_developer">Pilihan pembangun</string>
     <string name="dev_permissions_title">Kebenaran</string>
+    <string name="dev_cluster_test_title">Corak ujian panel instrumen</string>
+    <string name="dev_cluster_test_summary">Memaparkan grid pada panel instrumen selama 20 saat: satu garisan setiap 100 piksel dengan koordinat; bingkai kuning menandakan kad peta. Gunakan semasa diletakkan</string>
+    <string name="dev_cluster_test_none">Paparan panel instrumen tidak ditemui</string>
     <string name="dev_permissions_summary">Urus kebenaran yang diperlukan apl</string>
     <string name="dev_perm_group_basic">Kebenaran asas</string>
     <string name="dev_perm_group_advanced">Kebenaran lanjutan</string>

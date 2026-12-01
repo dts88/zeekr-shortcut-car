@@ -1128,6 +1128,9 @@
     <!-- 开发者选项分区 -->
     <string name="set_section_developer">开发者选项</string>
     <string name="dev_permissions_title">权限设置</string>
+    <string name="dev_cluster_test_title">仪表测试图</string>
+    <string name="dev_cluster_test_summary">在仪表上显示 20 秒网格：每 100 像素一条线并标坐标，黄框是地图卡的位置。停车时用</string>
+    <string name="dev_cluster_test_none">找不到仪表那块屏</string>
     <string name="dev_permissions_summary">管理应用所需的各项权限</string>
     <string name="dev_perm_group_basic">基础权限</string>
     <string name="dev_perm_group_advanced">高级权限</string>

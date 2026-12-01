@@ -1132,6 +1132,9 @@
     <!-- Developer options section -->
     <string name="set_section_developer">Developer options</string>
     <string name="dev_permissions_title">Permissions</string>
+    <string name="dev_cluster_test_title">Cluster test pattern</string>
+    <string name="dev_cluster_test_summary">Shows a grid on the cluster for 20 seconds: a line every 100 pixels with coordinates; the yellow frame marks the map card. Use while parked</string>
+    <string name="dev_cluster_test_none">Cluster display not found</string>
     <string name="dev_permissions_summary">Manage the permissions the app needs</string>
     <string name="dev_perm_group_basic">Basic permissions</string>
     <string name="dev_perm_group_advanced">Advanced permissions</string>

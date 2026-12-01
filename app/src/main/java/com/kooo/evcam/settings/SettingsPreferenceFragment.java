@@ -2011,6 +2011,8 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
         // 于是下面四个入口一个都没接上，点了毫无反应，也不报错。
         onClick("pref_permissions",
                 pref -> openFragment(new PermissionsPreferenceFragment(), R.string.dev_permissions_title));
+        // 仪表测试图（项目所有者 2026-12-02）：仪表上开 20 秒满屏网格，看透出来的是哪一块
+        onClick("pref_cluster_test_pattern", pref -> com.kooo.evcam.zeekr.ClusterTestPattern.show(requireContext()));
 
         // 应用水印（2026-10-23 从录制页挪来）：应用名与版本（填了车牌号跟在后面）每一路 MediaCodec 录像、每一张照片都盖，
         // 和「时间水印」开不开无关（录像见 EglSurfaceEncoder.drawBrandOverlay，照片见 SingleCamera.addWatermark；

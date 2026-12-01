@@ -509,6 +509,12 @@
             android:title="@string/set_vehicle_status_title"
             android:summary="@string/set_vehicle_status_summary" />
 
+        <!-- 仪表测试图（项目所有者 2026-12-02）：照 Lab 的多屏探测，在仪表那块屏上开 20 秒满屏网格 -->
+        <Preference
+            android:key="pref_cluster_test_pattern"
+            android:title="@string/dev_cluster_test_title"
+            android:summary="@string/dev_cluster_test_summary" />
+
         <PreferenceCategory android:title="@string/set_section_recording">
 
             <ListPreference
