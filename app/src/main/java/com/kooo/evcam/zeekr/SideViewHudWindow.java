@@ -34,6 +34,7 @@ import android.widget.FrameLayout;
 import com.kooo.evcam.AppConfig;
 import com.kooo.evcam.AppLog;
 import com.kooo.evcam.AutoFitTextureView;
+import com.kooo.evcam.blackbox.BlackBox;
 
 /**
  * 盲区画面在 HUD 上的窗口（2026-10-21）：和中控屏那个（{@link SideViewWindow}）同一个画面（{@link SideViewPicture}），只换窗口。
@@ -103,6 +104,8 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     private Presentation presentation;
     private FrameLayout root;
     private boolean attached;
+    /** 这一次挂上以后，窗口实际落在屏上哪里、多大已经记进黑匣子了（每挂一次记一行）。 */
+    private boolean geometryNoted;
     private boolean night;
     /** 画面过的对比度曲线；对比度 100 时是 null（原样）。 */
     private Paint tonePaint;
@@ -276,6 +279,11 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     protected void placeWindow(Window window) {
     }
 
+    /** Presentation 用的主题：0 是它自己的默认主题（HUD）。 */
+    protected int presentationTheme() {
+        return 0;
+    }
+
     private Picture picture(int side) {
         return side == LaneCycle.RIGHT ? right : left;
     }
@@ -371,7 +379,10 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
                 return;
             }
             try {
-                Presentation p = new Presentation(getContext(), display);
+                int theme = presentationTheme();
+                Presentation p = theme == 0 ? new Presentation(getContext(), display)
+                        : new Presentation(getContext(), display, theme);
+                geometryNoted = false;
                 FrameLayout frame = new FrameLayout(p.getContext());
                 frame.setBackgroundColor(0);
                 frame.addView(this, new FrameLayout.LayoutParams(
@@ -471,6 +482,14 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         textureView.layout(0, 0, textureView.getMeasuredWidth(), textureView.getMeasuredHeight());
+        if (attached && !geometryNoted && getWidth() > 0) {
+            // 窗口实际落在屏上哪里、多大（2026-12-02：4.25.0 在仪表上什么也没看到，下一次对着这一行查）
+            geometryNoted = true;
+            int[] at = new int[2];
+            getLocationOnScreen(at);
+            BlackBox.note("盲区画面" + (cluster() ? "（仪表）" : "（HUD）") + "窗口：屏 " + display.getDisplayId()
+                    + " 上 (" + at[0] + ", " + at[1] + ") 起，" + getWidth() + "×" + getHeight());
+        }
     }
 
     @Override

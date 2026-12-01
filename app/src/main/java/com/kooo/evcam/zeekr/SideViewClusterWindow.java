@@ -9,7 +9,6 @@ package com.kooo.evcam.zeekr;
 
 import android.content.Context;
 import android.view.Display;
-import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -17,11 +16,11 @@ import com.kooo.evcam.AppConfig;
 
 /**
  * 盲区画面在仪表上的窗口（项目所有者 2026-12-01，ui-spec §九「仪表上的画面」）：和 HUD 那个（{@link SideViewHudWindow}）
- * 同一个窗口结构 —— 透明的 Presentation、一块画布、两侧各一份画面 —— 只换了几处：
+ * 同一个窗口结构 —— 铺满那块屏的透明 Presentation、一块画布、两侧各一份画面 —— 只换了几处：
  *
  * <ul>
- *   <li>开在仪表那块屏的导航地图卡上（{@link ClusterScreen#MAP_LEFT} …，整块屏只有那一块看得见），窗口就那么大；</li>
- *   <li>画面铺满整个窗口、位置固定，没有可调的设置；</li>
+ *   <li>窗口照 Lab 在车上验证过的开法（findings §2.171）：铺满仪表那块屏、透明主题、窗口从屏的 (0, 0) 起；画面只画在导航地图卡那一块（{@link ClusterScreen#MAP_LEFT} …，整块屏只有那一块看得见）。4.25.0 窗口只开在地图卡那么大、摆在那里，项目所有者 2026-12-02 上车什么也没看到，所以改回 Lab 的开法；</li>
+ *   <li>画面铺满地图卡、位置固定，没有可调的设置；</li>
  *   <li>和中控屏上的画面一样：不过对比度曲线、不左右翻转、四边不渐隐，显示着时不透明。</li>
  * </ul>
  *
@@ -39,9 +38,11 @@ public class SideViewClusterWindow extends SideViewHudWindow {
         return true;
     }
 
+    /** 画面铺满地图卡那一块（窗口铺满整块屏、从屏的 (0, 0) 起）。 */
     @Override
     protected HudPicture.Rect pictureRect(int width, int height, int side) {
-        return new HudPicture.Rect(0, 0, width, height);
+        return new HudPicture.Rect(ClusterScreen.MAP_LEFT, ClusterScreen.MAP_TOP, ClusterScreen.MAP_WIDTH,
+                ClusterScreen.MAP_HEIGHT);
     }
 
     @Override
@@ -64,16 +65,17 @@ public class SideViewClusterWindow extends SideViewHudWindow {
         return 1f;
     }
 
-    /** 窗口只开在地图卡那一块上。 */
+    /** 铺满整块屏、从屏的 (0, 0) 起（同 Lab 的开法）。 */
     @Override
     protected void placeWindow(Window window) {
-        window.setGravity(Gravity.TOP | Gravity.LEFT);
-        WindowManager.LayoutParams attrs = window.getAttributes();
-        attrs.x = ClusterScreen.MAP_LEFT;
-        attrs.y = ClusterScreen.MAP_TOP;
-        attrs.width = ClusterScreen.MAP_WIDTH;
-        attrs.height = ClusterScreen.MAP_HEIGHT;
-        window.setAttributes(attrs);
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+    }
+
+    /** 透明、没有标题栏的主题（同 Lab 的开法）。 */
+    @Override
+    protected int presentationTheme() {
+        return android.R.style.Theme_Translucent_NoTitleBar;
     }
 
     @Override
