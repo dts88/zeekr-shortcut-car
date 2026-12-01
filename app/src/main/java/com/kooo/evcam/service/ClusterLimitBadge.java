@@ -24,8 +24,9 @@ import com.kooo.evcam.zeekr.ClusterScreen;
 
 /**
  * 仪表上的限速角标（项目所有者 2026-12-01，ui-spec §八）：悬浮按钮中间写着限速时，仪表导航地图卡（{@link ClusterScreen}）的
- * 左上角也画一个。和悬浮按钮同一份状态（{@link RecordingFloatingService.RecordingButtonView#setMirror}），画法是按钮的角标那一种：
- * 没有方底和阴影，圈里填按钮的底色，圈的外沿贴着地图卡的左上角。没有限速、盲区画面在仪表上显示着时不显示。
+ * 左上角也画一个。纯粹是限速标识，不显示任何录制相关的信息：限速和悬浮按钮同一份（{@link RecordingFloatingService.RecordingButtonView#setMirror}），
+ * 画法是按钮的角标那一种 —— 整圈录制红、正文色的数字，圈里填按钮没在录时的底色，没有方底和阴影，圈的外沿贴着地图卡的左上角。
+ * 没有限速、盲区画面在仪表上显示着时不显示。
  *
  * <p>窗口是仪表那块屏上一个透明的 {@link Presentation}，只有角标那么大，摆在地图卡的左上角，不接触摸。有限速要显示而还没挂上时
  * 才去找仪表、挂窗口；找不到、挂不上过一会儿再试（{@link #RETRY_MS}）；系统收掉了（那块屏没了）下一次照样重挂。
@@ -43,9 +44,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
     private final Runnable retry = this::sync;
     private Presentation presentation;
     private RecordingFloatingService.RecordingButtonView view;
-    private boolean recording;
-    private boolean waiting;
-    private float progress;
     private String limit;
     private boolean stopped;
 
@@ -58,23 +56,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
 
     int size() {
         return size;
-    }
-
-    @Override
-    public void setRecording(boolean recording, boolean waiting) {
-        this.recording = recording;
-        this.waiting = waiting;
-        if (view != null) {
-            view.setRecording(recording, waiting);
-        }
-    }
-
-    @Override
-    public void setProgress(float value) {
-        progress = value;
-        if (view != null) {
-            view.setProgress(value);
-        }
     }
 
     @Override
@@ -121,8 +102,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
             Presentation p = new Presentation(context, display);
             RecordingFloatingService.RecordingButtonView v =
                     new RecordingFloatingService.RecordingButtonView(p.getContext(), size, true);
-            v.setRecording(recording, waiting);
-            v.setProgress(progress);
             v.setLimit(limit);
             FrameLayout frame = new FrameLayout(p.getContext());
             frame.setBackgroundColor(0);

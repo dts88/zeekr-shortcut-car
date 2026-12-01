@@ -774,21 +774,20 @@ public class RecordingFloatingService extends Service {
         private float radius;
         private int buttonSize;
         private float cornerRadius;
-        /** 仪表上的限速角标（{@link ClusterLimitBadge}，项目所有者 2026-12-01）：没有方底和阴影，圈里填底色，圈的外沿贴着边。 */
+        /**
+         * 仪表上的限速角标（{@link ClusterLimitBadge}，项目所有者 2026-12-01）：纯粹是限速标识 —— 不管录没录，照没在录的样子画
+         * （整圈录制红、没在录的底色）；没有方底和阴影，圈里填底色，圈的外沿贴着边。
+         */
         private final boolean badge;
-        /** 同一份状态的另一处显示（仪表上的限速角标）：这里的状态一变就照样告诉它。 */
+        /** 限速的另一处显示（仪表上的限速角标）：这里的限速一变就照样告诉它。 */
         private Mirror mirror;
 
         /** 外圈的半径、线宽占 {@link #radius} 的比例：按钮、角标同一套。 */
         private static final float RING = 0.72f;
         private static final float STROKE = 0.14f;
 
-        /** 照这个按钮的状态显示的另一处（{@link #setMirror}）。 */
+        /** 照这个按钮中间的限速显示的另一处（{@link #setMirror}）：只给限速，录制相关的一概不给（项目所有者 2026-12-01）。 */
         interface Mirror {
-            void setRecording(boolean recording, boolean waiting);
-
-            void setProgress(float value);
-
             void setLimit(String text);
         }
 
@@ -803,12 +802,10 @@ public class RecordingFloatingService extends Service {
             init();
         }
 
-        /** 状态照样给另一处（仪表上的限速角标）；接上时先把此刻的状态给它一遍。null = 不给了。 */
+        /** 限速照样给另一处（仪表上的限速角标）；接上时先把此刻的限速给它一遍。null = 不给了。 */
         void setMirror(Mirror mirror) {
             this.mirror = mirror;
             if (mirror != null) {
-                mirror.setRecording(isRecording, waiting);
-                mirror.setProgress(progress);
                 mirror.setLimit(limitText);
             }
         }
@@ -859,9 +856,6 @@ public class RecordingFloatingService extends Service {
             if (Math.abs(clamped - progress) > 0.002f) {
                 progress = clamped;
                 invalidate();
-                if (mirror != null) {
-                    mirror.setProgress(clamped);
-                }
             }
         }
 
@@ -869,9 +863,6 @@ public class RecordingFloatingService extends Service {
             isRecording = recording;
             waiting = waitingForCameras;
             invalidate();
-            if (mirror != null) {
-                mirror.setRecording(recording, waitingForCameras);
-            }
         }
 
         public void setButtonSize(int size) {
@@ -900,7 +891,9 @@ public class RecordingFloatingService extends Service {
             //
             // 颜色都在画的时候照此刻的日夜取：车机切换白天黑夜时按钮不重建（ui-spec §八）。数字的颜色原来在建按钮时
             // 定下，夜间建的按钮到了白天是近白的字配淡粉的底（项目所有者 2026-11-29）。
-            boolean live = isRecording && !waiting;
+            // 角标纯粹是限速标识：不管录没录，照没在录的样子画（项目所有者 2026-12-01）
+            boolean recording = isRecording && !badge;
+            boolean live = recording && !waiting;
             backgroundPaint.setColor(ContextCompat.getColor(getContext(),
                     live ? R.color.recording_quiet : R.color.sunken));
             progressPaint.setColor(ContextCompat.getColor(getContext(), R.color.recording));
@@ -947,13 +940,13 @@ public class RecordingFloatingService extends Service {
             int ring = R.color.text_tertiary;
             if (live) {
                 ring = R.color.recording_track;
-            } else if (!isRecording && limitText != null) {
+            } else if (!recording && limitText != null) {
                 ring = R.color.recording;
             }
             ringPaint.setColor(ContextCompat.getColor(getContext(), ring));
             canvas.drawCircle(centerX, centerY, ringRadius, ringPaint);
 
-            if (isRecording) {
+            if (recording) {
                 if (live) {
                     // 轨道上走过的那一段：从十二点开始顺时针
                     ringRect.set(centerX - ringRadius, centerY - ringRadius,
