@@ -84,9 +84,9 @@ public class VehicleStateTest {
         assertEquals(Float.valueOf(10f), cleared.speedKmh);
     }
 
-    /** 座位一次只收一个位置位、四种状态之一；别的是写错了，当场报出来。 */
+    /** 座位一次只收一个位置位、五种状态之一；别的是写错了，当场报出来。 */
     @Test
-    public void aSeatTakesOneBitAndOneOfFourStates() {
+    public void aSeatTakesOneBitAndOneOfFiveStates() {
         VehicleState.Builder b = VehicleState.empty().edit();
         for (int bad : new int[]{0, VehicleState.FRONT_LEFT | VehicleState.FRONT_RIGHT, VehicleState.REAR_CENTER << 1}) {
             try {
@@ -96,12 +96,31 @@ public class VehicleStateTest {
                 // 对
             }
         }
-        for (int bad : new int[]{VehicleState.SEAT_UNKNOWN - 1, VehicleState.SEAT_UNBELTED + 1}) {
+        for (int bad : new int[]{VehicleState.SEAT_UNKNOWN - 1, VehicleState.SEAT_OCCUPIED + 1}) {
             try {
                 b.seat(VehicleState.FRONT_LEFT, bad);
                 fail("seat state " + bad);
             } catch (IllegalArgumentException expected) {
                 // 对
+            }
+        }
+    }
+
+    /** 五个座位各存各的，五种状态都存得下，互不串（每个座位 3 位）。 */
+    @Test
+    public void everySeatKeepsEveryState() {
+        int[] bits = {VehicleState.FRONT_LEFT, VehicleState.FRONT_RIGHT, VehicleState.REAR_LEFT,
+                VehicleState.REAR_RIGHT, VehicleState.REAR_CENTER};
+        for (int state = VehicleState.SEAT_UNKNOWN; state <= VehicleState.SEAT_OCCUPIED; state++) {
+            for (int bit : bits) {
+                VehicleState.Builder b = VehicleState.empty().edit();
+                for (int other : bits) {
+                    b.seat(other, VehicleState.SEAT_OCCUPIED);
+                }
+                VehicleState s = b.seat(bit, state).build();
+                for (int other : bits) {
+                    assertEquals(bit + " / " + other, other == bit ? state : VehicleState.SEAT_OCCUPIED, s.seat(other));
+                }
             }
         }
     }

@@ -476,6 +476,9 @@
     <string name="vi_belt_rear_right">后排右安全带</string>
     <string name="vi_seat_driver">主驾座位</string>
     <string name="vi_seat_passenger">副驾座位</string>
+    <string name="vi_seat_rear_left">后排左座位</string>
+    <string name="vi_seat_rear_center">后排中座位</string>
+    <string name="vi_seat_rear_right">后排右座位</string>
     <string name="vi_mirror_dip_driver">主驾后视镜倒车下翻</string>
     <string name="vi_mirror_dip_passenger">副驾后视镜倒车下翻</string>
     <string name="vi_stock_360">原厂 360 画面</string>

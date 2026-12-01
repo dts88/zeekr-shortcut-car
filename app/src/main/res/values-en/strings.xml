@@ -453,6 +453,9 @@
     <string name="vi_belt_rear_right">Rear right seat belt</string>
     <string name="vi_seat_driver">Driver seat</string>
     <string name="vi_seat_passenger">Passenger seat</string>
+    <string name="vi_seat_rear_left">Rear left seat</string>
+    <string name="vi_seat_rear_center">Rear center seat</string>
+    <string name="vi_seat_rear_right">Rear right seat</string>
     <string name="vi_mirror_dip_driver">Driver mirror, reverse tilt</string>
     <string name="vi_mirror_dip_passenger">Passenger mirror, reverse tilt</string>
     <string name="vi_stock_360">Factory 360 view</string>

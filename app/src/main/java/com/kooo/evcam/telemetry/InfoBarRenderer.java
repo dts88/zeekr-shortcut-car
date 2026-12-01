@@ -879,9 +879,11 @@ public final class InfoBarRenderer {
     /**
      * 车厢（110 宽）：俯视的车身，四扇门开着的翘出来变红；车里五个座位（前两后三），每个座位一个状态
      * （{@link VehicleState#seat}，{@link VehicleStateMapper#seatState} 算，项目所有者 2026-10-04）：
-     * 系着 = 浅灰轮廓 + 一道斜带（原来系着的样子）；有人没系 = 实心红块；没人 = 深一档的灰轮廓
+     * 系着 = 浅灰轮廓 + 一道斜带（原来系着的样子）；有人没系 = 实心红块；有人（系没系不知道）= 浅灰实心块
+     * （项目所有者 2026-12-01：后排读不到安全带，副驾的不开开发者选项读不到）；没人 = 深一档的灰轮廓
      * （{@link #OFF}，信息条上「灭」的灰），没有斜带；没数据 = 深灰底、浅灰边、一道亮斜杠（信息条没数据的画法，
-     * 斜杠和安全带方向相反）。斜带只在系着时有：去掉颜色也靠形状分得开（空心 / 空心 + 斜带 / 实心 / 暗底 + 亮斜杠）。
+     * 斜杠和安全带方向相反）。斜带只在系着时有：去掉颜色也靠形状分得开（空心 / 空心 + 斜带 / 实心 / 暗底 + 亮斜杠）；
+     * 两种实心块靠颜色和明度分（浅灰 166、红 132，BT.601）。
      * 门和五个座位都读不到才整格没数据：车身改用没数据的线色，加一道大斜杠。
      */
     private void drawCabin(float cx, float cy, VehicleState s) {
@@ -935,6 +937,12 @@ public final class InfoBarRenderer {
                 // 实心红块，不带斜带（原来没系的红块上有一道底色斜带：要回到那样，这里加
                 // line(x - 5, y - 5, x + 5, y + 5, 4f, BG)）
                 fill.setColor(WARN);
+                canvas.drawRoundRect(rect, 3, 3, fill);
+                break;
+            case VehicleState.SEAT_OCCUPIED:
+                // 有人、系没系不知道：浅灰实心块，和红块一样大（项目所有者 2026-12-01 在空心 + 圆点、浅灰实心、亮灰空心里选的，
+                // 录像压缩后最清楚）
+                fill.setColor(OUTLINE);
                 canvas.drawRoundRect(rect, 3, 3, fill);
                 break;
             case VehicleState.SEAT_EMPTY:

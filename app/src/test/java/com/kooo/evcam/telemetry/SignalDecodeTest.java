@@ -90,6 +90,21 @@ public class SignalDecodeTest {
         assertNull(Signal.SEAT_DRIVER.decode(0x00203300));
     }
 
+    /** 后排座位有没有人（Lab findings §2.169）：一个号按区域读，1 没人、2 有人；左右按车上实际的左右，同后门。 */
+    @Test
+    public void rearSeatsReadOneFunctionByZone() {
+        assertEquals(Boolean.FALSE, Signal.SEAT_REAR_LEFT.decode(1));
+        assertEquals(Boolean.TRUE, Signal.SEAT_REAR_CENTER.decode(2));
+        assertNull(Signal.SEAT_REAR_RIGHT.decode(255));
+        assertEquals(Signal.Kind.FUNCTION_ZONE, Signal.SEAT_REAR_LEFT.kind);
+        assertEquals(Signal.SEAT_REAR_LEFT.id, Signal.SEAT_REAR_CENTER.id);
+        assertEquals(Signal.SEAT_REAR_LEFT.id, Signal.SEAT_REAR_RIGHT.id);
+        assertEquals(Signal.DOOR_REAR_LEFT.zone, Signal.SEAT_REAR_LEFT.zone);
+        assertEquals(Signal.DOOR_REAR_RIGHT.zone, Signal.SEAT_REAR_RIGHT.zone);
+        assertEquals(0x80, Signal.SEAT_REAR_CENTER.zone);
+        assertTrue("先用着：谁都能用", Signal.SEAT_REAR_LEFT.usable());
+    }
+
     @Test
     public void stock360ShownIsOneHiddenIsTwo() {
         assertEquals(Boolean.TRUE, Signal.STOCK_360.decode(1));

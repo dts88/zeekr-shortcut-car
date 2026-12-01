@@ -83,14 +83,15 @@ public final class InfoBarLayout {
         /** 哨兵模式：关 / 开 / 布防。放在原厂 360 右边（项目所有者 2026-10-03）；熄屏后环视录到什么时候看的就是它（规格 §3.3）。 */
         SENTRY(80, R.string.vi_cell_sentry, Signal.SENTRY_MODE),
         /**
-         * 俯视的车：四扇门 + 五个座位，每个座位没人 / 系着 / 有人没系 / 没数据（{@link VehicleState#seat}，
-         * 项目所有者 2026-10-04）。前排看座椅有没有人加安全带；后排没有座椅传感器，只看安全带。
-         * 副驾、后排安全带没验证：非开发者拿不到，副驾有人时那个座位画成没数据，后排画成没数据。
+         * 俯视的车：四扇门 + 五个座位，每个座位没人 / 系着 / 有人没系 / 有人（系没系不知道）/ 没数据
+         * （{@link VehicleState#seat}，项目所有者 2026-10-04；「有人」2026-12-01）。前排看座椅有没有人加安全带；
+         * 副驾安全带没验证，非开发者拿不到，副驾有人时画成「有人」。后排只看有没有人：后排安全带车上读不到
+         * （Lab findings §2.169），不在这一格，勾了是文字格。
          */
         CABIN(110, R.string.vi_cell_cabin, Signal.DOOR_DRIVER, Signal.DOOR_PASSENGER, Signal.DOOR_REAR_LEFT,
                 Signal.DOOR_REAR_RIGHT, Signal.BELT_DRIVER, Signal.BELT_PASSENGER,
-                Signal.BELT_REAR_LEFT, Signal.BELT_REAR_CENTER, Signal.BELT_REAR_RIGHT,
-                Signal.SEAT_DRIVER, Signal.SEAT_PASSENGER),
+                Signal.SEAT_DRIVER, Signal.SEAT_PASSENGER,
+                Signal.SEAT_REAR_LEFT, Signal.SEAT_REAR_CENTER, Signal.SEAT_REAR_RIGHT),
         /**
          * 前灯组：7X 车头（项目所有者 2026-10-04 定稿），和后灯组一样宽。日行灯或前位置灯亮，灯带下沿两条日行灯条就亮；
          * 下面两块大灯模块画近光 / 远光：远光（含闪远光）亮就按远光画 —— 一圈把整块灯包住的圆形光晕，否则近光亮按近光。

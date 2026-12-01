@@ -95,7 +95,8 @@ public enum Signal {
     STOP_LAMP(Group.LAMPS, Kind.FUNCTION, 0x21050D00, 0, R.string.vi_stop_lamp, Trust.CONFIRMED, Format.ON_OFF),
 
     // ---- 车身。区域值按 Lab 实测：0x1 = 主驾门（右舵车上是右前），0x4 = 副驾门，0x10 = 左后，0x40 = 右后，
-    // 0x10000000 = 前备箱（ROOF_TOP），0x20000000 = 后备箱（VehicleZone 里没名字，直接传值）
+    // 0x10000000 = 前备箱（ROOF_TOP），0x20000000 = 后备箱（VehicleZone 里没名字，直接传值）；
+    // 后排座位有没有人另有 0x80 = 后排中间（ROW_2_ALL，不是 ROW_2_CENTER 0x20；Lab findings §2.169）
     DOOR_DRIVER(Group.BODY, Kind.FUNCTION_ZONE, 0x21020100, 0x1, R.string.vi_door_driver, Trust.CONFIRMED, Format.DOOR),
     DOOR_PASSENGER(Group.BODY, Kind.FUNCTION_ZONE, 0x21020100, 0x4, R.string.vi_door_passenger, Trust.CONFIRMED, Format.DOOR),
     DOOR_REAR_LEFT(Group.BODY, Kind.FUNCTION_ZONE, 0x21020100, 0x10, R.string.vi_door_rear_left, Trust.CONFIRMED, Format.DOOR),
@@ -111,11 +112,30 @@ public enum Signal {
      */
     BELT_DRIVER(Group.BODY, Kind.SENSOR_EVENT, 0x00201200, 0, R.string.vi_belt_driver, Trust.CONFIRMED, Format.BELT),
     BELT_PASSENGER(Group.BODY, Kind.SENSOR_EVENT, 0x00201300, 0, R.string.vi_belt_passenger, Trust.UNVERIFIED, Format.BELT),
+    /**
+     * 后排三条安全带（这一行和下面两行）：这台车（海外 7X）读不到。Lab findings §2.169（2026-12-01）车主在后排三个座位
+     * 各系上、解开一次，三个号一直是占位值，车辆服务里也没有后排安全带。留在「车辆信号」页给开发者看原值；
+     * 信息条不拿来画座位，后排看有没有人（{@link #SEAT_REAR_LEFT} 那三行）。
+     */
     BELT_REAR_LEFT(Group.BODY, Kind.SENSOR_EVENT, 0x00201800, 0, R.string.vi_belt_rear_left, Trust.UNVERIFIED, Format.BELT),
     BELT_REAR_CENTER(Group.BODY, Kind.SENSOR_EVENT, 0x00201A00, 0, R.string.vi_belt_rear_center, Trust.UNVERIFIED, Format.BELT),
     BELT_REAR_RIGHT(Group.BODY, Kind.SENSOR_EVENT, 0x00201900, 0, R.string.vi_belt_rear_right, Trust.UNVERIFIED, Format.BELT),
     SEAT_DRIVER(Group.BODY, Kind.SENSOR_EVENT, 0x00203300, 0, R.string.vi_seat_driver, Trust.CONFIRMED, Format.SEAT),
     SEAT_PASSENGER(Group.BODY, Kind.SENSOR_EVENT, 0x00203400, 0, R.string.vi_seat_passenger, Trust.CONFIRMED, Format.SEAT),
+    /**
+     * 后排三个座位有没有人（这一行和下面两行；ISeat.SETTING_FUNC_SEAT_ROW_ODS_STS，一个号按区域读，1 没人、2 有人，
+     * 同 {@link Format#SEAT}）。Lab findings §2.169（2026-12-01，P 挡停着）：车主一个人依次坐左后、后中、右后，
+     * 三个区域各对上一次；区域按车上实际的左右（0x10 左后、0x80 后中、0x40 右后，和后门一样；左舵车没测过）。
+     * 坐下时有 0.08–0.13 秒的反跳，信息条持续 1 秒才算（{@link VehicleStateMapper#SEAT_SETTLE_MS}）。
+     * 先用着（项目所有者 2026-12-01）：开车时（10-01 一晚左后跳过 850 次）、两个人同时坐、座位上放东西都还没测，
+     * Lab 手册里还是待复核。
+     */
+    SEAT_REAR_LEFT(Group.BODY, Kind.FUNCTION_ZONE, 0x2D492100, 0x10, R.string.vi_seat_rear_left, Trust.PROVISIONAL,
+            Format.SEAT),
+    SEAT_REAR_CENTER(Group.BODY, Kind.FUNCTION_ZONE, 0x2D492100, 0x80, R.string.vi_seat_rear_center, Trust.PROVISIONAL,
+            Format.SEAT),
+    SEAT_REAR_RIGHT(Group.BODY, Kind.FUNCTION_ZONE, 0x2D492100, 0x40, R.string.vi_seat_rear_right, Trust.PROVISIONAL,
+            Format.SEAT),
     /** 后视镜倒车下翻：1 平常，4 正在下翻，2 翻下去了，3 正在回位（挂 R 1 → 4 → 2，出 R 2 → 3 → 1）。 */
     MIRROR_DIP_DRIVER(Group.BODY, Kind.FUNCTION_ZONE, 0x2031EF00, 0x1, R.string.vi_mirror_dip_driver, Trust.CONFIRMED, Format.MIRROR_DIP),
     MIRROR_DIP_PASSENGER(Group.BODY, Kind.FUNCTION_ZONE, 0x2031EF00, 0x4, R.string.vi_mirror_dip_passenger, Trust.CONFIRMED, Format.MIRROR_DIP),
@@ -168,7 +188,7 @@ public enum Signal {
     public enum Trust {
         /** Lab 手册「实验中观察一致的」一节里有它，这里用到的含义、取值、量程都没挂着「待测 / 待定」 */
         CONFIRMED,
-        /** 车上跟着变、能用，但含义 / 量程 / 某个场景还等 Lab 测；用户点名先开放的（现在是哨兵模式、屏幕电源事件） */
+        /** 车上跟着变、能用，但含义 / 量程 / 某个场景还等 Lab 测；用户点名先开放的（现在是哨兵模式、屏幕电源事件、后排座位有没有人） */
         PROVISIONAL,
         /** 读得到，含义没对上，或者还没专门测过 */
         UNVERIFIED

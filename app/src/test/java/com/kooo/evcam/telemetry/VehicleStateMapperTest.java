@@ -84,32 +84,24 @@ public class VehicleStateMapperTest {
             VehicleState.REAR_LEFT, VehicleState.REAR_CENTER, VehicleState.REAR_RIGHT};
 
     /**
-     * 有座椅传感器的座位（前排），座椅 × 安全带的每一种读数（true / false / 读不到）：
-     * 系着优先；有人没系 = 红；没人 = 灰；其余没数据。
+     * 五个座位一套规则（项目所有者 2026-12-01），座椅 × 安全带的每一种读数（true / false / 读不到）：
+     * 系着优先；有人没系 = 红；有人而安全带读不到 = 有人（系没系不知道）；没人 = 灰；座椅读不到是没数据。
      */
     @Test
-    public void aFrontSeatFollowsTheSensorAndTheBelt() {
+    public void aSeatFollowsTheSensorAndTheBelt() {
         Boolean[] reads = {Boolean.TRUE, Boolean.FALSE, null};
         // [occupied][belted]，顺序同 reads
         int[][] expected = {
-                {VehicleState.SEAT_BELTED, VehicleState.SEAT_UNBELTED, VehicleState.SEAT_UNKNOWN},
+                {VehicleState.SEAT_BELTED, VehicleState.SEAT_UNBELTED, VehicleState.SEAT_OCCUPIED},
                 {VehicleState.SEAT_BELTED, VehicleState.SEAT_EMPTY, VehicleState.SEAT_EMPTY},
                 {VehicleState.SEAT_BELTED, VehicleState.SEAT_UNKNOWN, VehicleState.SEAT_UNKNOWN},
         };
         for (int o = 0; o < reads.length; o++) {
             for (int b = 0; b < reads.length; b++) {
                 assertEquals("occupied " + reads[o] + ", belted " + reads[b], expected[o][b],
-                        VehicleStateMapper.seatState(reads[o], reads[b], true));
+                        VehicleStateMapper.seatState(reads[o], reads[b]));
             }
         }
-    }
-
-    /** 后排没有座椅传感器：读到没系就算没人（不误报红），系着就是系着，读不到是没数据。 */
-    @Test
-    public void aRearSeatHasOnlyTheBelt() {
-        assertEquals(VehicleState.SEAT_BELTED, VehicleStateMapper.seatState(null, true, false));
-        assertEquals(VehicleState.SEAT_EMPTY, VehicleStateMapper.seatState(null, false, false));
-        assertEquals(VehicleState.SEAT_UNKNOWN, VehicleStateMapper.seatState(null, null, false));
     }
 
     /** 主驾座位落在主驾那一边：右舵在右前，左舵在左前；副驾在另一边。 */
@@ -136,7 +128,7 @@ public class VehicleStateMapperTest {
         assertEquals(VehicleState.SEAT_BELTED, map(r, false).seat(VehicleState.FRONT_LEFT));
     }
 
-    /** 副驾：有人没系是红，系着是系着，没人是灰（安全带读不到也是灰）。 */
+    /** 副驾：有人没系是红，系着是系着，没人是灰（安全带读不到也是灰）；有人而安全带读不到是「有人」（原来是没数据）。 */
     @Test
     public void thePassengerSeatHasTheSameRules() {
         assertEquals(VehicleState.SEAT_UNBELTED, map(readings(Signal.SEAT_PASSENGER, true,
@@ -145,20 +137,57 @@ public class VehicleStateMapperTest {
                 Signal.BELT_PASSENGER, true), true).seat(VehicleState.FRONT_LEFT));
         assertEquals(VehicleState.SEAT_EMPTY, map(readings(Signal.SEAT_PASSENGER, false), true)
                 .seat(VehicleState.FRONT_LEFT));
-        assertEquals(VehicleState.SEAT_UNKNOWN, map(readings(Signal.SEAT_PASSENGER, true), true)
+        assertEquals(VehicleState.SEAT_OCCUPIED, map(readings(Signal.SEAT_PASSENGER, true), true)
                 .seat(VehicleState.FRONT_LEFT));
     }
 
-    /** 后排三个座位各看各的安全带，左右不随主驾那一边换。 */
+    /**
+     * 后排三个座位各看各的有没有人，左右不随主驾那一边换（同后门）；后排安全带的号不看（车上读不到，
+     * Lab findings §2.169）：读到「没系」也不出红，读到「系着」也不算系着。
+     */
     @Test
-    public void rearSeatsFollowTheirBelts() {
-        Readings r = readings(Signal.BELT_REAR_LEFT, false, Signal.BELT_REAR_RIGHT, true);
+    public void rearSeatsFollowWhoIsSittingThereNotTheBelts() {
+        Readings r = readings(Signal.SEAT_REAR_LEFT, true, Signal.SEAT_REAR_CENTER, false,
+                Signal.BELT_REAR_LEFT, false, Signal.BELT_REAR_RIGHT, true);
         for (boolean driverOnRight : new boolean[]{true, false}) {
             VehicleState s = map(r, driverOnRight);
-            assertEquals(VehicleState.SEAT_EMPTY, s.seat(VehicleState.REAR_LEFT));
-            assertEquals(VehicleState.SEAT_UNKNOWN, s.seat(VehicleState.REAR_CENTER));
-            assertEquals(VehicleState.SEAT_BELTED, s.seat(VehicleState.REAR_RIGHT));
+            assertEquals(VehicleState.SEAT_OCCUPIED, s.seat(VehicleState.REAR_LEFT));
+            assertEquals(VehicleState.SEAT_EMPTY, s.seat(VehicleState.REAR_CENTER));
+            assertEquals(VehicleState.SEAT_UNKNOWN, s.seat(VehicleState.REAR_RIGHT));
         }
+    }
+
+    /**
+     * 后排有没有人持续 1 秒才算（Lab findings §2.169）：坐下时 0.1 秒左右的反跳不显示，离开也一样；
+     * 读不到马上是没数据，第一个读数马上算。到点由来源再算一次（{@link VehicleStateMapper#republishAfterMs}）。
+     */
+    @Test
+    public void rearSeatsSettleForASecond() {
+        VehicleStateMapper mapper = new VehicleStateMapper();
+        long settle = VehicleStateMapper.SEAT_SETTLE_MS;
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 1000L, false));
+        // 坐下：有人，0.12 秒后跳回没人，再回有人
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 2000L, true));
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 2120L, false));
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 2250L, true));
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 2250L + settle - 1, true));
+        assertEquals(VehicleState.SEAT_OCCUPIED, rearLeft(mapper, 2250L + settle, true));
+        // 离开：同样要稳住
+        assertEquals(VehicleState.SEAT_OCCUPIED, rearLeft(mapper, 5000L, false));
+        assertEquals(VehicleState.SEAT_EMPTY, rearLeft(mapper, 5000L + settle, false));
+        // 读不到马上是没数据；再读到马上算
+        assertEquals(VehicleState.SEAT_UNKNOWN, rearLeft(mapper, 7000L, null));
+        assertEquals(VehicleState.SEAT_OCCUPIED, rearLeft(mapper, 7010L, true));
+        for (Signal s : new Signal[]{Signal.SEAT_REAR_LEFT, Signal.SEAT_REAR_CENTER, Signal.SEAT_REAR_RIGHT}) {
+            assertEquals(s.name(), settle, VehicleStateMapper.republishAfterMs(s));
+        }
+        assertEquals("前排座位不等", 0L, VehicleStateMapper.republishAfterMs(Signal.SEAT_PASSENGER));
+    }
+
+    private static int rearLeft(VehicleStateMapper mapper, long at, Boolean occupied) {
+        VehicleState.Builder b = VehicleState.empty().edit();
+        mapper.apply(b, occupied == null ? readings() : readings(Signal.SEAT_REAR_LEFT, occupied), at, true);
+        return b.build().seat(VehicleState.REAR_LEFT);
     }
 
     /** 0x20060400 是自动驻车的功能开关，不是「正在驻车」：信息条上不能拿它亮灯。 */
@@ -183,8 +212,9 @@ public class VehicleStateMapperTest {
     }
 
     /**
-     * 非开发者：不能用的信号在映射前滤掉 —— 副驾、后排安全带没验证，坐了人的副驾画成没数据（不画红），
-     * 后排都是没数据；主驾（安全带已确认）照样有人没系就红；先用着的（方向盘）留着。
+     * 非开发者：不能用的信号在映射前滤掉 —— 副驾、后排安全带没验证，坐了人的副驾画成「有人」（不画红，
+     * 项目所有者 2026-12-01；原来是没数据），后排读不到有没有人就是没数据；主驾（安全带已确认）照样有人没系就红；
+     * 先用着的（方向盘）留着。
      */
     @Test
     public void unusableSignalsAreMaskedBeforeMapping() {
@@ -196,7 +226,7 @@ public class VehicleStateMapperTest {
         assertEquals(Boolean.FALSE, r.bool(Signal.BELT_DRIVER));
         VehicleState s = map(r, true);
         assertEquals(VehicleState.SEAT_UNBELTED, s.seat(VehicleState.FRONT_RIGHT));
-        assertEquals(VehicleState.SEAT_UNKNOWN, s.seat(VehicleState.FRONT_LEFT));
+        assertEquals(VehicleState.SEAT_OCCUPIED, s.seat(VehicleState.FRONT_LEFT));
         assertEquals(VehicleState.SEAT_UNKNOWN, s.seat(VehicleState.REAR_LEFT));
     }
 

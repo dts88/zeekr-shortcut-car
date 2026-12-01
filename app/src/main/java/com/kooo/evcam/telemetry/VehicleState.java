@@ -37,13 +37,15 @@ public final class VehicleState {
     public static final int REAR_CENTER = 1 << 4;
 
     /**
-     * 一个座位的状态（{@link #seat}）：没数据、没人、系着、有人没系。
+     * 一个座位的状态（{@link #seat}）：没数据、没人、系着、有人没系、有人（系没系不知道）。
      * 怎么从座椅和安全带的读数算出来，看 {@link VehicleStateMapper#seatState}。
      */
     public static final int SEAT_UNKNOWN = 0;
     public static final int SEAT_EMPTY = 1;
     public static final int SEAT_BELTED = 2;
     public static final int SEAT_UNBELTED = 3;
+    /** 有人，系没系不知道：安全带读不到（后排车上读不到；副驾的没验证，不开开发者选项拿不到）。项目所有者 2026-12-01。 */
+    public static final int SEAT_OCCUPIED = 4;
 
     /** 每发布一份就 +1，画的人据此知道要不要重画。 */
     public final long version;
@@ -74,7 +76,7 @@ public final class VehicleState {
     /** 开着的门（位掩码）。 */
     public final Integer doorsOpen;
     /**
-     * 五个座位各自的状态（{@link #SEAT_UNKNOWN} … {@link #SEAT_UNBELTED}），打包在一个 int 里：每个座位 2 位，
+     * 五个座位各自的状态（{@link #SEAT_UNKNOWN} … {@link #SEAT_OCCUPIED}），打包在一个 int 里：每个座位 3 位，
      * 按位置位的序号排（左前 0、右前 1、左后 2、右后 3、后排中间 4，见 {@link #seatShift}）；全 0 = 都没数据。
      * 不用可空的包装类型：每个座位自己就有「没数据」这个状态。读的时候用 {@link #seat}。
      */
@@ -165,7 +167,7 @@ public final class VehicleState {
      * {@link #REAR_RIGHT}，一次一个）的状态；没数据 = {@link #SEAT_UNKNOWN}。
      */
     public int seat(int bit) {
-        return (seats >>> seatShift(bit)) & 3;
+        return (seats >>> seatShift(bit)) & 7;
     }
 
     /** 座位在 {@link #seats} 里的位移；只收一个位置位。 */
@@ -173,7 +175,7 @@ public final class VehicleState {
         if (bit <= 0 || bit > REAR_CENTER || Integer.bitCount(bit) != 1) {
             throw new IllegalArgumentException("seat bit " + bit);
         }
-        return 2 * Integer.numberOfTrailingZeros(bit);
+        return 3 * Integer.numberOfTrailingZeros(bit);
     }
 
     public static final class Builder {
@@ -310,13 +312,13 @@ public final class VehicleState {
             return this;
         }
 
-        /** 一个座位（一次一个位置位）的状态（{@link #SEAT_UNKNOWN} … {@link #SEAT_UNBELTED}），其余座位不动。 */
+        /** 一个座位（一次一个位置位）的状态（{@link #SEAT_UNKNOWN} … {@link #SEAT_OCCUPIED}），其余座位不动。 */
         public Builder seat(int bit, int state) {
-            if (state < SEAT_UNKNOWN || state > SEAT_UNBELTED) {
+            if (state < SEAT_UNKNOWN || state > SEAT_OCCUPIED) {
                 throw new IllegalArgumentException("seat state " + state);
             }
             int shift = seatShift(bit);
-            seats = (seats & ~(3 << shift)) | (state << shift);
+            seats = (seats & ~(7 << shift)) | (state << shift);
             return this;
         }
 
