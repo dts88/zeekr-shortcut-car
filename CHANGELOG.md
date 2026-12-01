@@ -11,6 +11,10 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.25.1-alpha] - 2026-12-02
+
+- Cluster: the blind spot view and the speed limit sign now open a full-screen transparent window and draw inside the navigation map; in 4.25.0 they did not show on the cluster.
+
 ## [4.25.0-alpha] - 2026-12-01
 
 - Cluster: a speed limit sign in the top left corner of the navigation map while the floating button shows a speed limit; temporary size setting (80 to 140) under Buttons.
