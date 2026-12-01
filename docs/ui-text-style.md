@@ -795,8 +795,9 @@
 
 - 阿拉伯文全部（values-ar，2026-11-19 草稿：先定术语表和写法，再分块翻译、统一核对）。等母语使用者审校（issue 250 的 mina5500）；改的时候照本规范改，词改了连同 §10 的阿拉伯文一列一起改。
 - 2026-12-02 仪表测试图（开发者选项，草稿）：dev_cluster_test_title「仪表测试图」/ Cluster test pattern / Corak ujian panel instrumen /
-  نمط اختبار لوحة العدادات；dev_cluster_test_summary「在仪表上显示 20 秒网格：每 100 像素一条线并标坐标，黄框是地图卡的位置。停车时用」/
-  Shows a grid on the cluster for 20 seconds: a line every 100 pixels with coordinates; the yellow frame marks the map card. Use while parked；
+  نمط اختبار لوحة العدادات；dev_cluster_test_summary「在仪表上显示网格 40 秒（每 100 像素一条线并标坐标，黄框是地图卡的位置）：
+  前 20 秒静止，后 20 秒改用不断刷新的画布，和盲区画面一样。停车时用」/ Shows a grid on the cluster for 40 seconds (…): still for
+  20 seconds, then 20 seconds on a constantly refreshing canvas, like the blind spot view. Use while parked；
   dev_cluster_test_none「找不到仪表那块屏」/ Cluster display not found。
 
 ---

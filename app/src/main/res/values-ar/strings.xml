@@ -1143,7 +1143,7 @@
     <string name="set_section_developer">خيارات المطوّرين</string>
     <string name="dev_permissions_title">الأذونات</string>
     <string name="dev_cluster_test_title">نمط اختبار لوحة العدادات</string>
-    <string name="dev_cluster_test_summary">يعرض شبكة على لوحة العدادات لمدة 20 ثانية: خط كل 100 بكسل مع الإحداثيات، والإطار الأصفر يحدد بطاقة الخريطة. استخدمه أثناء التوقف</string>
+    <string name="dev_cluster_test_summary">يعرض شبكة على لوحة العدادات لمدة 40 ثانية (خط كل 100 بكسل مع الإحداثيات، والإطار الأصفر يحدد بطاقة الخريطة): ثابتة لمدة 20 ثانية، ثم 20 ثانية على لوحة تتحدّث باستمرار مثل رؤية النقطة العمياء. استخدمه أثناء التوقف</string>
     <string name="dev_cluster_test_none">لم يتم العثور على شاشة لوحة العدادات</string>
     <string name="dev_permissions_summary">يتيح إدارة الأذونات التي يحتاج إليها التطبيق</string>
     <string name="dev_perm_group_basic">الأذونات الأساسية</string>
