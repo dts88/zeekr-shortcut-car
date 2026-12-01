@@ -55,6 +55,18 @@ public class ClusterScreenTest {
         assertTrue(ClusterScreen.MAP_TOP >= 0 && ClusterScreen.MAP_TOP + ClusterScreen.MAP_HEIGHT <= ClusterScreen.HEIGHT);
     }
 
+    /** 盲区画面占满地图卡、往外多一圈（项目所有者 2026-12-02），不出屏。 */
+    @Test
+    public void theSideViewCoversTheMapCardWithAMargin() {
+        HudPicture.Rect r = ClusterScreen.sideViewRect(ClusterScreen.WIDTH, ClusterScreen.HEIGHT);
+        assertTrue(r.left <= ClusterScreen.MAP_LEFT - ClusterScreen.OVERSCAN);
+        assertTrue(r.top <= ClusterScreen.MAP_TOP - ClusterScreen.OVERSCAN);
+        assertTrue(r.left + r.width >= ClusterScreen.MAP_LEFT + ClusterScreen.MAP_WIDTH + ClusterScreen.OVERSCAN);
+        assertTrue(r.top + r.height >= ClusterScreen.MAP_TOP + ClusterScreen.MAP_HEIGHT + ClusterScreen.OVERSCAN);
+        assertTrue(r.left >= 0 && r.top >= 0);
+        assertTrue(r.left + r.width <= ClusterScreen.WIDTH && r.top + r.height <= ClusterScreen.HEIGHT);
+    }
+
     @Test
     public void listenersHearOnlyChanges() {
         List<Boolean> heard = new ArrayList<>();

@@ -24,6 +24,7 @@ import java.util.List;
  *   <li>整块屏上只有导航地图卡那一块（{@link #MAP_LEFT} …，约 500×340，左上角在 (1750, 116)）透出我们画的东西，而且要仪表
  *       正在显示地图卡；换成没有地图卡的布局就什么也看不见，这边也知道不了。位置是照片目测的，可能差十几像素。</li>
  *   <li>Presentation、悬浮窗都画得上去，开页面看不到。</li>
+ *   <li>地图卡要显示 CarPlay 的地图才透得出来（项目所有者 2026-12-02，Lab findings §2.173）：显示车机原厂地图时，同样开法的窗口什么也看不到。</li>
  * </ul>
  *
  * <h3>地图卡这一块谁在用</h3>
@@ -44,6 +45,27 @@ public final class ClusterScreen {
     public static final int MAP_TOP = 116;
     public static final int MAP_WIDTH = 500;
     public static final int MAP_HEIGHT = 340;
+
+    /**
+     * 盲区画面往地图卡外多画一圈（像素，项目所有者 2026-12-02「盲区画面要占满」）：地图卡的位置是照片目测的，可能差十几像素，
+     * 画大一圈，看得见的那一块总能画满；外面那一圈本来就看不见。Lab 量出准确范围后改上面四个数，这一圈可以收回。
+     */
+    public static final int OVERSCAN = 24;
+
+    /** 盲区画面在仪表那块屏（宽 × 高）上画在哪：地图卡往外多一圈 {@link #OVERSCAN}，不出屏。 */
+    static HudPicture.Rect sideViewRect(int width, int height) {
+        int left = Math.max(0, MAP_LEFT - OVERSCAN);
+        int top = Math.max(0, MAP_TOP - OVERSCAN);
+        int right = MAP_LEFT + MAP_WIDTH + OVERSCAN;
+        int bottom = MAP_TOP + MAP_HEIGHT + OVERSCAN;
+        if (width > 0) {
+            right = Math.min(width, right);
+        }
+        if (height > 0) {
+            bottom = Math.min(height, bottom);
+        }
+        return new HudPicture.Rect(left, top, right - left, bottom - top);
+    }
 
     /** 盲区画面在仪表上显示了、收起了（限速角标据此让开、回来）。 */
     public interface Listener {

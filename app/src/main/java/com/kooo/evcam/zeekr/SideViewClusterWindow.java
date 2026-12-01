@@ -38,11 +38,10 @@ public class SideViewClusterWindow extends SideViewHudWindow {
         return true;
     }
 
-    /** 画面铺满地图卡那一块（窗口铺满整块屏、从屏的 (0, 0) 起）。 */
+    /** 画面占满地图卡那一块，往外多画一圈（{@link ClusterScreen#sideViewRect}；窗口铺满整块屏、从屏的 (0, 0) 起）。 */
     @Override
     protected HudPicture.Rect pictureRect(int width, int height, int side) {
-        return new HudPicture.Rect(ClusterScreen.MAP_LEFT, ClusterScreen.MAP_TOP, ClusterScreen.MAP_WIDTH,
-                ClusterScreen.MAP_HEIGHT);
+        return ClusterScreen.sideViewRect(width, height);
     }
 
     @Override
