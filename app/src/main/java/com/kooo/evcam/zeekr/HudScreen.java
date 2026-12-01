@@ -41,8 +41,8 @@ public final class HudScreen {
     /** 按尺寸找不到时退到这一块（7X 上 HUD 一直是 3）。 */
     static final int FALLBACK_ID = 3;
     /** 仪表盘的尺寸：退到 id 3 时不能是它。 */
-    static final int CLUSTER_WIDTH = 2560;
-    static final int CLUSTER_HEIGHT = 536;
+    static final int CLUSTER_WIDTH = ClusterScreen.WIDTH;
+    static final int CLUSTER_HEIGHT = ClusterScreen.HEIGHT;
 
     private HudScreen() {
     }
@@ -106,7 +106,8 @@ public final class HudScreen {
         return candidates(displays(context));
     }
 
-    private static Display[] displays(Context context) {
+    /** 此刻的几块屏（{@link ClusterScreen} 也用）；拿不到是空的。 */
+    static Display[] displays(Context context) {
         DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
         if (dm == null) {
             return new Display[0];
@@ -118,7 +119,7 @@ public final class HudScreen {
         }
     }
 
-    private static List<Candidate> candidates(Display[] displays) {
+    static List<Candidate> candidates(Display[] displays) {
         List<Candidate> list = new ArrayList<>();
         for (Display d : displays) {
             Point size = new Point();

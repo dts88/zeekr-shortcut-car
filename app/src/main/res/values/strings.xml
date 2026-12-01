@@ -72,12 +72,15 @@
     <string name="set_side_view_title">盲区画面</string>
     <string name="set_side_view_summary">按所选情境在屏幕该侧显示侧方摄像头画面</string>
     <string name="set_side_view_min_speed_title">最低车速</string>
-    <string name="set_side_view_min_speed_summary">打转向灯时，低于此车速中控屏上不显示，该侧盲区指示灯亮时和 HUD 不受此限；0 为不限</string>
+    <string name="set_side_view_min_speed_summary">打转向灯时，低于此车速中控屏上不显示，该侧盲区指示灯亮时和 HUD、仪表不受此限；0 为不限</string>
     <string name="side_view_close">关闭盲区画面</string>
     <string name="set_side_view_target_title">显示位置</string>
     <string name="opt_side_view_target_center">中控屏</string>
     <string name="opt_side_view_target_hud">HUD</string>
     <string name="opt_side_view_target_both">中控屏和 HUD</string>
+    <string name="opt_side_view_target_cluster">仪表</string>
+    <string name="opt_side_view_target_center_cluster">中控屏和仪表</string>
+    <string name="set_cluster_map_note">需在仪表右侧切换到地图模式才能看到</string>
     <string name="set_group_side_view_hud">HUD 画面</string>
     <!-- 盲区画面那一行除「关闭」外的三段（情境，2026-11-09）：名字是项目所有者定的 -->
     <string name="opt_side_view_mode_full">丰富</string>
@@ -1567,7 +1570,8 @@
     <string name="auto_import_pick">选择地点</string>
     <!-- 限速（项目所有者 2026-11-28 加在开发者选项，同日实测后移到「设置 → 按键」）。项目所有者 2026-11-28 批（项目本地文档 speed-limits/spec.md） -->
     <string name="set_speed_limit_title">悬浮按钮显示限速</string>
-    <string name="set_speed_limit_summary">按已下载的限速数据，在悬浮按钮中间显示所在道路的限速</string>
+    <string name="set_speed_limit_summary">按已下载的限速数据，在悬浮按钮中间和仪表上显示所在道路的限速</string>
+    <string name="set_cluster_limit_size_title">仪表上的限速大小（临时）</string>
     <string name="set_speed_limit_data_title">限速数据</string>
     <string name="set_speed_limit_data_none">未下载</string>
     <string name="set_speed_limit_data_some">已下载：%1$s</string>

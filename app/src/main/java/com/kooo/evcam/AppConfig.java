@@ -1341,6 +1341,22 @@ public class AppConfig {
     }
 
     /**
+     * 仪表上的限速角标多大（像素，{@link SettingsRegistry#CLUSTER_LIMIT_SIZE}）：项目所有者 2026-12-01 要的临时设置，
+     * 定了大小就拿掉。
+     */
+    public int getClusterLimitSize() {
+        return Integer.parseInt(getClusterLimitSizeValue());
+    }
+
+    public String getClusterLimitSizeValue() {
+        return readEnum(SettingsRegistry.CLUSTER_LIMIT_SIZE);
+    }
+
+    public void setClusterLimitSize(String value) {
+        writeEnum(SettingsRegistry.CLUSTER_LIMIT_SIZE, value);
+    }
+
+    /**
      * 别的程序占用或放开相机时，查那几秒里哪些应用起停了前台服务、切了前后台，记进黑匣子
      * （{@code CameraHolderSuspects}）。只是嫌疑，不是定论。
      *
@@ -1638,6 +1654,29 @@ public class AppConfig {
     public static final String SIDE_VIEW_TARGET_HUD = "hud";
     /** 显示位置：中控屏和 HUD（默认）。 */
     public static final String SIDE_VIEW_TARGET_BOTH = "both";
+    /**
+     * 显示位置：仪表（项目所有者 2026-12-01）。只有导航地图卡那一块看得见（{@code zeekr.ClusterScreen}）；找不到仪表那块屏时退回中控屏，
+     * 同 HUD。
+     */
+    public static final String SIDE_VIEW_TARGET_CLUSTER = "cluster";
+    /** 显示位置：中控屏和仪表。 */
+    public static final String SIDE_VIEW_TARGET_CENTER_CLUSTER = "center_cluster";
+
+    /** 显示位置里有中控屏。 */
+    public static boolean sideViewOnCenter(String target) {
+        return SIDE_VIEW_TARGET_CENTER.equals(target) || SIDE_VIEW_TARGET_BOTH.equals(target)
+                || SIDE_VIEW_TARGET_CENTER_CLUSTER.equals(target);
+    }
+
+    /** 显示位置里有 HUD。 */
+    public static boolean sideViewOnHud(String target) {
+        return SIDE_VIEW_TARGET_HUD.equals(target) || SIDE_VIEW_TARGET_BOTH.equals(target);
+    }
+
+    /** 显示位置里有仪表（和 HUD 不会同时有）。 */
+    public static boolean sideViewOnCluster(String target) {
+        return SIDE_VIEW_TARGET_CLUSTER.equals(target) || SIDE_VIEW_TARGET_CENTER_CLUSTER.equals(target);
+    }
 
     /*
      * HUD 上画面的默认值：FerixzTanz 在他的 7X 上调出来的（CAMCORDER docs/owner-config.md，2026-10-15），
@@ -1663,7 +1702,10 @@ public class AppConfig {
     public static final int HUD_MAX_FADE = 40;
     public static final int HUD_DEFAULT_FADE = 6;
 
-    /** 显示在哪：{@link #SIDE_VIEW_TARGET_CENTER} / {@link #SIDE_VIEW_TARGET_HUD} / {@link #SIDE_VIEW_TARGET_BOTH}。 */
+    /**
+     * 显示在哪：{@link #SIDE_VIEW_TARGET_CENTER} / {@link #SIDE_VIEW_TARGET_HUD} / {@link #SIDE_VIEW_TARGET_CLUSTER} /
+     * {@link #SIDE_VIEW_TARGET_BOTH} / {@link #SIDE_VIEW_TARGET_CENTER_CLUSTER}。
+     */
     public String getSideViewTarget() {
         return readEnum(SettingsRegistry.SIDE_VIEW_TARGET);
     }

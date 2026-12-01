@@ -194,6 +194,83 @@ public class FloatingSpeedLimitShotsTest {
         return Math.round(new AppConfig(context).getRecordingFloatingButtonSizeDp() * density);
     }
 
+    /**
+     * 仪表上的限速角标（项目所有者 2026-12-01）：照悬浮按钮画，没有方底和阴影，圈里填按钮的底色，圈的外沿贴着边 ——
+     * 左边、上边正中往里半个线宽是圈的颜色，角上（圈外面）透明，圈里数字上面那一段是底色。纯粹是限速标识：在录也照没在录的
+     * 样子画（整圈红、没在录的底色，没有进度弧）。白天、夜间各量一遍。图上一行白天、一行夜间：80 / 100 / 120 / 140；
+     * 底是示意的深色地图。
+     */
+    @Test
+    public void clusterBadge() {
+        String[] themes = {Shots.DAY, Shots.NIGHT};
+        int[] sizes = {80, 100, 120, 140};
+        int gap = 24;
+        int cell = 140 + gap;
+        Bitmap sheet = Bitmap.createBitmap(gap + sizes.length * cell, gap + themes.length * cell,
+                Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(sheet);
+        canvas.drawColor(0xFF1C2530);
+        for (int t = 0; t < themes.length; t++) {
+            RuntimeEnvironment.setQualifiers(themes[t]);
+            Context context = RuntimeEnvironment.getApplication();
+            RecordingFloatingService.RecordingButtonView idle = badge(context, 100);
+            idle.setLimit("60");
+            Bitmap one = alone(idle, 100);
+            int red = ContextCompat.getColor(context, R.color.recording);
+            assertTrue("圈贴着左边", near(one.getPixel(4, 50), red));
+            assertTrue("圈贴着上边", near(one.getPixel(50, 4), red));
+            assertEquals("角上是透明的", 0, Color.alpha(one.getPixel(2, 2)));
+            assertTrue("圈里是底色", near(one.getPixel(50, 13), ContextCompat.getColor(context, R.color.sunken)));
+            RecordingFloatingService.RecordingButtonView recording = badge(context, 100);
+            recording.setRecording(true, false);
+            recording.setProgress(0.35f);
+            recording.setLimit("60");
+            Bitmap whileRecording = alone(recording, 100);
+            for (int[] at : new int[][]{{4, 50}, {50, 4}, {96, 50}, {50, 96}, {50, 13}}) {
+                assertEquals("在录也照没在录的样子画：(" + at[0] + ", " + at[1] + ")", one.getPixel(at[0], at[1]),
+                        whileRecording.getPixel(at[0], at[1]));
+            }
+            int x = gap;
+            for (int size : sizes) {
+                RecordingFloatingService.RecordingButtonView b = badge(context, size);
+                b.setLimit("60");
+                place(canvas, alone(b, size), x, gap + t * cell);
+                x += cell;
+            }
+        }
+        File file = Shots.save(sheet, "cluster-limit-badge");
+        assertTrue(file + " 是空的", file.length() > 2_000);
+    }
+
+    /** 按钮中间的限速照样给另一处（仪表上的限速角标）：接上时先给一遍，之后每一变都给；录制相关的不给。 */
+    @Test
+    public void theBadgeMirrorsTheButton() {
+        RuntimeEnvironment.setQualifiers(Shots.DAY);
+        Context context = RuntimeEnvironment.getApplication();
+        RecordingFloatingService.RecordingButtonView source = button(context, 100);
+        source.setLimit("80");
+        java.util.List<String> heard = new java.util.ArrayList<>();
+        source.setMirror(heard::add);
+        source.setRecording(true, false);
+        source.setProgress(0.5f);
+        source.setLimit("60");
+        source.setLimit(null);
+        assertEquals("接上时先给一遍；录没录、进度不给；没有限速也照样给", java.util.Arrays.asList("80", "60", null), heard);
+    }
+
+    /** 原大贴上去：按像素对像素画，不照两张图的密度缩放（图上建在不同的日夜限定之下）。 */
+    private static void place(Canvas canvas, Bitmap bitmap, int x, int y) {
+        canvas.drawBitmap(bitmap, null, new android.graphics.Rect(x, y, x + bitmap.getWidth(), y + bitmap.getHeight()), null);
+    }
+
+    private static RecordingFloatingService.RecordingButtonView badge(Context context, int size) {
+        RecordingFloatingService.RecordingButtonView badge = new RecordingFloatingService.RecordingButtonView(context, size, true);
+        badge.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+        badge.layout(0, 0, size, size);
+        return badge;
+    }
+
     private static RecordingFloatingService.RecordingButtonView button(Context context, int size) {
         RecordingFloatingService.RecordingButtonView button = new RecordingFloatingService.RecordingButtonView(context, size);
         button.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),

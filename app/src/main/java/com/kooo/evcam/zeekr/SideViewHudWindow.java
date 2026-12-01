@@ -60,6 +60,8 @@ import com.kooo.evcam.AutoFitTextureView;
  *
  * <p>来源：FerixzTanz 的 CAMCORDER（SideViewHudPanel，GPL-3.0）—— 用 Presentation 投 HUD、透明窗口、对比度和渐隐的画法；
  * 他在自己的 7X 上实车用着。代码照我们的窗口和画面结构自己写。</p>
+ *
+ * <p>仪表上的那个（{@link SideViewClusterWindow}，项目所有者 2026-12-01）是同一个窗口，改写几处：画面放在哪（{@link #pictureRect}）、对比度、翻转、渐隐、透明度、窗口摆在屏上哪里（{@link #placeWindow}）。</p>
  */
 public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow {
 
@@ -122,8 +124,8 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
             for (Picture p : new Picture[]{left, right}) {
                 if (p.shown && p.picture.checkStale(now)) {
                     if (p.picture.isStale()) {
-                        AppLog.i(TAG, "HUD 盲区画面「" + LaneCycle.labelOf(p.lane) + "」" + SideViewPicture.STALE_MS
-                                + " ms 没有新帧：盖上");
+                        AppLog.i(TAG, (cluster() ? "仪表" : "HUD") + " 盲区画面「" + LaneCycle.labelOf(p.lane) + "」"
+                                + SideViewPicture.STALE_MS + " ms 没有新帧：盖上");
                     }
                     invalidate();
                 }
@@ -224,7 +226,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     }
 
     private void readLook() {
-        int contrast = appConfig.getHudContrast(night);
+        int contrast = contrast(night);
         if (HudPicture.toneIsIdentity(contrast)) {
             tonePaint = null;
         } else {
@@ -232,9 +234,46 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
             paint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(HudPicture.toneMatrix(contrast))));
             tonePaint = paint;
         }
-        mirrored = appConfig.isHudMirrored();
-        fadePercent = appConfig.getHudFade();
+        mirrored = mirror();
+        fadePercent = edgeFade();
         fadeShaders = null;
+    }
+
+    // ------------------------------------------------------------------ HUD 和仪表不一样的地方（SideViewClusterWindow 改写）
+
+    /** 仪表上的那个（{@link SideViewClusterWindow}）：日志里的叫法。 */
+    protected boolean cluster() {
+        return false;
+    }
+
+    /** 一侧的画面在这块窗口（宽 × 高）里的位置和大小：HUD 照设置放（{@link HudPicture#place}，左灯靠左、右灯靠右）。 */
+    protected HudPicture.Rect pictureRect(int width, int height, int side) {
+        return HudPicture.place(width, height, appConfig.getHudHeight(), appConfig.getHudShape(), appConfig.getHudEdge(),
+                appConfig.getHudVertical(), side == LaneCycle.RIGHT);
+    }
+
+    /** 画面过的对比度曲线（100 = 原样）：HUD 白天、夜间各一档。 */
+    protected int contrast(boolean night) {
+        return appConfig.getHudContrast(night);
+    }
+
+    /** 左右翻转：HUD 照设置。 */
+    protected boolean mirror() {
+        return appConfig.isHudMirrored();
+    }
+
+    /** 四边渐隐（短边的百分比，0 硬边）：HUD 照设置。 */
+    protected int edgeFade() {
+        return appConfig.getHudFade();
+    }
+
+    /** 有一侧显示着时窗口的透明度：HUD 照设置，夜间再乘夜间亮度。 */
+    protected float opacity(boolean night) {
+        return HudPicture.opacity(appConfig.getHudOpacity(), appConfig.getHudNight(), night);
+    }
+
+    /** 窗口摆在那块屏上的哪里：HUD 铺满整块，不用动。 */
+    protected void placeWindow(Window window) {
     }
 
     private Picture picture(int side) {
@@ -318,7 +357,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
             try {
                 p.dismiss();
             } catch (Exception e) {
-                AppLog.w(TAG, "HUD 窗口收起失败: " + e);
+                AppLog.w(TAG, (cluster() ? "仪表" : "HUD") + " 窗口收起失败: " + e);
             }
         }
     }
@@ -345,6 +384,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
                             | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
                     window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                     window.setBackgroundDrawable(new ColorDrawable(0));
+                    placeWindow(window);
                 }
                 presentation = p;
                 root = frame;
@@ -353,7 +393,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
                 syncCanvas();
                 p.show();
             } catch (Throwable t) {
-                AppLog.e(TAG, "HUD 窗口添加失败（屏 " + display.getDisplayId() + "）", t);
+                AppLog.e(TAG, (cluster() ? "仪表" : "HUD") + " 窗口添加失败（屏 " + display.getDisplayId() + "）", t);
                 detach();
                 return;
             }
@@ -368,11 +408,9 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
         invalidate();
     }
 
-    /** 画面在 HUD 里的位置和大小，照这块窗口（铺满那块屏）的尺寸和设置算（{@link HudPicture#place}）。 */
+    /** 画面在这块窗口里的位置和大小，照窗口此刻的尺寸算（{@link #pictureRect}）。 */
     private HudPicture.Rect placement(int side) {
-        return HudPicture.place(getWidth(), getHeight(),
-                appConfig.getHudHeight(), appConfig.getHudShape(), appConfig.getHudEdge(), appConfig.getHudVertical(),
-                side == LaneCycle.RIGHT);
+        return pictureRect(getWidth(), getHeight(), side);
     }
 
     /** 有一侧显示着时按设置的透明度（夜间再乘夜间亮度），两侧都不显示（备着）时全透明。 */
@@ -383,8 +421,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
             return;
         }
         WindowManager.LayoutParams attrs = window.getAttributes();
-        attrs.alpha = left.shown || right.shown
-                ? HudPicture.opacity(appConfig.getHudOpacity(), appConfig.getHudNight(), night) : 0f;
+        attrs.alpha = left.shown || right.shown ? opacity(night) : 0f;
         window.setAttributes(attrs);
     }
 
@@ -426,9 +463,7 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     protected void onMeasure(int widthSpec, int heightSpec) {
         super.onMeasure(widthSpec, heightSpec);
         // 画布照一个画面的大小（左右两个一样大，互为镜像），实际取景由 dispatchDraw 的网格决定
-        HudPicture.Rect rect = HudPicture.place(getMeasuredWidth(), getMeasuredHeight(),
-                appConfig.getHudHeight(), appConfig.getHudShape(), appConfig.getHudEdge(), appConfig.getHudVertical(),
-                false);
+        HudPicture.Rect rect = pictureRect(getMeasuredWidth(), getMeasuredHeight(), LaneCycle.LEFT);
         textureView.measure(MeasureSpec.makeMeasureSpec(Math.max(1, rect.width), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(Math.max(1, rect.height), MeasureSpec.EXACTLY));
     }

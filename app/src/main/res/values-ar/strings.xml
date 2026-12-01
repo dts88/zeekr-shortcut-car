@@ -64,12 +64,15 @@
     <string name="set_side_view_title">رؤية النقطة العمياء</string>
     <string name="set_side_view_summary">يعرض صورة الكاميرا الجانبية على الجهة نفسها من الشاشة حسب الوضع المحدد</string>
     <string name="set_side_view_min_speed_title">الحد الأدنى للسرعة</string>
-    <string name="set_side_view_min_speed_summary">عند تشغيل إشارة الانعطاف بسرعة أقل من هذه القيمة، لا تظهر الصورة على الشاشة المركزية، ولا ينطبق ذلك عند إضاءة مؤشر النقطة العمياء في تلك الجهة ولا على HUD؛ لا يوجد حد عند 0</string>
+    <string name="set_side_view_min_speed_summary">عند تشغيل إشارة الانعطاف بسرعة أقل من هذه القيمة، لا تظهر الصورة على الشاشة المركزية، ولا ينطبق ذلك عند إضاءة مؤشر النقطة العمياء في تلك الجهة ولا على HUD أو لوحة العدادات؛ لا يوجد حد عند 0</string>
     <string name="side_view_close">إغلاق رؤية النقطة العمياء</string>
     <string name="set_side_view_target_title">مكان العرض</string>
     <string name="opt_side_view_target_center">الشاشة المركزية</string>
     <string name="opt_side_view_target_hud">HUD</string>
     <string name="opt_side_view_target_both">الشاشة المركزية وHUD</string>
+    <string name="opt_side_view_target_cluster">لوحة العدادات</string>
+    <string name="opt_side_view_target_center_cluster">الشاشة المركزية ولوحة العدادات</string>
+    <string name="set_cluster_map_note">بدّل الجانب الأيمن من لوحة العدادات إلى الخريطة لرؤيتها</string>
     <string name="set_group_side_view_hud">صورة HUD</string>
     <string name="opt_side_view_mode_full">كامل</string>
     <string name="opt_side_view_mode_standard">قياسي</string>
@@ -1597,7 +1600,8 @@
     <string name="auto_import_pick">اختر مكانًا</string>
     <!-- حدود السرعة (أضافها المالك إلى خيارات المطوّرين 2026-11-28، ونُقلت إلى الإعدادات ← الأزرار في اليوم نفسه بعد تجربتها في السيارة). مسودة بانتظار مراجعة متحدث أصلي -->
     <string name="set_speed_limit_title">عرض حد السرعة على الزر العائم</string>
-    <string name="set_speed_limit_summary">يعرض حد السرعة للطريق الحالي في وسط الزر العائم، من بيانات حدود السرعة التي تم تنزيلها</string>
+    <string name="set_speed_limit_summary">يعرض حد السرعة للطريق الحالي في وسط الزر العائم وعلى لوحة العدادات، من بيانات حدود السرعة التي تم تنزيلها</string>
+    <string name="set_cluster_limit_size_title">حجم حد السرعة على لوحة العدادات (مؤقت)</string>
     <string name="set_speed_limit_data_title">بيانات حدود السرعة</string>
     <string name="set_speed_limit_data_none">لم يتم التنزيل</string>
     <string name="set_speed_limit_data_some">تم التنزيل: %1$s</string>

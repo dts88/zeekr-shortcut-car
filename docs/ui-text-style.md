@@ -772,6 +772,19 @@
 - 2026-11-28 批准（项目所有者：「可以的，放进来吧」；阿拉伯文照写，等审校）分享到 zeekr.autos（ui-spec §十八「分享码」，PR 293）：
   auto_share_site「分享到 zeekr.autos」；auto_share_site_note「点「分享到 zeekr.autos」后，应用只发送这串分享码（%1$d 个字符），连同建立加密连接约 6 KB 流量。不发送名称、地点、车辆或你的任何信息；zeekr.autos 只保存分享码和被分享的次数。」；auto_share_site_sending「正在分享…」；auto_share_site_done「已分享到 zeekr.autos」；auto_share_site_count「分享成功，当前热度 %1$d」；auto_share_site_failed「无法连接 zeekr.autos，请重试」；auto_share_site_too_often「分享过于频繁，请稍后重试」；auto_share_site_refused「zeekr.autos 未接受这串分享码」。
 - 2026-11-28 批准（项目所有者：「文字可以 继续」；阿拉伯文照写，等审校）限速的提示（ui-spec §十五，PR 295，装上这个版本后第一次在主界面时弹一次）：标题用已批的 set_speed_limit_title「悬浮按钮显示限速」；notice_speed_limit_msg「新加坡、马来西亚、香港的用户可以下载限速数据，在悬浮按钮中间显示所在道路的限速。在「设置 → 按键 → 悬浮按钮显示限速」中下载数据并开启。其他国家和地区的用户如需限速数据，请到 GitHub 的 Issues 页面提交需求。↵↵github.com/dts88/zeekr-shortcut-car/issues」（↵ 是换行）；按钮 action_open_settings「打开设置」（同已批的 upd_go_settings）、action_got_it「知道了」。
+- 2026-12-01 批准（项目所有者：「文字都okay」）仪表（限速角标、盲区画面上仪表，ui-spec §八、§九，PR 299）：opt_side_view_target_cluster「仪表」/ Cluster / Panel instrumen / لوحة العدادات；
+  opt_side_view_target_center_cluster「中控屏和仪表」/ Center screen and cluster / Skrin tengah dan panel instrumen / الشاشة المركزية ولوحة العدادات；
+  set_cluster_map_note「需在仪表右侧切换到地图模式才能看到」/ Switch the right side of the cluster to the map to see it /
+  Tukar bahagian kanan panel instrumen kepada peta untuk melihatnya / بدّل الجانب الأيمن من لوحة العدادات إلى الخريطة لرؤيتها；
+  set_cluster_limit_size_title「仪表上的限速大小（临时）」/ Speed limit size on the cluster (temporary) /
+  Saiz had laju pada panel instrumen (sementara) / حجم حد السرعة على لوحة العدادات (مؤقت)；
+  改已批的 set_side_view_min_speed_summary：「……该侧盲区指示灯亮时和 HUD、仪表不受此限；0 为不限」/「… or on the HUD or cluster) …」/
+  「… atau pada HUD atau panel instrumen) …」/「… ولا على HUD أو لوحة العدادات …」；改已批的 set_speed_limit_summary：
+  「按已下载的限速数据，在悬浮按钮中间和仪表上显示所在道路的限速」/ … in the middle of the floating button and on the cluster … /
+  … di tengah butang terapung dan pada panel instrumen … / … في وسط الزر العائم وعلى لوحة العدادات …。术语表加「仪表」一行（下面）。
+- 2026-12-01 批准（项目所有者：「按照你的建议进行」）后排座位（PR 298）：vi_seat_rear_left「后排左座位」/ Rear left seat /
+  Tempat duduk belakang kiri / المقعد الخلفي الأيسر；vi_seat_rear_center「后排中座位」/ Rear center seat / Tempat duduk belakang tengah /
+  المقعد الخلفي الأوسط；vi_seat_rear_right「后排右座位」/ Rear right seat / Tempat duduk belakang kanan / المقعد الخلفي الأيمن。
 - vi_* 信号名来自实车实测的结论：措辞可以润色，含义必须一字不差。
 - 车主定过的文字即使与本规范有出入（如多句不以「。」结尾、个别口语），也不主动改。
 
@@ -806,7 +819,7 @@
 | 路 / 画面 | 量词「路」（4 路、录制 3 路）；指某一路用「该路」「此路画面」；看到的内容叫「画面」 | camera；view | kamera；paparan | 不用「那一路」「换一路」；英文、马来文不用 lane / lorong（lorong 只指车道） |
 | 视频流配置 | 视频流配置；入口「编辑视频流配置」；预设：极氪7X（环视）、极氪7X（环视 + 后座舱） | Stream profile；Edit stream profile；Zeekr 7X (surround)、Zeekr 7X (surround + rear cabin) | Profil strim；Edit profil strim；Zeekr 7X (sekeliling)、Zeekr 7X (sekeliling + kabin belakang) | 同一预设在设置列表和状态条上同名；2.20 之前叫「极氪7X（环视 + 前后座舱）」 |
 | 超级镜子 | 超级镜子（2.12 起，原「超级后视镜」）；其窗口在本分区内称「窗口」 | Super mirror（句中也大写 S） | Cermin super | 「电子后视镜」只作解释；贴边标签三种语言都写 Super mirror |
-| 盲区画面 | 盲区画面（按情境在中控屏或 HUD 上该侧显示侧方摄像头画面的窗口，设置在「超级镜子」分区里；显示位置：中控屏 / HUD / 中控屏和 HUD） | Blind spot view（句中也大写 B） | Paparan titik buta | 2026-10-17 项目所有者批准；不用「盲区辅助」（原厂功能的名字）、「侧视弹窗」 |
+| 盲区画面 | 盲区画面（按情境在中控屏或 HUD 上该侧显示侧方摄像头画面的窗口，设置在「超级镜子」分区里；显示位置：中控屏 / HUD / 仪表 / 中控屏和 HUD / 中控屏和仪表） | Blind spot view（句中也大写 B） | Paparan titik buta | 2026-10-17 项目所有者批准；不用「盲区辅助」（原厂功能的名字）、「侧视弹窗」 |
 | 转向灯 | 转向灯；打转向灯 | turn signal | lampu isyarat | 双闪见「闪远光 / 双闪」 |
 | 盲区指示灯 / 开门预警 | 盲区指示灯（后视镜上那盏灯，开车时旁边有车亮）；开门预警（停车后亮，后视镜上同一盏灯） | blind spot light；door open warning | lampu titik buta；amaran buka pintu | 2026-11-03 加，项目所有者批准；2026-11-04 加的附加项名「盲区提醒」2026-11-09 随附加项去掉；「后视镜」指车外两侧的，英文 side mirror / 马来文 cermin sisi |
 | 情境（盲区画面） | 情境：丰富、标准、简洁（盲区画面那一行除「关闭」外的三档：什么情形显示画面，一档包含下一档） | mode：Full、Standard、Minimal | mod：Penuh、Piawai、Minimum | 2026-11-09 加，中文名字是项目所有者定的，2026-11-09 项目所有者批准 |
@@ -820,6 +833,7 @@
 | 熄屏 / 休眠 | 熄屏、亮屏（屏幕）；休眠、唤醒（车机）；保持唤醒状态（车机，哨兵模式）；熄屏录制（阻止休眠）（开发者选项）；熄屏持续录制（录制）；熄屏后的帧率（熄屏持续录制的下一层） | screen off / on；sleep / wake；keep the head unit awake；Screen-off recording (keep awake)；Keep recording when the screen goes off；Screen-off frame rate | skrin padam / hidup；tidur / bangun；unit kepala kekal berjaga；Rakaman skrin padam (kekal berjaga)；Terus merakam apabila skrin padam；Kadar bingkai skrin padam | 不用「睡」「不让车机睡」；马来文不用 skrin mati |
 | 中控屏 | 中控屏（车机的那块屏幕；系统信息页屏幕电源事件 0x20290300 那一行就叫它，值写熄屏 / 亮屏） | Center screen | Skrin tengah | 2.11.2 加；只在要指那块屏幕本身时用，说状态仍用熄屏 / 亮屏 |
 | HUD | HUD（抬头显示，投在前挡风玻璃上的那块屏；盲区画面可以投到上面） | HUD | HUD | 2026-10-21 加；三种语言都写 HUD，界面上不写「抬头显示」「平视显示」 |
+| 仪表 | 仪表（方向盘后面那块屏；我们只能画在它右侧的导航地图那一块上） | cluster | panel instrumen | 2026-12-01 加，项目所有者批准；不用「仪表盘」「仪表屏」「屏 2」 |
 | 主界面 | 主界面；返回主界面 | Main screen；Back to main screen | Skrin utama；Kembali ke skrin utama | 不用「录制界面」 |
 | 应用 | 应用；需区分时「本应用」「其他应用」 | app；this app | apl；apl ini | 不用「软件」「程序」（关于页致谢原文除外） |
 | 开发者选项 | 开发者选项；条件写「需开启开发者选项」 | developer options | pilihan pembangun | 不用「开发者模式」 |
@@ -863,7 +877,7 @@
 | 路 / 画面 | 量词「路」（4 路、录制 3 路）；指某一路用「该路」「此路画面」；看到的内容叫「画面」 | camera；view | kamera；paparan | كاميرا (4 كاميرات، تسجيل 3 كاميرات)؛ هذه الكاميرا، صورة هذه الكاميرا؛ الاتجاه: الرؤية الأمامية / الخلفية / اليسرى / اليمنى؛ ما يظهر: الصورة | 不用「那一路」「换一路」；英文、马来文不用 lane / lorong（lorong 只指车道） |
 | 视频流配置 | 视频流配置；入口「编辑视频流配置」；预设：极氪7X（环视）、极氪7X（环视 + 后座舱） | Stream profile；Edit stream profile；Zeekr 7X (surround)、Zeekr 7X (surround + rear cabin) | Profil strim；Edit profil strim；Zeekr 7X (sekeliling)、Zeekr 7X (sekeliling + kabin belakang) | ملف تعريف التدفق؛ تعديل ملف تعريف التدفق؛ Zeekr 7X (الرؤية المحيطة)، Zeekr 7X (الرؤية المحيطة + المقصورة الخلفية) | 同一预设在设置列表和状态条上同名；2.20 之前叫「极氪7X（环视 + 前后座舱）」 |
 | 超级镜子 | 超级镜子（2.12 起，原「超级后视镜」）；其窗口在本分区内称「窗口」 | Super mirror（句中也大写 S） | Cermin super | المرآة الفائقة؛ نافذتها في هذا القسم: النافذة | 「电子后视镜」只作解释；贴边标签三种语言都写 Super mirror |
-| 盲区画面 | 盲区画面（按情境在中控屏或 HUD 上该侧显示侧方摄像头画面的窗口，设置在「超级镜子」分区里；显示位置：中控屏 / HUD / 中控屏和 HUD） | Blind spot view（句中也大写 B） | Paparan titik buta | رؤية النقطة العمياء؛ مكان العرض: الشاشة المركزية / HUD / الشاشة المركزية وHUD | 2026-10-17 项目所有者批准；不用「盲区辅助」（原厂功能的名字）、「侧视弹窗」 |
+| 盲区画面 | 盲区画面（按情境在中控屏或 HUD 上该侧显示侧方摄像头画面的窗口，设置在「超级镜子」分区里；显示位置：中控屏 / HUD / 仪表 / 中控屏和 HUD / 中控屏和仪表） | Blind spot view（句中也大写 B） | Paparan titik buta | رؤية النقطة العمياء؛ مكان العرض: الشاشة المركزية / HUD / لوحة العدادات / الشاشة المركزية وHUD / الشاشة المركزية ولوحة العدادات | 2026-10-17 项目所有者批准；不用「盲区辅助」（原厂功能的名字）、「侧视弹窗」 |
 | 转向灯 | 转向灯；打转向灯 | turn signal | lampu isyarat | إشارة الانعطاف؛ تشغيل إشارة الانعطاف | 双闪见「闪远光 / 双闪」 |
 | 盲区指示灯 / 开门预警 | 盲区指示灯（后视镜上那盏灯，开车时旁边有车亮）；开门预警（停车后亮，后视镜上同一盏灯） | blind spot light；door open warning | lampu titik buta；amaran buka pintu | مؤشر النقطة العمياء؛ تحذير فتح الباب | 2026-11-03 加，项目所有者批准；2026-11-04 加的附加项名「盲区提醒」2026-11-09 随附加项去掉；「后视镜」指车外两侧的，英文 side mirror / 马来文 cermin sisi |
 | 情境（盲区画面） | 情境：丰富、标准、简洁（盲区画面那一行除「关闭」外的三档：什么情形显示画面，一档包含下一档） | mode：Full、Standard、Minimal | mod：Penuh、Piawai、Minimum | الوضع: كامل، قياسي، مبسّط | 2026-11-09 加，中文名字是项目所有者定的，2026-11-09 项目所有者批准 |
@@ -877,6 +891,7 @@
 | 熄屏 / 休眠 | 熄屏、亮屏（屏幕）；休眠、唤醒（车机）；保持唤醒状态（车机，哨兵模式）；熄屏录制（阻止休眠）（开发者选项）；熄屏持续录制（录制）；熄屏后的帧率（熄屏持续录制的下一层） | screen off / on；sleep / wake；keep the head unit awake；Screen-off recording (keep awake)；Keep recording when the screen goes off；Screen-off frame rate | skrin padam / hidup；tidur / bangun；unit kepala kekal berjaga；Rakaman skrin padam (kekal berjaga)；Terus merakam apabila skrin padam；Kadar bingkai skrin padam | انطفاء الشاشة / إضاءة الشاشة (القيمتان: مطفأة / مضاءة)؛ السكون / الاستيقاظ (نظام المعلومات والترفيه)؛ إبقاء نظام المعلومات والترفيه نشطًا (وضع الحراسة)؛ التسجيل عند انطفاء الشاشة (منع السكون) (خيارات المطوّرين)؛ متابعة التسجيل عند انطفاء الشاشة؛ معدل الإطارات عند انطفاء الشاشة | 不用「睡」「不让车机睡」；马来文不用 skrin mati |
 | 中控屏 | 中控屏（车机的那块屏幕；系统信息页屏幕电源事件那一行就叫它，值写熄屏 / 亮屏） | Center screen | Skrin tengah | الشاشة المركزية | 2.11.2 加；只在要指那块屏幕本身时用，说状态仍用熄屏 / 亮屏 |
 | HUD | HUD（抬头显示，投在前挡风玻璃上的那块屏；盲区画面可以投到上面） | HUD | HUD | HUD | 2026-10-21 加；三种语言都写 HUD，界面上不写「抬头显示」「平视显示」 |
+| 仪表 | 仪表（方向盘后面那块屏；我们只能画在它右侧的导航地图那一块上） | cluster | panel instrumen | لوحة العدادات | 2026-12-01 加，项目所有者批准；不用「仪表盘」「仪表屏」「屏 2」 |
 | 主界面 | 主界面；返回主界面 | Main screen；Back to main screen | Skrin utama；Kembali ke skrin utama | الواجهة الرئيسية؛ العودة إلى الواجهة الرئيسية | 不用「录制界面」 |
 | 应用 | 应用；需区分时「本应用」「其他应用」 | app；this app | apl；apl ini | التطبيق؛ هذا التطبيق، التطبيقات الأخرى | 不用「软件」「程序」（关于页致谢原文除外） |
 | 开发者选项 | 开发者选项；条件写「需开启开发者选项」 | developer options | pilihan pembangun | خيارات المطوّرين؛ يتطلب تشغيل خيارات المطوّرين | 不用「开发者模式」 |
