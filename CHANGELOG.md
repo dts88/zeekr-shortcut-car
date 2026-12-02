@@ -11,6 +11,10 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.25.2-alpha] - 2026-12-02
+
+- Cluster: the blind spot view is drawn larger.
+
 ## [4.25.1-alpha] - 2026-12-02
 
 - Cluster: changed how the blind spot view and the speed limit sign are drawn.
