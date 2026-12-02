@@ -95,10 +95,6 @@ public class SettingsShotsTest {
         shoot(Shots.DAY, "day-on");
     }
 
-    /**
-     * 显示位置选了含仪表的一项（项目所有者 2026-12-01）：下面一行小字提示把仪表右侧切到地图；显示位置里没有 HUD，
-     * 「HUD 画面」一组变灰、写明原因；有中控屏，最低车速、中控屏上的位置和大小照常。
-     */
     @Test
     public void sideViewOnTheCluster() {
         sideViewOnTheCluster(Shots.DAY, "day-cluster");

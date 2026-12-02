@@ -106,7 +106,6 @@ public final class HudScreen {
         return candidates(displays(context));
     }
 
-    /** 此刻的几块屏（{@link ClusterScreen} 也用）；拿不到是空的。 */
     static Display[] displays(Context context) {
         DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
         if (dm == null) {

@@ -119,10 +119,6 @@ public final class SettingsRegistry {
             entry(com.kooo.evcam.AppConfig.SIDE_VIEW_TARGET_CENTER_CLUSTER, "中控屏和仪表",
                     R.string.opt_side_view_target_center_cluster));
 
-    /**
-     * 仪表上的限速角标多大（边长，像素；项目所有者 2026-12-01 要的临时设置，定了大小就拿掉）：「按键」页一行分段，
-     * 项目所有者说的「滑块」。
-     */
     public static final SettingSpec CLUSTER_LIMIT_SIZE = SettingSpec.of(
             "cluster_limit_size", "仪表上的限速大小", "100",
             entry("80", "80"),

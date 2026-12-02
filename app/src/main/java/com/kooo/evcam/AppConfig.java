@@ -1340,10 +1340,6 @@ public class AppConfig {
         prefs.edit().putBoolean(KEY_SPEED_LIMIT_ON_BUTTON, on).apply();
     }
 
-    /**
-     * 仪表上的限速角标多大（像素，{@link SettingsRegistry#CLUSTER_LIMIT_SIZE}）：项目所有者 2026-12-01 要的临时设置，
-     * 定了大小就拿掉。
-     */
     public int getClusterLimitSize() {
         return Integer.parseInt(getClusterLimitSizeValue());
     }
@@ -1654,26 +1650,18 @@ public class AppConfig {
     public static final String SIDE_VIEW_TARGET_HUD = "hud";
     /** 显示位置：中控屏和 HUD（默认）。 */
     public static final String SIDE_VIEW_TARGET_BOTH = "both";
-    /**
-     * 显示位置：仪表（项目所有者 2026-12-01）。只有导航地图卡那一块看得见（{@code zeekr.ClusterScreen}）；找不到仪表那块屏时退回中控屏，
-     * 同 HUD。
-     */
     public static final String SIDE_VIEW_TARGET_CLUSTER = "cluster";
-    /** 显示位置：中控屏和仪表。 */
     public static final String SIDE_VIEW_TARGET_CENTER_CLUSTER = "center_cluster";
 
-    /** 显示位置里有中控屏。 */
     public static boolean sideViewOnCenter(String target) {
         return SIDE_VIEW_TARGET_CENTER.equals(target) || SIDE_VIEW_TARGET_BOTH.equals(target)
                 || SIDE_VIEW_TARGET_CENTER_CLUSTER.equals(target);
     }
 
-    /** 显示位置里有 HUD。 */
     public static boolean sideViewOnHud(String target) {
         return SIDE_VIEW_TARGET_HUD.equals(target) || SIDE_VIEW_TARGET_BOTH.equals(target);
     }
 
-    /** 显示位置里有仪表（和 HUD 不会同时有）。 */
     public static boolean sideViewOnCluster(String target) {
         return SIDE_VIEW_TARGET_CLUSTER.equals(target) || SIDE_VIEW_TARGET_CENTER_CLUSTER.equals(target);
     }

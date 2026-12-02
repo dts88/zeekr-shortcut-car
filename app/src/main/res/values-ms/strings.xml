@@ -65,7 +65,6 @@
     <string name="opt_side_view_target_both">Skrin tengah dan HUD</string>
     <string name="opt_side_view_target_cluster">Panel instrumen</string>
     <string name="opt_side_view_target_center_cluster">Skrin tengah dan panel instrumen</string>
-    <string name="set_cluster_map_note">Tukar bahagian kanan panel instrumen kepada peta untuk melihatnya</string>
     <string name="opt_side_view_mode_full">Penuh</string>
     <string name="opt_side_view_mode_standard">Piawai</string>
     <string name="opt_side_view_mode_minimal">Minimum</string>

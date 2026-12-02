@@ -194,12 +194,6 @@ public class FloatingSpeedLimitShotsTest {
         return Math.round(new AppConfig(context).getRecordingFloatingButtonSizeDp() * density);
     }
 
-    /**
-     * 仪表上的限速角标（项目所有者 2026-12-01）：照悬浮按钮画，没有方底和阴影，圈里填按钮的底色，圈的外沿贴着边 ——
-     * 左边、上边正中往里半个线宽是圈的颜色，角上（圈外面）透明，圈里数字上面那一段是底色。纯粹是限速标识：在录也照没在录的
-     * 样子画（整圈红、没在录的底色，没有进度弧）。白天、夜间各量一遍。图上一行白天、一行夜间：80 / 100 / 120 / 140；
-     * 底是示意的深色地图。
-     */
     @Test
     public void clusterBadge() {
         String[] themes = {Shots.DAY, Shots.NIGHT};
@@ -242,7 +236,6 @@ public class FloatingSpeedLimitShotsTest {
         assertTrue(file + " 是空的", file.length() > 2_000);
     }
 
-    /** 按钮中间的限速照样给另一处（仪表上的限速角标）：接上时先给一遍，之后每一变都给；录制相关的不给。 */
     @Test
     public void theBadgeMirrorsTheButton() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);

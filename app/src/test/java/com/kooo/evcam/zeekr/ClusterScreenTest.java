@@ -18,10 +18,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * 仪表那块屏（Lab findings §2.171）：不是主屏、真实尺寸 2560×536、开着；只按尺寸找，找不到就是没有。
- * 地图卡在那块屏里面；盲区画面显示了、收起了，变了才告诉听的人（限速角标据此让开）。
- */
 public class ClusterScreenTest {
 
     private static HudScreen.Candidate display(int id, int width, int height, boolean on) {
@@ -53,6 +49,17 @@ public class ClusterScreenTest {
     public void theMapCardIsOnTheCluster() {
         assertTrue(ClusterScreen.MAP_LEFT >= 0 && ClusterScreen.MAP_LEFT + ClusterScreen.MAP_WIDTH <= ClusterScreen.WIDTH);
         assertTrue(ClusterScreen.MAP_TOP >= 0 && ClusterScreen.MAP_TOP + ClusterScreen.MAP_HEIGHT <= ClusterScreen.HEIGHT);
+    }
+
+    @Test
+    public void sideViewRectGrowsAndStaysOnTheScreen() {
+        HudPicture.Rect r = ClusterScreen.sideViewRect(ClusterScreen.WIDTH, ClusterScreen.HEIGHT);
+        assertTrue(r.left <= ClusterScreen.MAP_LEFT - ClusterScreen.OVERSCAN);
+        assertTrue(r.top <= ClusterScreen.MAP_TOP - ClusterScreen.OVERSCAN);
+        assertTrue(r.left + r.width >= ClusterScreen.MAP_LEFT + ClusterScreen.MAP_WIDTH + ClusterScreen.OVERSCAN);
+        assertTrue(r.top + r.height >= ClusterScreen.MAP_TOP + ClusterScreen.MAP_HEIGHT + ClusterScreen.OVERSCAN);
+        assertTrue(r.left >= 0 && r.top >= 0);
+        assertTrue(r.left + r.width <= ClusterScreen.WIDTH && r.top + r.height <= ClusterScreen.HEIGHT);
     }
 
     @Test

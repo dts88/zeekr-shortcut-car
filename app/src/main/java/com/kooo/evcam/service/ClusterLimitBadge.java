@@ -22,21 +22,9 @@ import com.kooo.evcam.AppLog;
 import com.kooo.evcam.blackbox.BlackBox;
 import com.kooo.evcam.zeekr.ClusterScreen;
 
-/**
- * 仪表上的限速角标（项目所有者 2026-12-01，ui-spec §八）：悬浮按钮中间写着限速时，仪表导航地图卡（{@link ClusterScreen}）的
- * 左上角也画一个。纯粹是限速标识，不显示任何录制相关的信息：限速和悬浮按钮同一份（{@link RecordingFloatingService.RecordingButtonView#setMirror}），
- * 画法是按钮的角标那一种 —— 整圈录制红、正文色的数字，圈里填按钮没在录时的底色，没有方底和阴影，圈的外沿贴着地图卡的左上角。
- * 没有限速、盲区画面在仪表上显示着时不显示。
- *
- * <p>窗口是铺满仪表那块屏的透明 {@link Presentation}（照 Lab 在车上验证过的开法：透明主题、从屏的 (0, 0) 起；4.25.0 窗口只有
- * 角标那么大、摆在地图卡左上角，2026-12-02 上车没看到），角标画在地图卡的左上角，不接触摸。有限速要显示而还没挂上时
- * 才去找仪表、挂窗口；找不到、挂不上过一会儿再试（{@link #RETRY_MS}）；系统收掉了（那块屏没了）下一次照样重挂。
- * 不该显示时窗口留着、角标藏起来。只在主线程上用。不写限速值进日志。</p>
- */
 final class ClusterLimitBadge implements RecordingFloatingService.RecordingButtonView.Mirror, ClusterScreen.Listener {
 
     private static final String TAG = "ClusterLimitBadge";
-    /** 找不到仪表、挂不上时多久再试。 */
     private static final long RETRY_MS = 5000L;
 
     private final Context context;
@@ -48,7 +36,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
     private String limit;
     private boolean stopped;
 
-    /** @param size 边长（仪表那块屏上的像素）：临时设置（{@code AppConfig#getClusterLimitSize}） */
     ClusterLimitBadge(Context context, int size) {
         this.context = context;
         this.size = size;
@@ -70,7 +57,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
         sync();
     }
 
-    /** 该显示就显示（没挂就挂上），不该显示就藏起来（窗口留着，透明）。 */
     private void sync() {
         handler.removeCallbacks(retry);
         if (stopped) {
@@ -125,7 +111,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
             presentation = p;
             view = v;
             int id = display.getDisplayId();
-            // 角标实际落在屏上哪里（2026-12-02：4.25.0 在仪表上什么也没看到，下一次对着这一行查）；不写限速值
             v.post(() -> {
                 int[] where = new int[2];
                 v.getLocationOnScreen(where);
@@ -139,7 +124,6 @@ final class ClusterLimitBadge implements RecordingFloatingService.RecordingButto
         }
     }
 
-    /** 收掉（悬浮按钮显示限速关了、按钮收起、改了大小）：不再挂。 */
     void stop() {
         stopped = true;
         handler.removeCallbacks(retry);
