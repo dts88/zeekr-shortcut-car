@@ -17,10 +17,6 @@ import com.kooo.evcam.settings.SettingsRegistry;
 
 import org.junit.Test;
 
-/**
- * 显示位置五档（项目所有者 2026-12-01）：中控屏 / HUD / 仪表 / 中控屏和 HUD / 中控屏和仪表，每一档在哪几处显示；
- * HUD 和仪表不会同时有（两处共用一个出口、一块画布）。仪表上限速角标的临时大小四档。
- */
 public class SideViewTargetsTest {
 
     @Test
@@ -34,7 +30,6 @@ public class SideViewTargetsTest {
 
     @Test
     public void whereEachTargetShows() {
-        // {中控屏, HUD, 仪表}
         Object[][] cases = {
                 {AppConfig.SIDE_VIEW_TARGET_CENTER, true, false, false},
                 {AppConfig.SIDE_VIEW_TARGET_HUD, false, true, false},

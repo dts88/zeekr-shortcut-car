@@ -113,7 +113,6 @@ public class SideViewService extends Service {
     /** HUD 那块屏（{@link HudScreen}）：上一次问系统的时刻和结果。 */
     private long hudCheckedAt;
     private Display hudDisplay;
-    /** 仪表那块屏（{@link ClusterScreen}）：同上。 */
     private long clusterCheckedAt;
     private Display clusterDisplay;
     /** 车辆处于夜间模式（昼夜信号），给 HUD 的窗口。 */
@@ -300,7 +299,7 @@ public class SideViewService extends Service {
      * 主线程上：照最新的读数判一次（{@link SideViewTrigger}），两个出口各自挂、显示、收起、移走窗口。
      *
      * <p>用哪几个出口：显示位置含中控屏的用中控屏；含 HUD、而且找得到 HUD 的用 HUD；只选 HUD 时，找不到 HUD、
-     * 或者这一段 HUD 用不了（{@link Output#refused}），退回中控屏。仪表同 HUD：两者共用 HUD 那个出口，显示位置里二选一（项目所有者 2026-12-01）。</p>
+     * 或者这一段 HUD 用不了（{@link Output#refused}），退回中控屏。</p>
      */
     private void evaluate() {
         handler.removeCallbacks(evaluateRunnable);
@@ -314,7 +313,6 @@ public class SideViewService extends Service {
         night = Integer.valueOf(Signal.NIGHT).equals(r.code(Signal.DAY_NIGHT));
 
         String target = appConfig.getSideViewTarget();
-        // 另一块屏：HUD 或仪表（显示位置里二选一，项目所有者 2026-12-01），共用 hud 这个出口和它那块画布
         boolean onCluster = AppConfig.sideViewOnCluster(target);
         hud.useScreen(onCluster);
         Display second = onCluster ? clusterDisplay(now) : AppConfig.sideViewOnHud(target) ? hudDisplay(now) : null;
@@ -333,7 +331,6 @@ public class SideViewService extends Service {
         center.evaluate(useCenter ? centerResult : null, in,
                 pair ? new int[]{LaneCycle.LEFT} : new int[]{centerResult.lane}, surround);
         centerSecond.evaluate(useCenter ? centerResult : null, in, new int[]{LaneCycle.RIGHT}, surround);
-        // 仪表上一次只显示一侧：两侧同时亮时是优先的那一侧（项目所有者 2026-12-01，同中控屏只剩一块时）
         hud.evaluate(useHud ? hudResult : null, hudIn,
                 onCluster ? new int[]{hudResult.lane} : new int[]{LaneCycle.LEFT, LaneCycle.RIGHT}, surround);
         if (hud.window instanceof SideViewHudWindow) {
@@ -429,7 +426,6 @@ public class SideViewService extends Service {
         return hudDisplay;
     }
 
-    /** 仪表那块屏（{@link ClusterScreen}），同 {@link #hudDisplay} 最多每 {@link #HUD_CHECK_MS} 问一次。 */
     private Display clusterDisplay(long now) {
         if (clusterCheckedAt == 0 || now - clusterCheckedAt >= HUD_CHECK_MS) {
             clusterCheckedAt = now;
@@ -505,7 +501,6 @@ public class SideViewService extends Service {
         /** 在环视上声明成哪一样输出：{@link ChannelRules.Kind#SIDE}、{@link ChannelRules.Kind#SIDE_SECOND}、{@link ChannelRules.Kind#HUD}。 */
         final ChannelRules.Kind kind;
         final boolean isHud;
-        /** HUD 那个出口此刻开在仪表上（显示位置含仪表，项目所有者 2026-12-01）：窗口是 {@link SideViewClusterWindow}。 */
         boolean onCluster;
         SideViewOutputWindow window;
         /** 交给相机管家的位置（onCreate 建、onDestroy 关）：输出声明在哪一路相机上（环视）、这一段带不带它都在它那里。 */
@@ -546,15 +541,11 @@ public class SideViewService extends Service {
             return slot.refused();
         }
 
-        /**
-         * 黑匣子里跟在「盲区画面」后面的标记：中控屏第一块不加，别的加种类名（「（HUD）」「（SIDE_SECOND）」；
-         * HUD 那个出口开在仪表上时是「（CLUSTER）」）。
-         */
+        /** 黑匣子里跟在「盲区画面」后面的标记：中控屏第一块不加，别的加种类名（「（HUD）」「（SIDE_SECOND）」）。 */
         String label() {
             return kind == ChannelRules.Kind.SIDE ? "" : "（" + (onCluster ? "CLUSTER" : kind.name()) + "）";
         }
 
-        /** 另一块屏换了（HUD ↔ 仪表）：开在原来那块屏上的窗口先移走，下一次挂在这块上。 */
         void useScreen(boolean cluster) {
             if (cluster == onCluster) {
                 return;

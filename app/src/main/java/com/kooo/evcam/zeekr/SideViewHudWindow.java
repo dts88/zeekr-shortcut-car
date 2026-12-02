@@ -61,8 +61,6 @@ import com.kooo.evcam.blackbox.BlackBox;
  *
  * <p>来源：FerixzTanz 的 CAMCORDER（SideViewHudPanel，GPL-3.0）—— 用 Presentation 投 HUD、透明窗口、对比度和渐隐的画法；
  * 他在自己的 7X 上实车用着。代码照我们的窗口和画面结构自己写。</p>
- *
- * <p>仪表上的那个（{@link SideViewClusterWindow}，项目所有者 2026-12-01）是同一个窗口，改写几处：画面放在哪（{@link #pictureRect}）、对比度、翻转、渐隐、透明度、窗口摆在屏上哪里（{@link #placeWindow}）。</p>
  */
 public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow {
 
@@ -104,7 +102,6 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     private Presentation presentation;
     private FrameLayout root;
     private boolean attached;
-    /** 这一次挂上以后，窗口实际落在屏上哪里、多大已经记进黑匣子了（每挂一次记一行）。 */
     private boolean geometryNoted;
     private boolean night;
     /** 画面过的对比度曲线；对比度 100 时是 null（原样）。 */
@@ -242,44 +239,35 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
         fadeShaders = null;
     }
 
-    // ------------------------------------------------------------------ HUD 和仪表不一样的地方（SideViewClusterWindow 改写）
 
-    /** 仪表上的那个（{@link SideViewClusterWindow}）：日志里的叫法。 */
     protected boolean cluster() {
         return false;
     }
 
-    /** 一侧的画面在这块窗口（宽 × 高）里的位置和大小：HUD 照设置放（{@link HudPicture#place}，左灯靠左、右灯靠右）。 */
     protected HudPicture.Rect pictureRect(int width, int height, int side) {
         return HudPicture.place(width, height, appConfig.getHudHeight(), appConfig.getHudShape(), appConfig.getHudEdge(),
                 appConfig.getHudVertical(), side == LaneCycle.RIGHT);
     }
 
-    /** 画面过的对比度曲线（100 = 原样）：HUD 白天、夜间各一档。 */
     protected int contrast(boolean night) {
         return appConfig.getHudContrast(night);
     }
 
-    /** 左右翻转：HUD 照设置。 */
     protected boolean mirror() {
         return appConfig.isHudMirrored();
     }
 
-    /** 四边渐隐（短边的百分比，0 硬边）：HUD 照设置。 */
     protected int edgeFade() {
         return appConfig.getHudFade();
     }
 
-    /** 有一侧显示着时窗口的透明度：HUD 照设置，夜间再乘夜间亮度。 */
     protected float opacity(boolean night) {
         return HudPicture.opacity(appConfig.getHudOpacity(), appConfig.getHudNight(), night);
     }
 
-    /** 窗口摆在那块屏上的哪里：HUD 铺满整块，不用动。 */
     protected void placeWindow(Window window) {
     }
 
-    /** Presentation 用的主题：0 是它自己的默认主题（HUD）。 */
     protected int presentationTheme() {
         return 0;
     }
@@ -419,7 +407,6 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
         invalidate();
     }
 
-    /** 画面在这块窗口里的位置和大小，照窗口此刻的尺寸算（{@link #pictureRect}）。 */
     private HudPicture.Rect placement(int side) {
         return pictureRect(getWidth(), getHeight(), side);
     }
@@ -483,7 +470,6 @@ public class SideViewHudWindow extends ViewGroup implements SideViewOutputWindow
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         textureView.layout(0, 0, textureView.getMeasuredWidth(), textureView.getMeasuredHeight());
         if (attached && !geometryNoted && getWidth() > 0) {
-            // 窗口实际落在屏上哪里、多大（2026-12-02：4.25.0 在仪表上什么也没看到，下一次对着这一行查）
             geometryNoted = true;
             int[] at = new int[2];
             getLocationOnScreen(at);

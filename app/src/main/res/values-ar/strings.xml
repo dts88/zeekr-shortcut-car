@@ -72,7 +72,6 @@
     <string name="opt_side_view_target_both">الشاشة المركزية وHUD</string>
     <string name="opt_side_view_target_cluster">لوحة العدادات</string>
     <string name="opt_side_view_target_center_cluster">الشاشة المركزية ولوحة العدادات</string>
-    <string name="set_cluster_map_note">بدّل الجانب الأيمن من لوحة العدادات إلى الخريطة لرؤيتها</string>
     <string name="set_group_side_view_hud">صورة HUD</string>
     <string name="opt_side_view_mode_full">كامل</string>
     <string name="opt_side_view_mode_standard">قياسي</string>

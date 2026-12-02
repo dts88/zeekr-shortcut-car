@@ -65,7 +65,6 @@
     <string name="opt_side_view_target_both">Center screen and HUD</string>
     <string name="opt_side_view_target_cluster">Cluster</string>
     <string name="opt_side_view_target_center_cluster">Center screen and cluster</string>
-    <string name="set_cluster_map_note">Switch the right side of the cluster to the map to see it</string>
     <string name="set_group_side_view_hud">HUD picture</string>
     <string name="opt_side_view_mode_full">Full</string>
     <string name="opt_side_view_mode_standard">Standard</string>

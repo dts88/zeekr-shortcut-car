@@ -80,7 +80,6 @@
     <string name="opt_side_view_target_both">中控屏和 HUD</string>
     <string name="opt_side_view_target_cluster">仪表</string>
     <string name="opt_side_view_target_center_cluster">中控屏和仪表</string>
-    <string name="set_cluster_map_note">需在仪表右侧切换到地图模式才能看到</string>
     <string name="set_group_side_view_hud">HUD 画面</string>
     <!-- 盲区画面那一行除「关闭」外的三段（情境，2026-11-09）：名字是项目所有者定的 -->
     <string name="opt_side_view_mode_full">丰富</string>

@@ -198,7 +198,7 @@
             android:title="@string/set_side_view_title"
             android:summary="@string/set_side_view_summary" />
 
-        <!-- 显示位置：中控屏 / HUD / 仪表 / 中控屏和 HUD / 中控屏和仪表（选了含仪表的两项时下面一行小字） -->
+        <!-- 显示位置：中控屏 / HUD / 仪表 / 中控屏和 HUD / 中控屏和仪表 -->
         <com.kooo.evcam.settings.SegmentedPreference
             android:key="pref_side_view_target"
             android:title="@string/set_side_view_target_title" />
@@ -284,7 +284,6 @@
                 android:title="@string/set_speed_limit_title"
                 android:summary="@string/set_speed_limit_summary" />
 
-            <!-- 仪表上的限速角标多大（临时，项目所有者 2026-12-01：定了大小就拿掉这一行）；悬浮按钮显示限速开着才出现 -->
             <com.kooo.evcam.settings.SegmentedPreference
                 android:key="pref_cluster_limit_size"
                 android:title="@string/set_cluster_limit_size_title" />

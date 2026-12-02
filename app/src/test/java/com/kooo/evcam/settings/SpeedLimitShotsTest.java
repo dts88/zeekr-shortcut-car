@@ -123,10 +123,6 @@ public class SpeedLimitShotsTest {
         keysRow(Shots.DAY_EN, "day-en");
     }
 
-    /**
-     * 「仪表上的限速大小（临时）」（项目所有者 2026-12-01）：悬浮按钮显示限速开着才出现，分段 80 / 100 / 120 / 140，
-     * 默认 100，下面一行小字提示把仪表右侧切到地图；关掉悬浮按钮显示限速就收起。
-     */
     @Test
     public void clusterSizeRow() throws Exception {
         clusterSizeRow(Shots.DAY, "day");
