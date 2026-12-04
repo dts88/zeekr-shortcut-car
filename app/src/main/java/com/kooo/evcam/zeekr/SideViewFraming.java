@@ -8,16 +8,6 @@
 
 package com.kooo.evcam.zeekr;
 
-/**
- * 把拉直、转过角度的盲区画面装进这一路的原图里，不逐点夹住。
- *
- * <p>朝向和窗口形状照要的不动；要的视野越过了原图的边，就把视野收窄到刚好装下（二分找）。存着的设置不改；
- * 原图没拍到的地方不编、也不从边上拉伸去补。</p>
- *
- * <p>为什么：逐个角点夹在 0..1 里，转的角度大时整片角点挤到原图边上，那几格四个角挤成一条线，画出来是黑块。</p>
- *
- * <p>来源：wysie 的 PR #19；GPL-3.0。纯 Java，见 {@code SideViewFramingTest}。</p>
- */
 public final class SideViewFraming {
     private static final float EDGE_MARGIN = 0.001f;
     private static final int BOUNDARY_STEPS = 64;
@@ -27,7 +17,6 @@ public final class SideViewFraming {
     private int lane;
     private double fittedTangent;
 
-    /** 参数变了才重算、返回 true；没变的时候每一帧都不用再算。 */
     public boolean configure(float fov, float back, float up, int lane, float aspect) {
         fov = clamp(fov, SideViewProjection.MIN_FOV_DEGREES, SideViewProjection.MAX_FOV_DEGREES);
         back = clamp(back, -SideViewProjection.MAX_YAW_DEGREES, SideViewProjection.MAX_YAW_DEGREES);
@@ -62,12 +51,10 @@ public final class SideViewFraming {
         return true;
     }
 
-    /** 实际用的横向视野（度）：装得下就是要的那个，装不下是收窄之后的。 */
     public float effectiveFovDegrees() {
         return (float) Math.toDegrees(2.0 * Math.atan(fittedTangent));
     }
 
-    /** 输出画面里的一点 → 这一路原图里的采样点（0..1）。先 {@link #configure}。 */
     public void sourcePoint(float u, float v, float[] out) {
         if (rays == null) {
             throw new IllegalStateException("Configure side-view framing before sampling");
@@ -76,7 +63,6 @@ public final class SideViewFraming {
     }
 
     private boolean fits(double tangent) {
-        // 弯过去的边可能在两个角点之间碰到原图的边：四条边密密地采样，再加网格的每一个角点，都在里面才算装得下
         for (int i = 0; i <= BOUNDARY_STEPS; i++) {
             float s = (float) i / BOUNDARY_STEPS;
             if (!inside(0f, s, tangent) || !inside(1f, s, tangent)

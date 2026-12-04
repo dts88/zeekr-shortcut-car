@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：展开以后的一行分段，行尾隔一道竖线一个按钮（SegmentedItemPreference，ui-spec §十六「地点」的半径：
-  200 / 400 / 600 / 1000 m，行尾「自定义」）。卡片的形状、行间的线照 CardItemPreference；没有 ›。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -50,7 +46,6 @@
             android:textAppearance="@style/TextAppearance.Cam.Micro" />
     </LinearLayout>
 
-    <!-- 分段选择的底槽，段由 Segments 摆 -->
     <include
         android:id="@+id/segments"
         layout="@layout/pref_segment_track"

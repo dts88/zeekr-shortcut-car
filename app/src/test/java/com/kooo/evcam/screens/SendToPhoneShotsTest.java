@@ -39,13 +39,6 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * 「发送到手机」对话框（项目所有者 2026-11-15，wiki 的 Send to phone 页配图）：录像回放里点「发送到手机」的样子，
- * 带「只发当前片段」那句说明（{@code share_video_segment_note}）。中英各一张，只画对话框。
- *
- * <p>地址是假的：两个局域网地址（所以有「换一个地址」），二维码编的就是第一个假地址；不起真的服务、不读这台电脑的网卡。
- * 端口、那段随机串、文件大小都是示例；文件名照环视录像的起名。</p>
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -92,7 +85,6 @@ public class SendToPhoneShotsTest {
         assertTrue(file + " 是空的", file.length() > 10_000);
     }
 
-    /** 对话框只该由 {@link PhoneShare#show} 弹出来，不对外开放；截图跳过读网卡、起服务那两步，直接把假地址交给它。 */
     private static void present(Activity activity, FileShareServer server,
                                 List<LocalNetwork.Endpoint> endpoints, File file, String note) throws Exception {
         Class<?> presenter = Class.forName(PhoneShare.class.getName() + "$Presenter");
@@ -105,7 +97,6 @@ public class SendToPhoneShotsTest {
         show.invoke(dialog);
     }
 
-    /** 不起服务，只给地址。 */
     private static final class FakeServer extends FileShareServer {
         FakeServer(Activity activity) {
             super(activity);

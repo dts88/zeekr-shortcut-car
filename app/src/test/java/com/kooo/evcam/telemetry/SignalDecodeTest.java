@@ -17,17 +17,8 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * 读数怎么归一。占位值的规则是车上遍历看出来的（zeekr-shortcut-lab findings §2.1），
- * 认错一个，页面上就会把「没数据」写成「关」。
- */
 public class SignalDecodeTest {
 
-    /**
-     * 停车时（人不在车上）对账还读的只有这几项：判人回没回来的（屏幕电源事件、点火、四扇侧门、主驾座椅）和相机管家熄屏时看的
-     * （哨兵模式、挡位）。
-     * 都得是车辆接口上的离散信号 —— 浮点的按另一条节拍读，停车时整条停掉。
-     */
     @Test
     public void onlyAFewSignalsAreReadWhileParked() {
         java.util.Set<Signal> read = java.util.EnumSet.noneOf(Signal.class);
@@ -54,7 +45,6 @@ public class SignalDecodeTest {
         assertEquals(Integer.valueOf(0x00200230), Signal.intOrNull(0x00200230));
     }
 
-    /** 没数据的浮点不是 0.0，是一个极小的非零数；真正的 0（停着的车速）要留下。 */
     @Test
     public void floatPlaceholdersAreUnknownButZeroIsZero() {
         assertNull(Signal.floatOrNull(255f));
@@ -75,7 +65,6 @@ public class SignalDecodeTest {
         assertNull(Signal.LOW_BEAM.decode(null));
     }
 
-    /** 车门开关过程中读到 0x21020101（DOOR_PAUSE）：算没数据，不算开也不算关。 */
     @Test
     public void doorTransientIsUnknown() {
         assertEquals(Boolean.TRUE, Signal.DOOR_DRIVER.decode(1));
@@ -90,7 +79,6 @@ public class SignalDecodeTest {
         assertNull(Signal.SEAT_DRIVER.decode(0x00203300));
     }
 
-    /** 后排座位有没有人（Lab findings §2.169）：一个号按区域读，1 没人、2 有人；左右按车上实际的左右，同后门。 */
     @Test
     public void rearSeatsReadOneFunctionByZone() {
         assertEquals(Boolean.FALSE, Signal.SEAT_REAR_LEFT.decode(1));
@@ -109,7 +97,6 @@ public class SignalDecodeTest {
     public void stock360ShownIsOneHiddenIsTwo() {
         assertEquals(Boolean.TRUE, Signal.STOCK_360.decode(1));
         assertEquals(Boolean.FALSE, Signal.STOCK_360.decode(2));
-        // 0 是侧方小窗（推测），不是 360 画面
         assertEquals(Boolean.FALSE, Signal.STOCK_360.decode(0));
         assertNull(Signal.STOCK_360.decode(3));
     }
@@ -125,10 +112,6 @@ public class SignalDecodeTest {
         assertEquals(Boolean.FALSE, Signal.STOCK_POPUP.decode(0));
     }
 
-    /**
-     * 屏幕电源事件：0 亮着、1 黑了（车主 2026-10-12 确认），别的（255 读不到、没见过的数）都是不知道 ——
-     * 熄屏判断把不知道当「这一项读不到」，不能当成亮着。先用着的信号，非开发者也拿得到。
-     */
     @Test
     public void screenPowerEventIsZeroLitOneDark() {
         Signal s = Signal.SCREEN_POWER_EVENT;
@@ -173,20 +156,16 @@ public class SignalDecodeTest {
         assertEquals(Float.valueOf(11053f), Signal.ODOMETER.decode(11053f));
         assertEquals(Float.valueOf(0f), Signal.SPEED.decode(0f));
         assertNull(Signal.SPEED.decode(255f));
-        // 方向盘读数是弧度、左正右负；我们这边正 = 向右：左打满 8.789 ≈ -504°，右打满 -8.746 ≈ +501°
         assertEquals(-503.6f, (Float) Signal.STEERING.decode(8.789f), 0.1f);
         assertEquals(501.1f, (Float) Signal.STEERING.decode(-8.746f), 0.1f);
-        // 刹车踩到底约 44 = 100 % 行程，开车时的 22 是一半
         assertEquals(100f, (Float) Signal.BRAKE_DEPTH.decode(44f), 0.01f);
         assertEquals(50f, (Float) Signal.BRAKE_DEPTH.decode(22f), 0.01f);
         assertEquals(Integer.valueOf(2), Signal.SENTRY_MODE.decode(2));
-        // 3 警戒、4 报警 2026-11-28 起读得出来（Sentry）；做判断的地方照旧看不到（Sentry.forDecisions）
         assertEquals(Integer.valueOf(3), Signal.SENTRY_MODE.decode(3));
         assertEquals(Integer.valueOf(4), Signal.SENTRY_MODE.decode(4));
         assertNull(Signal.SENTRY_MODE.decode(5));
     }
 
-    /** 车速传感器给的是 m/s（Lab 0.10.0：15.833 = 57 km/h），表里直接换成 km/h。 */
     @Test
     public void speedIsMetresPerSecondTurnedIntoKmh() {
         assertEquals(57f, (Float) Signal.SPEED.decode(15.833f), 0.01f);
@@ -194,7 +173,6 @@ public class SignalDecodeTest {
         assertEquals(Float.valueOf(0f), Signal.SPEED.decode(0f));
     }
 
-    /** 前碰预警读的是灵敏度：0 关，低 / 中 / 高（0x200E0201–03）都算开。 */
     @Test
     public void aLevelIsOnUnlessZero() {
         assertEquals(Boolean.FALSE, Signal.FCW.decode(0));
@@ -202,7 +180,6 @@ public class SignalDecodeTest {
         assertNull(Signal.FCW.decode(255));
     }
 
-    /** 驾驶模式按值用（Lab 2026-10-20）：三个对上的、没对上的都照原样留着号码，占位值算没数据。 */
     @Test
     public void driveModeKeepsTheCode() {
         assertEquals(Integer.valueOf(Signal.DRIVE_MODE_COMFORT), Signal.DRIVE_MODE.decode(0x22010101));
@@ -213,7 +190,6 @@ public class SignalDecodeTest {
         assertNull(Signal.DRIVE_MODE.decode(255));
     }
 
-    /** 动力流按值用（Lab 手册「一」）：出力 604045587、不出力也不回收 604045588、回收 604045589、0 没就绪；占位值算没数据。 */
     @Test
     public void powerFlowKeepsTheCode() {
         assertEquals(Integer.valueOf(Signal.POWER_FLOW_DRIVE), Signal.POWER_FLOW.decode(604045587));
@@ -229,10 +205,6 @@ public class SignalDecodeTest {
         assertEquals(Integer.valueOf(Signal.LIGHT_SWITCH_AUTO), Signal.LIGHT_SWITCH.decode(0x20040E03));
     }
 
-    /**
-     * 同一个读法 + 号码 + 区域只能对应一条信号，否则回调分不清给谁。车机设置服务里的号按常量名取（号码写 0），
-     * 号码那一项算常量名（{@link Signal#property}）。
-     */
     @Test
     public void everyAddressIsUnique() {
         Set<String> seen = new HashSet<>();

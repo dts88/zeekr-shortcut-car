@@ -13,19 +13,12 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link LaneCycle} 的单元测试。
- *
- * <p>转向搞反了在车上很难察觉 —— 划一下换到了别的画面，看着都「对」，
- * 只有真去对照车身方向才发现反了。所以顺序必须在这里钉死。</p>
- */
 public class LaneCycleTest {
 
     private static final MirrorViews FOUR = MirrorViews.FOUR;
     private static final MirrorViews FRONT_REAR = MirrorViews.FRONT_REAR;
     private static final MirrorViews REAR_CABIN = MirrorViews.REAR_CABIN;
 
-    /** 顺时针：后 → 左 → 前 → 右 → 回到后。 */
     @Test
     public void clockwiseGoesRearLeftFrontRight() {
         int lane = LaneCycle.REAR;
@@ -36,7 +29,6 @@ public class LaneCycleTest {
         }
     }
 
-    /** 逆时针：后 → 右 → 前 → 左 → 回到后。 */
     @Test
     public void counterClockwiseGoesRearRightFrontLeft() {
         int lane = LaneCycle.REAR;
@@ -47,7 +39,6 @@ public class LaneCycleTest {
         }
     }
 
-    /** 两个方向互为逆运算 —— 划过头了划回来就该回到原处。 */
     @Test
     public void theTwoDirectionsUndoEachOther() {
         for (int lane : new int[]{LaneCycle.FRONT, LaneCycle.REAR,
@@ -57,7 +48,6 @@ public class LaneCycleTest {
         }
     }
 
-    /** 转到底会绕回来，不该卡在某一路上。 */
     @Test
     public void theRingWrapsAround() {
         int lane = LaneCycle.REAR;
@@ -67,7 +57,6 @@ public class LaneCycleTest {
         assertEquals("转满一圈应当回到起点", LaneCycle.REAR, lane);
     }
 
-    /** 前后：来回都只在这两路之间。 */
     @Test
     public void frontRearStaysBetweenTheTwo() {
         assertEquals(LaneCycle.FRONT, LaneCycle.next(LaneCycle.REAR, true, FRONT_REAR));
@@ -76,7 +65,6 @@ public class LaneCycleTest {
         assertEquals(LaneCycle.REAR, LaneCycle.next(LaneCycle.FRONT, false, FRONT_REAR));
     }
 
-    /** 后视 + 后座舱：来回都只在后视和后座舱之间。 */
     @Test
     public void rearCabinStaysBetweenRearAndCabin() {
         assertEquals(LaneCycle.CABIN_REAR, LaneCycle.next(LaneCycle.REAR, true, REAR_CABIN));
@@ -85,10 +73,6 @@ public class LaneCycleTest {
         assertEquals(LaneCycle.REAR, LaneCycle.next(LaneCycle.CABIN_REAR, false, REAR_CABIN));
     }
 
-    /**
-     * 停在「左」的时候换成两路的那两档，环上没有它 —— 应当退回后视，
-     * 而不是卡在一个划不动的画面上。从后座舱换回四向也一样。
-     */
     @Test
     public void laneOffTheRingFallsBackToRear() {
         assertEquals(LaneCycle.REAR, LaneCycle.next(LaneCycle.LEFT, true, FRONT_REAR));
@@ -116,9 +100,6 @@ public class LaneCycleTest {
         assertFalse(LaneCycle.isOnRing(LaneCycle.FRONT, REAR_CABIN));
     }
 
-    /**
-     * 后视、后座舱镜像（照车内后视镜里看到的样子）—— 前视和侧视是「朝那边看过去」的画面，翻了反而与实际相反。
-     */
     @Test
     public void rearAndCabinAreMirrored() {
         assertTrue(LaneCycle.isMirrored(LaneCycle.REAR));
@@ -128,7 +109,6 @@ public class LaneCycleTest {
         assertFalse(LaneCycle.isMirrored(LaneCycle.RIGHT));
     }
 
-    /** 后视就是 2x2 的右上格，这一条是实车确认过的。 */
     @Test
     public void rearMatchesTheGeometryConstant() {
         assertEquals(RearViewGeometry.REAR_CELL, LaneCycle.REAR);
@@ -143,7 +123,6 @@ public class LaneCycleTest {
         assertEquals("后座舱", LaneCycle.labelOf(LaneCycle.CABIN_REAR));
     }
 
-    /** 存下去的 key 是契约，写死在测试里；认不出来的回到四向。 */
     @Test
     public void viewsKeysAreFixed() {
         assertEquals("four", MirrorViews.FOUR.key);

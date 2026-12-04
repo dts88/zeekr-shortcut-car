@@ -18,12 +18,6 @@ import com.kooo.evcam.camera.ChannelRules;
 
 import org.junit.Test;
 
-/**
- * {@link SideViewDecision}：左灯只显示左、右灯只显示右、灯灭就不要、原厂画面优先、环视出不了画面不显示；
- * 后视镜上的灯哪一侧亮算哪一侧（两侧怎么一起显示、先后在 {@code SideViewTriggerTest}）；情境一档包含下一档（2026-11-09）。
- *
- * <p>来源：FerixzTanz 的 PR #4、wysie 的 PR #19（GPL-3.0）。</p>
- */
 public class SideViewDecisionTest {
 
     private static SideViewDecision.Input driving(Integer turn) {
@@ -140,7 +134,6 @@ public class SideViewDecisionTest {
 
     @Test
     public void surroundThatCannotStreamIsNotShown() {
-        // 车机自己的后排画面拿走相机 1、环视被挡住（TAKEN），在救、救不回来：显示出来只会是黑框
         assertFalse(SideViewDecision.surroundCanShow(ChannelRules.Condition.TAKEN));
         assertFalse(SideViewDecision.surroundCanShow(ChannelRules.Condition.RESCUING));
         assertFalse(SideViewDecision.surroundCanShow(ChannelRules.Condition.GAVE_UP));
@@ -164,8 +157,6 @@ public class SideViewDecisionTest {
         assertEquals(LaneCycle.LEFT, SideViewDecision.turnLane(b));
     }
 
-    // ------------------------------------------------------------------ 后视镜上的灯（2026-11-03）、情境（2026-11-09）
-
     @Test
     public void eachSidesLightsAreReadOnTheirOwn() {
         SideViewDecision.Input in = driving(0);
@@ -188,7 +179,6 @@ public class SideViewDecisionTest {
         assertTrue(SideViewDecision.lit(in, LaneCycle.LEFT));
     }
 
-    /** 转向灯和另一侧的灯各算各的：左灯打着，右边亮着照样算亮（项目所有者 2026-11-04：两侧都显示）。 */
     @Test
     public void aTurnSignalAndTheOtherSidesLightAreIndependent() {
         SideViewDecision.Input in = driving(1);
@@ -198,7 +188,6 @@ public class SideViewDecisionTest {
         assertFalse("没往右边打灯", SideViewDecision.signalsToward(in, LaneCycle.RIGHT));
     }
 
-    /** 往哪一侧打灯：双闪、不打灯、读不到都不算；不看车速。 */
     @Test
     public void signalsTowardIgnoresSpeedButNotHazards() {
         SideViewDecision.Input in = driving(2);
@@ -227,7 +216,6 @@ public class SideViewDecisionTest {
         assertFalse(SideViewDecision.lit(in, LaneCycle.RIGHT));
     }
 
-    /** 情境一档包含下一档：简洁，标准再加只打转向灯，丰富再加只是盲区指示灯亮（项目所有者 2026-11-09）。 */
     @Test
     public void modesNestOneInsideTheNext() {
         assertFalse(SideViewDecision.Mode.MINIMAL.showsTurnSignal());
@@ -238,7 +226,6 @@ public class SideViewDecisionTest {
         assertTrue(SideViewDecision.Mode.FULL.showsBlindSpot());
     }
 
-    /** 存的值认不出来当标准（默认）；以前勾过「盲区提醒」的换成丰富，别的换成标准（项目所有者 2026-11-09）。 */
     @Test
     public void storedValuesAndTheOldAddOnsMapToAMode() {
         for (SideViewDecision.Mode mode : SideViewDecision.Mode.values()) {

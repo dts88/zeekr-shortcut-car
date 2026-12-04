@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  初始设置左边那一列上的一步（setup/SetupFragment）：前面一个圆，里面是第几步；做过的换成勾；现在这一步垫一块中性灰
-  （setActivated，和设置左栏选中的那一项同一块底），圆填成能量色。走到过的能点回去。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

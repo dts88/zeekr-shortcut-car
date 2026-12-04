@@ -19,11 +19,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 相机步骤统计（2.11.4 R2，项目所有者 2026-10-14：「识别前后座舱摄像头被卡住的原因或者统计」）：一行一步存得下、读得回，
- * 读不懂的行跳过；报告里分组数得对 —— 哨兵、主界面在不在前、离我们上一次关它多久、是不是车机刚放开它；
- * 备选方案「关座舱时先短暂关环视」要比的那一组（R3，只记录）。
- */
 public class StepStatsTest {
 
     private static final String SUR = CameraSlots.KEY_SURROUND;
@@ -138,7 +133,6 @@ public class StepStatsTest {
         assertEquals("close:6-30", StepStats.sinceCloseBucket(withClose(30_000)));
         assertEquals("close:>30", StepStats.sinceCloseBucket(withClose(30_001)));
 
-        // 10-12 20:57：车机拿了 18 分 47 秒、放开 3 秒后我们开 —— 放开以后我们没关过它
         StepStats.Entry afterRelease = new StepStats.Builder()
                 .step(3, REAR, "1", StepStats.Move.OPEN, StepStats.Result.NO_FRAMES, 15_000)
                 .lastClose(1_127_000, 7_822).released(1_126_900, 3_000).build();
@@ -155,10 +149,6 @@ public class StepStatsTest {
         assertEquals(2, groups.get("sentry:?").size());
     }
 
-    /**
-     * R3（项目所有者 2026-10-14，只记录）：座舱每一次关按关的时候环视怎样分组，带上之后那一路下一次开有没有画面；
-     * 关了又关、中间没开的不算「下一次开」。环视自己的关不算。
-     */
     @Test
     public void cabinClosesAreComparedBySurroundStateWithTheNextOpenOfThatLane() {
         List<StepStats.Entry> entries = Arrays.asList(
@@ -182,10 +172,6 @@ public class StepStatsTest {
         assertEquals(Collections.singletonList(6L), Collections.singletonList(closed.closes.get(0).at));
     }
 
-    /**
-     * 关座舱时环视那一条（2.11.5 第 D2、D3 项）存得下、读得回：关的几路、为什么关、环视最后一帧比关完早（负数）、关完 1 秒后没出过画面、
-     * 我们救它那一刻、环视第几台、点火。
-     */
     @Test
     public void aCouplingEntryRoundTripsThroughItsLine() {
         StepStats.Entry e = new StepStats.Builder()
@@ -223,10 +209,6 @@ public class StepStatsTest {
         assertNull("认不出的关的种类：整行不要", StepStats.parse("v1 t=5 k=left m=CLOSE r=CLOSED ck=TELEPORT"));
     }
 
-    /**
-     * 丢了之后那一次关、救援重开时关旧设备（2.11.5 第 D3 项）单算一组；备选方案那一组只比计划里的关；
-     * 环视那一台是不是第一台分三种（不知道的不算进哪一组）。
-     */
     @Test
     public void rescueAndLossClosesAreTheirOwnGroupAndLineageSplitsFirstFromLater() {
         StepStats.Entry loss = new StepStats.Builder()
@@ -257,10 +239,6 @@ public class StepStatsTest {
         assertEquals("丢了之后那一次关不比", 1, groups.get("STREAMING").closes.size());
     }
 
-    /**
-     * 关座舱之后环视那一边（2.11.5 第 D3 项）：几次关座舱、环视断了几次、最长的那一次；别的条不算。10-15 的统计那样：
-     * 不是第一台、主界面在后台的断了，第一台的没断。
-     */
     @Test
     public void surroundAfterClosesCountsStallsAndTheLongest() {
         List<StepStats.Entry> couples = Arrays.asList(
@@ -280,10 +258,6 @@ public class StepStatsTest {
         assertEquals("没断过", -1, firsts.longestMs);
     }
 
-    /**
-     * 存下的「配好以来回了什么」照今天的规矩重算（2.11.5 第 D0 项）：2.11.4 记的 STARVING 里开始 0 的那几条其实是 HAL 一帧没开始；
-     * 旧的 FAILING 也是这一种；数不全的照存下的名字。
-     */
     @Test
     public void storedCountsAreReclassifiedWithTodaysRule() {
         assertEquals("HAL_FAILING", StepStats.parse(
@@ -297,10 +271,6 @@ public class StepStatsTest {
         assertNull(entry(1, REAR, StepStats.Move.OPEN, StepStats.Result.FRAMED, 100).kind());
     }
 
-    /**
-     * 关座舱前先关环视之后环视开回来的那一步（项目所有者 2026-10-15 定，2.11.6）存得下、读得回；数一组：出画面 / 没画面 / 出错、
-     * 出画面用了多久、环视断了多久（开始关环视到开 + 出画面用的）、中间座舱关得慢的几次（其中开回来没画面的几次）。别的步不算进来。
-     */
     @Test
     public void surroundFirstReopensAreCountedWithTheirSeamAndSlowCabinCloses() {
         StepStats.Entry framed = new StepStats.Builder()

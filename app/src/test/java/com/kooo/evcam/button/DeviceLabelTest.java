@@ -13,10 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 蓝牙按键的「名称 / 位置」是用户打的字（也可能是导入的、被人改过的），{@link DeviceLabel#clean} 把它洗成只能当字用的
- * 一小段：不超长、没有看不见的字符、不会把一行顶乱。
- */
 public class DeviceLabelTest {
 
     private static int points(String s) {
@@ -40,7 +36,6 @@ public class DeviceLabelTest {
         assertEquals("全是看不见的：也是空", "", DeviceLabel.clean("\u0000​‎‮﻿"));
     }
 
-    /** 最多 20 个字，按码点数：汉字、字母、表情各算一个；表情（代理对）不会被从中间劈开。 */
     @Test
     public void atMostTwentyCharactersWithoutSplittingOne() {
         assertEquals("一二三四五六七八九十一二三四五六七八九十",
@@ -51,11 +46,9 @@ public class DeviceLabelTest {
         assertEquals("20 个表情", 20, points(kept));
         assertEquals("每个表情两个 char，一个都没劈开", 40, kept.length());
         assertFalse(Character.isHighSurrogate(kept.charAt(kept.length() - 1)));
-        // 截到第 20 个字正好在空格后面：不留尾巴上的空格
         assertEquals("一二三四五六七八九十一二三四五六七八九", DeviceLabel.clean("一二三四五六七八九十一二三四五六七八九 十"));
     }
 
-    /** 换行、制表、全角空格、不换行空格都变成一个普通空格；连着的并成一个；头尾的去掉。名字永远只有一行。 */
     @Test
     public void whitespaceCollapsesToSingleSpaces() {
         assertEquals("a b", DeviceLabel.clean("  a \t\r\n b  "));
@@ -64,10 +57,6 @@ public class DeviceLabelTest {
         assertFalse(DeviceLabel.clean("a\nb\nc").contains("\n"));
     }
 
-    /**
-     * 看不见的字符一律丢掉：控制字符（NUL、退格、响铃、ESC）、零宽字符、把文字方向反过来的那几个、字节序标记、私用区、
-     * 没定义的码点、落单的代理项。它们能让一行字看着是另一段话，或者让后面的字乱掉。
-     */
     @Test
     public void invisibleCharactersAreDropped() {
         assertEquals("ab", DeviceLabel.clean("a\u0000b"));
@@ -79,7 +68,6 @@ public class DeviceLabelTest {
         assertEquals("ab", DeviceLabel.clean("a\uDE00b"));
     }
 
-    /** 叠在一个字上的附加符号最多两个：叠几十层的那种会顶出这一行。开头的、空格后面没字可叠的不要。 */
     @Test
     public void stackedMarksAreCapped() {
         StringBuilder zalgo = new StringBuilder("Z");
@@ -93,10 +81,6 @@ public class DeviceLabelTest {
         assertEquals("a b", DeviceLabel.clean("a ́b"));
     }
 
-    /**
-     * 常见的字符都留着 —— 引号、尖括号、百分号、反斜杠、斜杠、美元号、分号本身没有害处，有害的是把这段字当别的东西解释；
-     * 这里只保证它是一小段看得见的字。当格式串的参数、放进 JSON、当 HTML 的字看待，都原样出来（见下面几条）。
-     */
     @Test
     public void commonPunctuationIsKept() {
         for (String s : new String[] {"50% \"left\"", "<b>x</b> & y", "a\\b/c", "$(rm -rf /)", "'; DROP TABLE x;--",
@@ -105,14 +89,12 @@ public class DeviceLabelTest {
         }
     }
 
-    /** 当格式串的<b>参数</b>用是安全的：里面的 %s、%n 不会被再解释一遍。（应用里不拿它当格式串本身。） */
     @Test
     public void percentSignsAreInertAsFormatArguments() {
         String name = DeviceLabel.clean("%s%n%1$s%d");
         assertEquals("灵动贴 %s%n%1$s%d", String.format("灵动贴 %1$s", name));
     }
 
-    /** 再长也很快、也只留 20 个字：一段一兆的字只看开头那一小截。 */
     @Test
     public void hugeInputIsCutEarly() {
         StringBuilder huge = new StringBuilder();
@@ -124,7 +106,6 @@ public class DeviceLabelTest {
         long tookMs = (System.nanoTime() - start) / 1_000_000;
         assertEquals(20, kept.length());
         assertTrue("洗一兆个字用了 " + tookMs + " ms", tookMs < 200);
-        // 前面全是丢掉的字符、后面才是字：只看开头那一截，后面的不找了
         StringBuilder padded = new StringBuilder();
         for (int i = 0; i < DeviceLabel.READ_LIMIT; i++) {
             padded.append('​');
@@ -133,7 +114,6 @@ public class DeviceLabelTest {
         assertEquals("", DeviceLabel.clean(padded.toString()));
     }
 
-    /** 洗过的再洗还是它自己：存的时候洗一遍、读的时候再洗一遍，不会越洗越少。 */
     @Test
     public void cleaningIsIdempotent() {
         for (String s : new String[] {"  a \t b  ", "一二三四五六七八九十一二三四五六七八九 十", "Ź́́́a",
@@ -144,7 +124,6 @@ public class DeviceLabelTest {
         }
     }
 
-    /** 随手乱打：什么都别想让它超长、带出看不见的字符、或者抛异常。 */
     @Test
     public void randomInputNeverBreaksTheRules() {
         java.util.Random random = new java.util.Random(20261114);
@@ -154,19 +133,19 @@ public class DeviceLabelTest {
             for (int i = 0; i < length; i++) {
                 switch (random.nextInt(6)) {
                     case 0:
-                        raw.append((char) random.nextInt(0x20));           // 控制字符
+                        raw.append((char) random.nextInt(0x20));
                         break;
                     case 1:
-                        raw.append((char) (0x2000 + random.nextInt(0x70))); // 各种空白、零宽、方向控制
+                        raw.append((char) (0x2000 + random.nextInt(0x70)));
                         break;
                     case 2:
-                        raw.append((char) (0xD800 + random.nextInt(0x800))); // 代理项，多半落单
+                        raw.append((char) (0xD800 + random.nextInt(0x800)));
                         break;
                     case 3:
-                        raw.append((char) (0x0300 + random.nextInt(0x70))); // 附加符号
+                        raw.append((char) (0x0300 + random.nextInt(0x70)));
                         break;
                     case 4:
-                        raw.appendCodePoint(0x1F600 + random.nextInt(0x40)); // 表情
+                        raw.appendCodePoint(0x1F600 + random.nextInt(0x40));
                         break;
                     default:
                         raw.append((char) random.nextInt(0xFFFF));

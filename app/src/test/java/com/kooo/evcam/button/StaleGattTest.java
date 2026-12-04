@@ -16,7 +16,6 @@ import org.junit.Test;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
-/** 在容器的包装里找死了的 GATT 服务（{@link StaleGatt#swap}）：容器的类名是混淆的，只靠字段的值认。 */
 public class StaleGattTest {
 
     private static final class Service {

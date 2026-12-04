@@ -43,19 +43,6 @@ import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.util.Date;
 
-/**
- * 拿着屏幕录制授权的那个前台服务（{@link ScreenCapture}）：同意以后起来，截第一张；之后每按一次截一张，不再问；
- * 熄屏、系统收回授权、应用退出（进程没了）就结束，下次再问（项目所有者 2026-11-15 选的「到熄屏或退出前一直有效」）。
- *
- * <ul>
- *   <li>安卓 10 起拿授权要先有一个「屏幕录制」类型的前台服务，所以先 {@code startForeground} 再 {@code getMediaProjection}。
- *       通知一条，标题是「截屏」，用前台服务那个渠道。</li>
- *   <li>镜像整个中控屏的虚拟屏一直留着，平时不接画面（{@code setSurface(null)}，不合成、不耗电）；截的时候接上
- *       {@link ImageReader}，等来一帧就断开，存成 PNG（在自己的线程上，几百万像素压一张要一阵）。</li>
- *   <li>刚同意时系统的框还在收起，第一张等 {@link #FIRST_SHOT_DELAY_MS} 再截；{@link #FRAME_TIMEOUT_MS} 里没来一帧算截不到。
- *       正在截的这一张没完，再按不算。</li>
- * </ul>
- */
 public class ScreenCaptureService extends Service {
 
     private static final String TAG = "ScreenCapture";
@@ -63,24 +50,19 @@ public class ScreenCaptureService extends Service {
     private static final String EXTRA_DATA = "data";
     private static final int NOTIFICATION_ID = 1003;
 
-    /** 刚同意时，系统的同意框还在收起：第一张等这么久再截。 */
     static final long FIRST_SHOT_DELAY_MS = 600;
-    /** 接上画面以后等一帧最多等多久。 */
     static final long FRAME_TIMEOUT_MS = 2000;
 
-    /** 拿着授权的那一个；没有是 null。只在主线程上碰。 */
     private static ScreenCaptureService current;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread thread;
-    /** 截屏的线程：接画面、等一帧、存文件都在这上面。 */
     private Handler worker;
     private MediaProjection projection;
     private VirtualDisplay display;
     private ImageReader reader;
     private int width;
     private int height;
-    /** 正在截一张（主线程）。 */
     private boolean busy;
 
     private final ScreenState.Listener screen = new ScreenState.Listener() {
@@ -96,12 +78,10 @@ public class ScreenCaptureService extends Service {
 
     private final Runnable timeout = this::noFrame;
 
-    /** 拿着授权的那一个（主线程）；没有是 null。 */
     static ScreenCaptureService current() {
         return current;
     }
 
-    /** 同意框回来了：起前台服务，拿授权，截第一张。 */
     static void start(Context context, int resultCode, Intent data) {
         Intent intent = new Intent(context, ScreenCaptureService.class)
                 .putExtra(EXTRA_CODE, resultCode)
@@ -147,7 +127,6 @@ public class ScreenCaptureService extends Service {
         return START_NOT_STICKY;
     }
 
-    /** 拿授权、建虚拟屏（主线程）。 */
     private void begin(int resultCode, Intent data) {
         MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
         try {
@@ -191,7 +170,6 @@ public class ScreenCaptureService extends Service {
         capture(FIRST_SHOT_DELAY_MS);
     }
 
-    /** 截一张（主线程）：{@code delayMs} 以后接上画面。正在截的那一张没完不算。 */
     void capture(long delayMs) {
         if (busy || display == null) {
             return;
@@ -200,7 +178,6 @@ public class ScreenCaptureService extends Service {
         worker.postDelayed(this::grab, delayMs);
     }
 
-    /** 截屏线程：接上画面，等来一帧。 */
     private void grab() {
         if (display == null || reader == null) {
             return;
@@ -229,7 +206,6 @@ public class ScreenCaptureService extends Service {
         worker.postDelayed(timeout, FRAME_TIMEOUT_MS);
     }
 
-    /** 截屏线程：等不来一帧。 */
     private void noFrame() {
         if (reader != null) {
             reader.setOnImageAvailableListener(null, null);
@@ -242,14 +218,12 @@ public class ScreenCaptureService extends Service {
         });
     }
 
-    /** 截屏线程：断开画面（平时不合成）。 */
     private void detach() {
         if (display != null) {
             display.setSurface(null);
         }
     }
 
-    /** 一帧换成位图：每行末尾可能有对齐用的空位，先按整行宽拷，再裁掉。 */
     private static Bitmap toBitmap(Image image) {
         Image.Plane plane = image.getPlanes()[0];
         ByteBuffer buffer = plane.getBuffer();
@@ -264,7 +238,6 @@ public class ScreenCaptureService extends Service {
         return exact;
     }
 
-    /** 截屏线程：存到 U 盘照片目录的 raw 下。 */
     private void save(Bitmap bitmap) {
         Context app = getApplicationContext();
         File dir = ScreenCapture.folder(app);
@@ -298,7 +271,6 @@ public class ScreenCaptureService extends Service {
         });
     }
 
-    /** 结束（主线程）：放开授权、虚拟屏，停前台服务。下次按再问。 */
     private void end(String why) {
         if (current == this) {
             current = null;

@@ -16,13 +16,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * {@link LocalNetwork} 的单元测试。
- *
- * <p>要钉住的是排序：车机开热点时，两块网卡可能同时有地址，
- * 而只有 AP 那块是手机连得上的。挑错了的表现是「扫了码打不开」，
- * 在车上很难判断是网络问题还是应用问题。</p>
- */
 public class LocalNetworkTest {
 
     private static LocalNetwork.Endpoint at(String iface, String ip) {
@@ -55,7 +48,6 @@ public class LocalNetworkTest {
         assertEquals(LocalNetwork.Kind.OTHER, LocalNetwork.classify(null));
     }
 
-    /** 车机自己开热点时，AP 那块网卡的地址才是手机连得上的。 */
     @Test
     public void hotspotComesBeforeWifiClient() {
         List<LocalNetwork.Endpoint> found = Arrays.asList(
@@ -64,7 +56,6 @@ public class LocalNetworkTest {
         assertEquals("192.168.43.1", LocalNetwork.preferred(found).address);
     }
 
-    /** 车机连的是手机热点时，只有 wlan0 有地址，那就是它。 */
     @Test
     public void wifiClientIsUsedWhenThereIsNoHotspot() {
         List<LocalNetwork.Endpoint> found = Arrays.asList(
@@ -73,7 +64,6 @@ public class LocalNetworkTest {
         assertEquals("192.168.43.117", LocalNetwork.preferred(found).address);
     }
 
-    /** 排序不能删东西 —— 猜错时得让人自己挑一个试。 */
     @Test
     public void sortingKeepsEveryCandidate() {
         List<LocalNetwork.Endpoint> found = Arrays.asList(

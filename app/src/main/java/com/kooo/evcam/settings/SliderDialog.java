@@ -23,41 +23,24 @@ import com.kooo.evcam.ui.CamDialogs;
 
 import java.util.List;
 
-/**
- * 一个框里几根拖动条（ui-spec §三「看着调的」，项目所有者 2026-10-23）：拖的时候就生效、看得见效果，「保存」才算数 ——
- * 取消、点框外、返回键都回到打开时的值。超级镜子的视野角度、悬浮按钮的外观、盲区画面标定用它；
- * 界面的鱼眼校正框里那一根也是这里画的（{@link #block}）。说明写在拖动条下面（{@link CamDialogs#note}）。
- */
 final class SliderDialog {
 
-    /** 不可用的那一根（随上一项）的不透明度，和 SegmentedPreference 一样是 Material 的禁用值。 */
     private static final float DISABLED_ALPHA = 0.38f;
 
-    /** 拖到某个值时做什么：存下来、推给正在显示的窗口。 */
     interface Apply {
         void set(int value);
     }
 
-    /** 一根拖动条。 */
     static final class Slider {
-        /** 名字；null 时不写（框的标题就是它）。 */
         final CharSequence label;
         final int min;
         final int max;
-        /** 打开时的值：取消时回到它。 */
         final int start;
         final String unit;
-        /** 拖动条下面的说明，可以没有。 */
         final CharSequence note;
-        /** false：随上一项、这会儿不起作用 —— 灰着、拖不动（悬浮按钮的时长文字大小）。 */
         final boolean enabled;
-        /**
-         * true：拖的时候每动一下就生效（推一次很便宜的，超级镜子的视野）；false：松手时生效
-         * （每推一次都要走一趟服务的，悬浮按钮、盲区画面）。
-         */
         final boolean continuous;
         final Apply apply;
-        /** 拖的时候每动一格叫一次，只为让框里的示意跟着变（不存、不推）；可以没有。 */
         private Apply watch;
         private SeekBar bar;
 
@@ -78,7 +61,6 @@ final class SliderDialog {
             return bar != null ? min + bar.getProgress() : start;
         }
 
-        /** 拖的时候每动一格告诉 {@code onMove}（框里的示意用，{@link HudSketchView}）。 */
         Slider watch(Apply onMove) {
             watch = onMove;
             return this;
@@ -88,16 +70,10 @@ final class SliderDialog {
     private SliderDialog() {
     }
 
-    /** 弹框：标题、几根拖动条、「取消」「保存」。存了之后叫 {@code onSaved}（更新那一行的值）。 */
     static void show(Context context, CharSequence title, List<Slider> sliders, Runnable onSaved) {
         show(context, title, null, null, sliders, onSaved);
     }
 
-    /**
-     * @param note   标题下面一句，可以没有
-     * @param sketch 拖动条上面的一块示意，可以没有（HUD 画面的位置与大小，{@link HudSketchView}）。
-     *               有它时框加宽、拖动条排成两列、整块能滚：一块示意加五根拖动条竖着排，一屏放不下
-     */
     static void show(Context context, CharSequence title, @androidx.annotation.Nullable CharSequence note,
                      @androidx.annotation.Nullable View sketch, List<Slider> sliders, Runnable onSaved) {
         int pad = dp(context, 24);
@@ -133,7 +109,6 @@ final class SliderDialog {
                 row.addView(block(context, sliders.get(i)), cell);
             }
             if (row != null && sliders.size() % 2 == 1) {
-                // 单出来的那一根只占半行，和上面的对齐
                 LinearLayout.LayoutParams blank = new LinearLayout.LayoutParams(0, 0, 1f);
                 blank.setMarginStart(pad);
                 row.addView(new View(context), blank);
@@ -179,7 +154,6 @@ final class SliderDialog {
         }
     }
 
-    /** 一根拖动条那一块：上面名字和当前值，中间拖动条，下面说明。 */
     static View block(Context context, Slider slider) {
         LinearLayout block = new LinearLayout(context);
         block.setOrientation(LinearLayout.VERTICAL);

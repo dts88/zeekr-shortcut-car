@@ -17,12 +17,6 @@ import com.kooo.evcam.R;
 
 import java.util.function.Consumer;
 
-/**
- * 开关加行内展开加一个按钮（ui-spec §三、§十六）：地点与自动化的每一条自动化 —— 行首的开关管这一条开不开，
- * 点这一行其余的地方展开、收起（{@link #setExpanded}），行尾的按钮单独接（{@link #setAction}，删除）。
- *
- * <p>开关那一块（从行的左边缘到开关右边）点了只切开关，不展开；别的照 {@link ValueActionPreference}。</p>
- */
 public class SwitchActionPreference extends ValueActionPreference {
 
     private boolean checked;
@@ -35,7 +29,6 @@ public class SwitchActionPreference extends ValueActionPreference {
         setIconSpaceReserved(false);
     }
 
-    /** 开关切了叫 {@code onToggle}（切之后的状态）。 */
     void setSwitch(Consumer<Boolean> onToggle) {
         this.onToggle = onToggle;
     }

@@ -13,10 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 线程卡住那一行写卡在哪（2.11.4 第 1a 项）：栈顶三帧，加上下面每一帧我们自己的代码 —— 10-13 那一次相机线程卡在
- * {@code configureSession} 里，是改输出、救援重建、还是开好之后建会话，只看第一帧我们的代码分不出。
- */
 public class StallWatchTest {
 
     @Test
@@ -49,10 +45,6 @@ public class StallWatchTest {
         assertEquals("?", StallWatch.whereStuck(new StackTraceElement[0]));
     }
 
-    /**
-     * 诊断报告带最近几份现场，每一份都带上（2.11.5 第 D4 项）：以前只带最新的 32 KB，10-13 23:59 那一份被 10-14 21:52 那一份挤掉了。
-     * 一份 = 一次卡住，连同它后面的恢复那一份；放不下的每一份掐掉中间，开头（标题、计数）和结尾留着。
-     */
     @Test
     public void everyRecentReportIsKeptAndTrimmedInTheMiddle() {
         String saved = report("STALL recorder 2: a", 3) + report("RECOVER recorder 2 after 1ms", 1)

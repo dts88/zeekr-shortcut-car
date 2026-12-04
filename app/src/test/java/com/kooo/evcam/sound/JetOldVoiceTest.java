@@ -14,10 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 「超音速（旧版）」（2026-10-22 的那一版，留着和新的装车对比）：只看不出事 —— 峰值永远不超过上限、一直是有限的数，静音就是真的 0，
- * 同样的输入出同样的声音。它的音色当时的测试在提交 0bfead5 的 JetVoiceTest 里。
- */
 public class JetOldVoiceTest {
 
     private static final int RATE = 48_000;

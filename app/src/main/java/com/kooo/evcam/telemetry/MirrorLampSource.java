@@ -23,53 +23,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 后视镜上那盏灯的来源（{@link MirrorLamps}，项目所有者 2026-11-03 用在盲区画面、信息条上）：车机设置服务（{@code setting_zeekr}）里
- * 盲区指示灯、开门预警左右这三个号。车辆接口（{@link EcarxSource}）的功能号里没有盲区指示灯，所以另走这一条路。只读，一个都不写。
- *
- * <h3>怎么连（Lab findings §2.68、§2.75、§2.78，车上验证过的事实）</h3>
- *
- * <ul>
- *   <li>安卓车辆库 {@code android.car.Car}，用<b>带生命周期监听</b>的那个 {@code createCar}：车辆服务重启时库自己重连、
- *       先后通知「断了」「好了」。不带监听的那几个，车辆服务一重启库就把整个进程杀掉（库的规矩），录着像也一样 ——
- *       所以不用；这台车机没有带监听的那个就不连。</li>
- *   <li>{@code getCarManager("setting_zeekr")} 拿管理器，它里面包着一个属性管理器（字段 {@code mMgr}）：列号、读值、订回调都走它，
- *       这个服务不查权限。号按管理器上的常量名取，不写死；这台车的清单里没有的不读。</li>
- *   <li>回调是整个服务的（车速这些也一直在推），库把它交到自己的线程上；不是这三个号的当场丢掉，不转线程。</li>
- *   <li>盲区指示灯一个号分区域：{@link #AREA_LEFT} 左、{@link #AREA_RIGHT} 右（项目所有者的车上对过，右舵；还有一个区域
- *       意思不知道，不用）。开门预警左右各一个号。</li>
- * </ul>
- *
- * <h3>读法</h3>
- *
- * <p>连上先读一遍，之后靠推（这几个号变了才推）。漏了「灭」会让画面一直挂着，所以有灯亮着时每 {@link #RECONCILE_MS}
- * 再读一遍亮着的那几盏；都灭着不读（漏了「亮」只是少显示一次）。车辆服务断了：全部算读不到，好了从头再来。
- * 每变一次往黑匣子记一行「后视镜灯：…」。</p>
- *
- * <p>只在有人要时开着（{@link Telemetry#acquireLamps}）。</p>
- */
 final class MirrorLampSource {
 
     private static final String CAR_CLASS = "android.car.Car";
     private static final String LIFECYCLE_CLASS = "android.car.Car$CarServiceLifecycleListener";
     static final String SERVICE = "setting_zeekr";
-    /** 管理器上的常量名：盲区指示灯（分左右区域）、开门预警左、右。名字和区域写在信号表里（{@link Signal#BLIND_SPOT_LEFT} …）。 */
     static final String BLIND_SPOT = Signal.BLIND_SPOT_LEFT.property;
     static final String DOOR_WARNING_LEFT = Signal.DOOR_WARNING_LEFT.property;
     static final String DOOR_WARNING_RIGHT = Signal.DOOR_WARNING_RIGHT.property;
-    /** 盲区指示灯的区域。 */
     static final int AREA_LEFT = Signal.BLIND_SPOT_LEFT.zone;
     static final int AREA_RIGHT = Signal.BLIND_SPOT_RIGHT.zone;
-    /** 有灯亮着时多久再读一遍亮着的那几盏（漏推了「灭」，画面最多多挂这么久）。 */
     static final long RECONCILE_MS = 2000L;
 
-    /** 这一路的结果（黑匣子那一行照它写）。 */
     enum Link {
         CONNECTING,
         CONNECTED,
-        /** 这台车机没有这条路（没有车辆库、没有带监听的连法、没有这个服务、清单里没有这几个号）：不再试。 */
         UNAVAILABLE,
-        /** 有这条路但这一次没接上，或者车辆服务断了（库自己重连，好了再接）。 */
         FAILED
     }
 
@@ -80,7 +49,6 @@ final class MirrorLampSource {
     private volatile Handler handler;
     private volatile Looper looper;
 
-    // 下面这些只在自己的线程上碰（号是 volatile：库要是在别的线程上回调，先用号筛掉不是我们的）
     private Object car;
     private Object base;
     private Method getProperty;
@@ -94,9 +62,7 @@ final class MirrorLampSource {
     private boolean blindRightListed;
     private final Map<Integer, Class<?>> types = new HashMap<>();
     private MirrorLamps lamps = MirrorLamps.UNKNOWN;
-    /** 读值失败记过一次（一个连接只记一次）。 */
     private boolean readFailureNoted;
-    /** 推来的值的三个读法（第一次推来时按它的类找）。 */
     private volatile Method idGetter;
     private volatile Method areaGetter;
     private volatile Method valueGetter;
@@ -117,7 +83,6 @@ final class MirrorLampSource {
         h.post(this::connect);
     }
 
-    /** 不读了：注销回调、断开车辆库、线程退出。哪个线程叫都行。 */
     void stop() {
         stopped = true;
         Handler h = handler;
@@ -135,8 +100,6 @@ final class MirrorLampSource {
             t.quitSafely();
         }
     }
-
-    // ================================================================= 连接（在自己的线程上）
 
     private void connect() {
         if (stopped) {
@@ -159,7 +122,6 @@ final class MirrorLampSource {
         InvocationHandler lifecycleCalls = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "onLifecycleChanged":
-                    // 库在主线程上叫：交给自己的线程
                     boolean ready = args != null && args.length > 1 && Boolean.TRUE.equals(args[1]);
                     Handler h = handler;
                     if (h != null && !stopped) {
@@ -178,7 +140,6 @@ final class MirrorLampSource {
         };
         try {
             Object listener = Proxy.newProxyInstance(lifecycle.getClassLoader(), new Class<?>[]{lifecycle}, lifecycleCalls);
-            // 不等：车辆服务好了库在主线程上叫监听；回调交到这个线程
             car = create.invoke(null, app, handler, 0L, listener);
             if (car == null) {
                 report(Link.FAILED, "createCar returned null");
@@ -188,12 +149,10 @@ final class MirrorLampSource {
         }
     }
 
-    /** 车辆服务好了 / 断了（库叫的，转到这里）。 */
     private void onLifecycle(boolean ready) {
         if (stopped || car == null) {
             return;
         }
-        // 重启前的管理器作废了：好了也从头接
         dropBase();
         if (!ready) {
             update(MirrorLamps.UNKNOWN);
@@ -203,7 +162,6 @@ final class MirrorLampSource {
         attach();
     }
 
-    /** 拿设置服务的属性管理器、按名字取号、订回调、读一遍。 */
     private void attach() {
         try {
             Object manager = car.getClass().getMethod("getCarManager", String.class).invoke(car, SERVICE);
@@ -264,7 +222,6 @@ final class MirrorLampSource {
         }
     }
 
-    /** 回调注销、号忘掉、对账停掉。 */
     private void dropBase() {
         Handler h = handler;
         if (h != null) {
@@ -282,7 +239,6 @@ final class MirrorLampSource {
             try {
                 u.invoke(b);
             } catch (Throwable ignored) {
-                // 车辆服务已经没了：注销不掉也没关系
             }
         }
     }
@@ -296,13 +252,9 @@ final class MirrorLampSource {
         try {
             c.getClass().getMethod("disconnect").invoke(c);
         } catch (Throwable ignored) {
-            // 断不开也没关系：线程马上退出
         }
     }
 
-    // ================================================================= 读
-
-    /** 推来的（库的线程上）：不是这三个号的当场丢掉；是的交到自己的线程上处理。 */
     private final InvocationHandler events = (proxy, method, args) -> {
         switch (method.getName()) {
             case "onChangeEvent":
@@ -317,7 +269,6 @@ final class MirrorLampSource {
             case "toString":
                 return "MirrorLampSource.events";
             default:
-                // onErrorEvent：只读的号，不管
                 return null;
         }
     };
@@ -348,7 +299,6 @@ final class MirrorLampSource {
         update(lamps.with(lamp, MirrorLamps.on(call(value, getter(value, 2)))));
     }
 
-    /** 哪个号哪个区域是哪一盏；盲区指示灯别的区域不用。 */
     private MirrorLamps.Lamp lampOf(int id, int area) {
         if (id == blindSpotId) {
             return area == AREA_LEFT ? MirrorLamps.Lamp.BLIND_SPOT_LEFT
@@ -360,7 +310,6 @@ final class MirrorLampSource {
         return id == doorRightId ? MirrorLamps.Lamp.DOOR_WARNING_RIGHT : null;
     }
 
-    /** 四盏都读一遍（连上时）。 */
     private MirrorLamps readAll() {
         MirrorLamps read = MirrorLamps.UNKNOWN;
         for (MirrorLamps.Lamp lamp : MirrorLamps.Lamp.values()) {
@@ -369,7 +318,6 @@ final class MirrorLampSource {
         return read;
     }
 
-    /** 亮着的那几盏再读一遍；还有亮着的就接着排下一次。 */
     private void reconcile() {
         if (stopped || base == null) {
             return;
@@ -395,7 +343,6 @@ final class MirrorLampSource {
         }
     }
 
-    /** 读一盏；这台车的清单里没有、读不到的是 null。 */
     private Boolean read(MirrorLamps.Lamp lamp) {
         int id;
         int area;
@@ -433,7 +380,6 @@ final class MirrorLampSource {
         }
     }
 
-    /** 换成新的一份：变了才交给 {@link Telemetry}、记一行，再看要不要对账。 */
     private void update(MirrorLamps next) {
         if (next == lamps) {
             return;
@@ -451,11 +397,6 @@ final class MirrorLampSource {
         telemetry.lampsReported(this, link, detail);
     }
 
-    // ================================================================= 反射的小工具
-
-    /**
-     * 推来的值的三个读法：0 号、1 区域、2 值。第一次按它的类找，之后照用（推来的都是同一个类）。
-     */
     private Method getter(Object value, int which) {
         Method m = which == 0 ? idGetter : which == 1 ? areaGetter : valueGetter;
         if (m != null && m.getDeclaringClass().isInstance(value)) {
@@ -493,7 +434,6 @@ final class MirrorLampSource {
         return v instanceof Integer ? (Integer) v : -1;
     }
 
-    /** 管理器上的常量（public static int）；没有是 -1。 */
     private static int constant(Class<?> manager, String name) {
         try {
             Field f = manager.getField(name);
@@ -503,7 +443,6 @@ final class MirrorLampSource {
         }
     }
 
-    /** 这台车的清单（{@code getPropertyList}）：号 → 配置。 */
     private static Map<Integer, Object> configs(Object b) throws Exception {
         Map<Integer, Object> out = new HashMap<>();
         Object list = b.getClass().getMethod("getPropertyList").invoke(b);
@@ -537,7 +476,6 @@ final class MirrorLampSource {
         }
     }
 
-    /** 开门预警只有一个区域（项目所有者的车上是「全部」那一个）；清单里没写就用 0。 */
     private static int firstArea(Object config) {
         int[] areas = areas(config);
         return areas.length > 0 ? areas[0] : 0;
@@ -552,7 +490,6 @@ final class MirrorLampSource {
         return false;
     }
 
-    /** 值的类型（这几个号是整数）；读不到按整数。 */
     private static Class<?> type(Object config) {
         if (config == null) {
             return Integer.class;
@@ -565,13 +502,11 @@ final class MirrorLampSource {
         }
     }
 
-    /** 字段，往父类找。 */
     private static Field field(Class<?> c, String name) {
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
             try {
                 return k.getDeclaredField(name);
             } catch (NoSuchFieldException ignored) {
-                // 往上找
             }
         }
         return null;
@@ -586,7 +521,6 @@ final class MirrorLampSource {
         return null;
     }
 
-    /** 反射包了一层的，取里面真正的异常。 */
     static String describe(Throwable t) {
         Throwable e = t;
         while (e instanceof InvocationTargetException && e.getCause() != null) {

@@ -12,13 +12,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 稀疏的油门读数还原成连续的踏板（{@link PedalTrack}）：一跳变成很快但平滑的一段，脚停了回到读数，连续踩着不出台阶，
- * 踩的快慢按相邻读数算，读不到原样交出。
- */
 public class PedalTrackTest {
 
-    /** 每 5 ms 走一步，走到 {@code untilMs}；返回此刻的值。 */
     private static float run(PedalTrack t, long[] now, long untilMs) {
         while (now[0] < untilMs) {
             now[0] += 5;
@@ -29,7 +24,6 @@ public class PedalTrackTest {
 
     @Test
     public void aJumpBecomesAQuickSmoothRise() {
-        // 200 ms 里 0 → 20 %（慢慢踩）：马上开始动、S 形走过去，顺着方向多走一点
         PedalTrack t = new PedalTrack();
         long[] now = {1000};
         t.sample(0f, 1000, 1000);
@@ -45,7 +39,6 @@ public class PedalTrackTest {
 
     @Test
     public void aFastFootGetsThereSooner() {
-        // 急踩（200 ms 里 0 → 100 %）走得快：40 ms 就到；慢慢踩的那时候还在路上
         PedalTrack fast = new PedalTrack();
         long[] now = {1000};
         fast.sample(0f, 1000, 1000);
@@ -74,7 +67,6 @@ public class PedalTrackTest {
 
     @Test
     public void aSteadyPressRisesWithoutSteps() {
-        // 读数每 200 ms 来一个：0、20、40、60、80 —— 一路往上，没有往回、没有一下跳很多
         PedalTrack t = new PedalTrack();
         long[] now = {1000};
         t.sample(0f, 1000, 1000);
@@ -109,8 +101,6 @@ public class PedalTrackTest {
         lift.sample(80f, 1000, 1000);
         lift.sample(0f, 1200, 1200);
         assertEquals(-400f, lift.rate(1200), 0.5f);
-        // 读数只在变了的时候来：松开 4 秒后一下到 70 %，脚是在最近一次更新里动的 —— 按最多 0.25 秒算 280 %/s，
-        // 不是按整段算成 17.5 %/s 的慢慢踩（2026-10-24）
         PedalTrack rested = new PedalTrack();
         rested.sample(0f, 1000, 1000);
         rested.sample(70f, 5000, 5000);

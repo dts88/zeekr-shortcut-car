@@ -29,23 +29,6 @@ import com.kooo.evcam.AppLog;
 import com.kooo.evcam.R;
 import com.kooo.evcam.WakeUpHelper;
 
-/**
- * 权限设置。
- *
- * <h3>为什么整个界面在代码里搭</h3>
- *
- * <p>每一项的<b>状态是算出来的</b>（查一次系统），而不是存下来的设置值，
- * 所以没有 XML 可写 —— 写死一份 XML 再逐个 findPreference 去改标题和摘要，
- * 等于把同一件事声明两遍。这里直接按检查结果生成条目。</p>
- *
- * <p>回到这个界面时重新查一遍：授权是去系统设置里点的，
- * 回来时状态多半已经变了，不刷新就会显示过期的结果。</p>
- *
- * <h3>ADB / 白名单那几个工具不在这里</h3>
- *
- * <p>它们要往屏幕上滚动输出日志，那是控制台不是设置项。
- * 那几项留在原来的界面里，从开发者选项进。</p>
- */
 public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
 
     @Override
@@ -61,20 +44,16 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
     public void onViewCreated(@androidx.annotation.NonNull android.view.View view,
                               @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // 这一页以前漏了：分隔线和默认边距还在，和其他设置页不是一套
         PreferenceRows.styleList(this, 28, 16);
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        // 授权是在系统设置里点的，回来时要重新查
         PreferenceScreen screen = getPreferenceScreen();
         if (screen != null && getContext() != null) {
             screen.removeAll();
             build(screen, getContext());
-            // 重建的行在同一帧里套上行样式（PreferenceRows：交给列表之前、或者加完行的同一帧里调）。以前漏了：
-            // 这一页每次显示都走到这里，看到的永远是 androidx 默认的样子，不是别的设置页那种灰底卡片
             PreferenceRows.apply(screen);
         }
     }
@@ -90,10 +69,8 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
                     hasPermission(context, Manifest.permission.POST_NOTIFICATIONS),
                     this::openAppSettings);
         }
-        // 行驶信息条的经纬度：LocationSource 认的就是精确定位这一条
         add(basic, context, R.string.dev_perm_location, R.string.dev_perm_location_why,
                 hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION), this::openAppSettings);
-        // 开发者选项「录制声音」开着时才列：平时应用不录音，不要这个权限
         if (new com.kooo.evcam.AppConfig(context).isFootageAudioEnabled()) {
             add(basic, context, R.string.dev_perm_microphone, R.string.dev_perm_microphone_why,
                     hasPermission(context, Manifest.permission.RECORD_AUDIO), this::openAppSettings);
@@ -106,17 +83,12 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         }
         add(advanced, context, R.string.dev_perm_overlay, R.string.dev_perm_overlay_why,
                 WakeUpHelper.hasOverlayPermission(context), this::requestOverlay);
-        // 开发者选项「记录可能占用摄像头的应用」要它；查法和那边是同一个
         add(advanced, context, R.string.dev_perm_usage_access, R.string.dev_perm_usage_access_why,
                 com.kooo.evcam.camera.CameraHolderSuspects.hasUsageAccess(context),
                 this::openUsageAccessSettings);
-        // 忽略电池优化：项目所有者 2026-11-21 定「变灰」—— 停车时应用交给车机处置（要睡就睡、要关就关），不再带人去给
-        // 这一条。状态照旧查、照旧写，整行灰着、点不动；系统那边已经给过的，应用自己撤不掉（ui-spec「开发者选项」）
         add(advanced, context, R.string.dev_perm_battery, R.string.dev_perm_battery_why,
                 isIgnoringBatteryOptimizations(context), null);
     }
-
-    // ------------------------------------------------------------------ 构造条目
 
     private PreferenceCategory category(PreferenceScreen screen, Context context, @StringRes int title) {
         PreferenceCategory category = new PreferenceCategory(context);
@@ -125,14 +97,6 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         return category;
     }
 
-    /**
-     * 加一条权限。
-     *
-     * <p>已授权的那条<b>不可点</b>：点了也只是又跳一次系统设置，
-     * 给一个什么都不会发生的按钮不如不给。</p>
-     *
-     * @param onGrant 没给时点这一行做什么；null = 应用不再去要的那一条：整行灰着、点不动，状态照旧写
-     */
     private void add(PreferenceCategory parent, Context context, @StringRes int title,
                      @StringRes int why, boolean granted, @Nullable Runnable onGrant) {
         Preference preference = new Preference(context);
@@ -150,8 +114,6 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         }
         parent.addPreference(preference);
     }
-
-    // ------------------------------------------------------------------ 检查
 
     private boolean hasPermission(Context context, String permission) {
         return ContextCompat.checkSelfPermission(context, permission)
@@ -175,8 +137,6 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         }
     }
 
-    // ------------------------------------------------------------------ 跳转
-
     private void openAppSettings() {
         launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + requireContext().getPackageName())));
@@ -195,7 +155,6 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 车机上未必有「使用情况访问」那一页：打不开就退到本应用的详情页。 */
     private void openUsageAccessSettings() {
         try {
             startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
@@ -205,7 +164,6 @@ public class PermissionsPreferenceFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 车机上未必装着对应的系统设置页，跳不过去就说一声，别崩。 */
     private void launch(Intent intent) {
         try {
             startActivity(intent);

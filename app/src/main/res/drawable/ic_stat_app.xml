@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  通知栏小图标：和应用图标同一个标志，只取形状。
-  取前景中间 72x72 那一块铺满 24dp；弧线加粗到 6，否则在状态栏里太细。
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

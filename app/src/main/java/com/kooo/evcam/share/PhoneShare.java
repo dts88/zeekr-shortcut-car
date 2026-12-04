@@ -25,20 +25,6 @@ import com.kooo.evcam.R;
 import java.io.File;
 import java.util.List;
 
-/**
- * 「发送到手机」：起一个临时的局域网服务，把二维码摆出来。
- *
- * <h3>为什么是扫码而不是配套 App</h3>
- *
- * <p>手机上不用装任何东西：扫码 → 浏览器打开 → 长按保存。
- * 代价是保存这一步要用户自己做，换来的是零安装。</p>
- *
- * <h3>服务活多久</h3>
- *
- * <p>只在这个对话框开着的时候。关掉就停 —— 一个能被局域网访问的文件服务，
- * 没有理由在用户已经不看它的时候继续开着。所以对话框里写明了
- * 保存完成前不要关闭（{@code share_phone_keep_open}）。</p>
- */
 public final class PhoneShare {
 
     private static final String TAG = "PhoneShare";
@@ -47,19 +33,10 @@ public final class PhoneShare {
     private PhoneShare() {
     }
 
-    /**
-     * 弹出发送对话框。
-     *
-     * @param file 要发送的那一个文件；为 null 或不存在时只提示，不弹窗
-     */
     public static void show(Activity activity, File file) {
         show(activity, file, null);
     }
 
-    /**
-     * @param extraNote 额外的一句说明，显示在操作步骤下面；不需要时传 null。
-     *                  视频用它讲清楚「只发当前这一段」。
-     */
     public static void show(Activity activity, File file, String extraNote) {
         if (activity == null || activity.isFinishing()) {
             return;
@@ -71,7 +48,6 @@ public final class PhoneShare {
 
         List<LocalNetwork.Endpoint> endpoints = LocalNetwork.enumerate();
         if (endpoints.isEmpty()) {
-            // 没有可用地址就不是「失败」，是前提没满足 —— 说清楚该做什么
             com.kooo.evcam.ui.CamDialogs.show(new MaterialAlertDialogBuilder(activity, R.style.Theme_Cam_MaterialAlertDialog)
                     .setTitle(R.string.share_phone_need_hotspot_title)
                     .setMessage(activity.getString(R.string.share_phone_need_hotspot_msg)
@@ -85,7 +61,6 @@ public final class PhoneShare {
             server.start();
             server.share(file);
         } catch (Exception e) {
-            // 异常原文（可能是 null，也可能是英文）只进日志，界面上只说没起来、请重试
             AppLog.e(TAG, "起不来分享服务", e);
             toast(activity, activity.getString(R.string.share_phone_failed));
             return;
@@ -99,7 +74,6 @@ public final class PhoneShare {
         Toast.makeText(activity, text, Toast.LENGTH_LONG).show();
     }
 
-    /** 对话框本身。拆出来是因为「切换地址」要改二维码，得留着几个引用。 */
     private static final class Presenter {
         private final Activity activity;
         private final FileShareServer server;
@@ -159,8 +133,6 @@ public final class PhoneShare {
                     .setOnDismissListener(dialog -> stop());
 
             if (endpoints.size() > 1) {
-                // 两块网卡同时有地址是常事，默认那个未必是手机连得上的那个。
-                // 与其让人对着一个扫不通的码发呆，不如给一个「换一个」。
                 builder.setNeutralButton(R.string.share_phone_switch_address, null);
             }
 
@@ -168,7 +140,6 @@ public final class PhoneShare {
             dialog.setOnShowListener(d -> {
                 com.kooo.evcam.ui.CamDialogs.paintNow(dialog);
                 if (endpoints.size() > 1) {
-                    // 直接拿按钮改点击：默认行为会关掉对话框，而换地址不该关
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                         index = (index + 1) % endpoints.size();
                         render();
@@ -184,7 +155,6 @@ public final class PhoneShare {
             String url = server.urlFor(endpoint.address);
             Bitmap qr = QrCode.encode(url, QR_SIZE_PX);
             qrImage.setImageBitmap(qr);
-            // 画不出来时那一格是白的，看上去和「界面坏了」没区别 —— 说出来
             qrFailed.setVisibility(qr == null ? android.view.View.VISIBLE
                     : android.view.View.GONE);
             addressText.setText(activity.getString(R.string.share_phone_address,
@@ -203,7 +173,6 @@ public final class PhoneShare {
             }
         }
 
-    /** @param sizeDimen 字号体系里的一档（{@code R.dimen.text_*}），不要传字面 sp */
     private TextView text(String content, int sizeDimen, boolean secondary) {
             TextView view = new TextView(activity);
             view.setText(content);

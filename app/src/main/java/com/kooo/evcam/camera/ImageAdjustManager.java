@@ -17,10 +17,6 @@ import com.kooo.evcam.AppLog;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 亮度/降噪调节管理器
- * 管理所有摄像头的亮度/降噪参数，协调多个摄像头的参数同步更新
- */
 public class ImageAdjustManager {
     private static final String TAG = "ImageAdjustManager";
     
@@ -28,7 +24,6 @@ public class ImageAdjustManager {
     private final AppConfig appConfig;
     private final List<SingleCamera> cameras = new ArrayList<>();
     
-    // 当前参数值（内存缓存，用于实时调节时同步到所有摄像头）
     private int exposureCompensation = 0;
     private int awbMode = AppConfig.AWB_MODE_DEFAULT;
     private int tonemapMode = AppConfig.TONEMAP_MODE_DEFAULT;
@@ -36,7 +31,6 @@ public class ImageAdjustManager {
     private int noiseReductionMode = AppConfig.NOISE_REDUCTION_DEFAULT;
     private int effectMode = AppConfig.EFFECT_MODE_DEFAULT;
     
-    // 参数范围（从第一个摄像头获取，假设所有摄像头范围相同）
     private Range<Integer> exposureRange = null;
     private int[] supportedAwbModes = null;
     private int[] supportedTonemapModes = null;
@@ -48,13 +42,9 @@ public class ImageAdjustManager {
         this.context = context;
         this.appConfig = new AppConfig(context);
         
-        // 从配置中加载保存的参数
         loadParamsFromConfig();
     }
     
-    /**
-     * 从配置中加载参数
-     */
     private void loadParamsFromConfig() {
         exposureCompensation = appConfig.getExposureCompensation();
         awbMode = appConfig.getAwbMode();
@@ -67,9 +57,6 @@ public class ImageAdjustManager {
                 ", awb=" + awbMode + ", tonemap=" + tonemapMode);
     }
     
-    /**
-     * 保存参数到配置
-     */
     public void saveParamsToConfig() {
         appConfig.setExposureCompensation(exposureCompensation);
         appConfig.setAwbMode(awbMode);
@@ -81,20 +68,14 @@ public class ImageAdjustManager {
         AppLog.d(TAG, "Saved params to config");
     }
     
-    /**
-     * 注册摄像头
-     * @param camera 要注册的摄像头
-     */
     public void registerCamera(SingleCamera camera) {
         if (camera != null && !cameras.contains(camera)) {
             cameras.add(camera);
             
-            // 如果启用了亮度/降噪调节，设置摄像头的启用状态
             if (appConfig.isImageAdjustEnabled()) {
                 camera.setImageAdjustEnabled(true);
             }
             
-            // 从第一个摄像头获取参数范围
             if (cameras.size() == 1) {
                 detectSupportedParams(camera);
             }
@@ -103,17 +84,11 @@ public class ImageAdjustManager {
         }
     }
     
-    /**
-     * 清空所有已注册的摄像头
-     */
     public void clearCameras() {
         cameras.clear();
         AppLog.d(TAG, "Cleared all cameras");
     }
     
-    /**
-     * 检测设备支持的参数范围
-     */
     private void detectSupportedParams(SingleCamera camera) {
         exposureRange = camera.getExposureCompensationRange();
         supportedAwbModes = camera.getSupportedAwbModes();
@@ -131,10 +106,6 @@ public class ImageAdjustManager {
         AppLog.d(TAG, "  Effect modes: " + (supportedEffectModes != null ? supportedEffectModes.length : 0));
     }
     
-    /**
-     * 更新所有摄像头的参数（实时生效）
-     * @return 成功更新的摄像头数量
-     */
     public int updateAllCameras() {
         if (!appConfig.isImageAdjustEnabled()) {
             AppLog.d(TAG, "Image adjust not enabled, skip update");
@@ -161,9 +132,6 @@ public class ImageAdjustManager {
         return successCount;
     }
     
-    /**
-     * 重置所有参数为默认值
-     */
     public void resetToDefault() {
         exposureCompensation = 0;
         awbMode = AppConfig.AWB_MODE_DEFAULT;
@@ -172,16 +140,12 @@ public class ImageAdjustManager {
         noiseReductionMode = AppConfig.NOISE_REDUCTION_DEFAULT;
         effectMode = AppConfig.EFFECT_MODE_DEFAULT;
         
-        // 保存到配置
         appConfig.resetImageAdjustParams();
         
-        // 更新所有摄像头
         updateAllCameras();
         
         AppLog.d(TAG, "Reset all params to default");
     }
-    
-    // ==================== Getter/Setter 方法 ====================
     
     public int getExposureCompensation() {
         return exposureCompensation;
@@ -236,8 +200,6 @@ public class ImageAdjustManager {
         this.effectMode = mode;
     }
     
-    // ==================== 参数范围 Getter ====================
-    
     public Range<Integer> getExposureRange() {
         return exposureRange;
     }
@@ -262,44 +224,26 @@ public class ImageAdjustManager {
         return supportedEffectModes;
     }
     
-    /**
-     * 检查是否支持曝光补偿调节
-     */
     public boolean isExposureCompensationSupported() {
         return exposureRange != null && !exposureRange.getLower().equals(exposureRange.getUpper());
     }
     
-    /**
-     * 检查是否支持白平衡模式调节
-     */
     public boolean isAwbModeSupported() {
         return supportedAwbModes != null && supportedAwbModes.length > 1;
     }
     
-    /**
-     * 检查是否支持色调映射模式调节
-     */
     public boolean isTonemapModeSupported() {
         return supportedTonemapModes != null && supportedTonemapModes.length > 1;
     }
     
-    /**
-     * 检查是否支持边缘增强模式调节
-     */
     public boolean isEdgeModeSupported() {
         return supportedEdgeModes != null && supportedEdgeModes.length > 1;
     }
     
-    /**
-     * 检查是否支持降噪模式调节
-     */
     public boolean isNoiseReductionModeSupported() {
         return supportedNoiseReductionModes != null && supportedNoiseReductionModes.length > 1;
     }
     
-    /**
-     * 检查是否支持特效模式调节
-     */
     public boolean isEffectModeSupported() {
         return supportedEffectModes != null && supportedEffectModes.length > 1;
     }

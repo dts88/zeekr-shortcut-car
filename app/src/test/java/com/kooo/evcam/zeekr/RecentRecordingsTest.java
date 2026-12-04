@@ -16,17 +16,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * {@link RecentRecordings#newestOfEachSlot}：诊断报告「每一路最新的录像文件」挑哪几个。
- *
- * <p>熄屏 v3 起座舱在屏幕一黑就放开、环视接着录几分钟（项目所有者 2026-10-12 D2）。以前挑全盘最新的三个，
- * 那时三个全是环视，座舱最后录到哪儿报告里看不见 —— 这里钉住每一路各一个。</p>
- */
 public class RecentRecordingsTest {
 
     @Test
     public void eachSlotShowsItsOwnNewestFileEvenWhenTheSurroundRecordedOnAlone() {
-        // 20:04 三路一起录；熄屏后座舱放开，环视一个人接着录到 20:07
         List<String> names = Arrays.asList(
                 "20261012_200300_cabinrear.mp4",
                 "20261012_200400_cabinfront.mp4", "20261012_200400_cabinrear.mp4", "20261012_200400_surround.mp4",

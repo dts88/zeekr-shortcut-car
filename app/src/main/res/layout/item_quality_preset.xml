@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  「录成什么样」的一档。
-
-  名字下面直接写代价：每小时多少 GB、这张盘能录多久。三个数一起决定这两件事，
-  而以前界面上一个都没有 —— 于是「码率选高一点」和「录像只剩三小时」之间那条
-  因果链，只能在车上用一个礼拜撞出来。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

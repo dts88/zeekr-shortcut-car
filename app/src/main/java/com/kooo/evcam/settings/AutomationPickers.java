@@ -36,25 +36,17 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * 地点与自动化的选择框（ui-spec §十六）：「当」「而且」「就」都是先选组、再在组里单选（{@code ButtonActionPicker} 那一套），
- * 两层都勾着现在选的那一项；要填值的（百分比、时间段、星期）再弹对应的框。这台车上不能选的灰着、点不动，后面写为什么。
- * 改一个已有的条件、动作时，第一层最上面多一项「删除这个条件 / 动作」（动作只剩一个时没有）。
- */
 final class AutomationPickers {
 
-    /** 「当」「而且」能看的车辆状态，照这个先后。 */
     static final Setting[] STATES = {Setting.FRONT_CLIMATE, Setting.DRIVE_MODE, Setting.CIRCULATION,
             Setting.REAR_CLIMATE, Setting.HILL_DESCENT, Setting.LOW_SPEED_BRAKING, Setting.SENTRY};
     private static final String[] GEARS = {"P", "R", "D", "N"};
 
-    /** 「就」的三组：驾驶、空调、场景（组名和按键动作共用）。 */
     enum ChangeGroup {
         DRIVE(R.string.smart_button_group_drive, R.string.auto_pick_then_drive_desc,
                 Setting.DRIVE_MODE, Setting.HILL_DESCENT, Setting.LOW_SPEED_BRAKING),
         CLIMATE(R.string.smart_button_group_climate, R.string.auto_pick_then_climate_desc,
                 Setting.CIRCULATION, Setting.REAR_CLIMATE),
-        /** 车身：尾门开启上限（一段整数，点了直接弹拖动条）。 */
         BODY(R.string.smart_button_group_body, R.string.auto_pick_then_body_desc, Setting.TAILGATE_LIMIT),
         SCENES(R.string.smart_button_group_scenes, R.string.auto_pick_then_scenes_desc, Setting.SENTRY);
 
@@ -80,7 +72,6 @@ final class AutomationPickers {
         }
     }
 
-    /** 列表里的一项：字（可以两行：名字 + 小字说明）、能不能点。 */
     static final class Item {
         final CharSequence text;
         final boolean enabled;
@@ -94,12 +85,6 @@ final class AutomationPickers {
     private AutomationPickers() {
     }
 
-    // ================================================================= 当
-
-    /**
-     * 选「当」：上车（直接选中）、挡位、地点、车辆状态（ui-spec §十八 的先后）。{@code safetyOff}：这一条有关掉安全功能的动作 ——
-     * 上车、离开某个地点不会在人在车上时结束，恢复不了，灰着。
-     */
     static void pickTrigger(Context c, Trigger current, boolean safetyOff, Consumer<Trigger> onPick) {
         List<Place> places = AutomationTexts.places(c);
         List<Item> groups = new ArrayList<>();
@@ -118,7 +103,6 @@ final class AutomationPickers {
             if (which == 0) {
                 onPick.accept(Trigger.getIn());
             } else if (which == 2) {
-                // 到达、离开每个地点；有关掉安全功能的动作时离开灰着（不会结束，恢复不了）
                 List<Trigger> all = new ArrayList<>();
                 List<Item> items = new ArrayList<>();
                 int at = -1;
@@ -166,7 +150,6 @@ final class AutomationPickers {
         });
     }
 
-    /** 「当」第一层的第几项。 */
     private static int triggerGroup(Trigger.Kind kind) {
         switch (kind) {
             case GET_IN:
@@ -181,12 +164,6 @@ final class AutomationPickers {
         }
     }
 
-    // ================================================================= 而且
-
-    /**
-     * 选「而且」：地点、挡位是、电量、时间段、星期、车辆状态。{@code current} 是改的那一个（新加的是 null）；{@code onRemove} 不是 null 时
-     * 第一层最上面是「删除这个条件」。
-     */
     static void pickCondition(Context c, FragmentManager fm, Condition current, Consumer<Condition> onPick,
                               Runnable onRemove) {
         List<Place> places = AutomationTexts.places(c);
@@ -258,7 +235,6 @@ final class AutomationPickers {
         }
     }
 
-    /** 在 / 不在，再勾几个地点（至少一个才能保存）。 */
     private static void pickPlaces(Context c, List<Place> places, Condition current, Consumer<Condition> onPick) {
         List<Item> items = new ArrayList<>();
         items.add(new Item(c.getString(R.string.auto_pick_in), true));
@@ -267,7 +243,6 @@ final class AutomationPickers {
                 : current.kind == Condition.Kind.NOT_IN_PLACES ? 1 : -1;
         list(c, c.getString(R.string.auto_pick_place), items, at, which -> {
             boolean in = which == 0;
-            // 改已有的照它勾；新加的「不在」默认全勾（停在所有常用地点以外），「在」都不勾
             List<String> preset = new ArrayList<>();
             for (Place p : places) {
                 if (current != null && at >= 0 ? current.places.contains(p.id) : !in) {
@@ -283,7 +258,6 @@ final class AutomationPickers {
         });
     }
 
-    /** 勾几个地点（{@code preset} 先勾着）；一个都没勾时「保存」点不了。 */
     static void pickPlaceIds(Context c, List<Place> places, boolean in, List<String> preset,
                              Consumer<List<String>> onPick) {
         String[] names = new String[places.size()];
@@ -418,12 +392,6 @@ final class AutomationPickers {
         list(c, c.getString(R.string.auto_pick_state), items, at, i -> onPick.accept(all.get(i)));
     }
 
-    // ================================================================= 就
-
-    /**
-     * 选「就」：驾驶、空调、场景。{@code trigger} 是这一条的「当」—— 不会结束的（上车、离开某个地点）关掉安全功能的那一项灰着
-     * （恢复不了）。{@code onRemove} 不是 null 时第一层最上面是「删除这个动作」。
-     */
     static void pickChange(Context c, Change current, Trigger trigger, Consumer<Change> onPick, Runnable onRemove) {
         List<Item> groups = new ArrayList<>();
         int offset = 0;
@@ -476,10 +444,6 @@ final class AutomationPickers {
         });
     }
 
-    /**
-     * 一段整数的那一样（尾门开启上限 50–95%）：拖动条，说明写什么时候调、调了车尾响两声、结束时不恢复。改已有的从它现在的值起，
-     * 新加的从 80% 起。
-     */
     static void pickRange(Context c, Setting s, Change current, Consumer<Change> onPick) {
         int start = 80;
         if (current != null && current.setting == s) {
@@ -500,9 +464,6 @@ final class AutomationPickers {
         });
     }
 
-    // ================================================================= 画法
-
-    /** 名字一行、小字说明一行（次要文字色），放在同一项里。 */
     static CharSequence twoLines(Context c, String name, String desc) {
         SpannableStringBuilder b = new SpannableStringBuilder(name);
         int start = b.length();
@@ -514,10 +475,6 @@ final class AutomationPickers {
         return b;
     }
 
-    /**
-     * 单选列表框：点了一项就关、交给 {@code onPick}；灰着的点不动。每一项用对话框自己的主题画（字号、勾选的样子和
-     * 按键动作的选择框一样，{@code MaterialAlertDialog.Cam.Choice}）。
-     */
     static void list(Context c, CharSequence title, List<Item> items, int checked, Consumer<Integer> onPick) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(c, R.style.Theme_Cam_MaterialAlertDialog);
         ArrayAdapter<Item> adapter = new ArrayAdapter<Item>(builder.getContext(),
@@ -539,7 +496,6 @@ final class AutomationPickers {
                 TextView text = row.findViewById(android.R.id.text1);
                 if (text != null) {
                     text.setText(item.text);
-                    // 名字带一行小字说明的，上下各留一点，几项之间才分得开
                     int pad = android.text.TextUtils.indexOf(item.text, '\n') >= 0
                             ? Math.round(10 * text.getResources().getDisplayMetrics().density) : 0;
                     text.setPadding(text.getPaddingLeft(), pad, text.getPaddingRight(), pad);

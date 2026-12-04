@@ -41,13 +41,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
-/**
- * 地点与自动化页上「地点」那一组（ui-spec §十六）：所在地点（状态行，有地点时才有）、每个地点一行（点了展开名称、坐标、半径，
- * 行尾「删除」）、添加地点（最多 {@link PlaceStore#MAX} 个）。
- *
- * <p>这一页看得见、又有地点时读定位（{@link Telemetry#acquire}），「所在地点」跟着变，误差照自动化一样算
- * （{@link PositionTrack}、{@link Whereabouts}）；看不见了马上放开。名称、坐标只存在设置里，不写进黑匣子和诊断。</p>
- */
 final class PlaceRows {
 
     static final String CATEGORY_KEY = "cat_places";
@@ -107,13 +100,11 @@ final class PlaceRows {
         config = null;
     }
 
-    /** 这一页回到前台：有地点就读定位。 */
     void resume() {
         resumed = true;
         updateReading();
     }
 
-    /** 这一页退到后台：不再读定位。 */
     void pause() {
         resumed = false;
         updateReading();
@@ -137,8 +128,6 @@ final class PlaceRows {
         refreshHere();
     }
 
-    // ================================================================= 读、存
-
     private List<Place> places() {
         return config == null ? new ArrayList<>() : new ArrayList<>(PlaceStore.parse(config.getAutomationPlaces()));
     }
@@ -161,8 +150,6 @@ final class PlaceRows {
             save(places);
         }
     }
-
-    // ================================================================= 画
 
     private void rebuild() {
         Context c = fragment.getContext();
@@ -264,7 +251,6 @@ final class PlaceRows {
         return p;
     }
 
-    /** 「所在地点：家 / 其他地方 / 暂无定位 / 不确定」。 */
     private void refreshHere() {
         Preference here = category.findPreference(HERE_KEY);
         Context c = fragment.getContext();
@@ -292,7 +278,6 @@ final class PlaceRows {
         }
         String text = c.getString(R.string.auto_place_here, where);
         if (!text.equals(String.valueOf(here.getTitle()))) {
-            // 状态行：次要文字色（ui-spec §十六）
             android.text.SpannableString colored = new android.text.SpannableString(text);
             colored.setSpan(new android.text.style.ForegroundColorSpan(
                     androidx.core.content.ContextCompat.getColor(c, R.color.text_secondary)), 0, text.length(),
@@ -301,21 +286,17 @@ final class PlaceRows {
         }
     }
 
-    /** 此刻的定位（这一页在读、有定位时）；没有是 null。 */
     private double[] currentFix() {
         if (!reading) {
             Context c = fragment.getContext();
             if (c == null) {
                 return null;
             }
-            // 还没有地点：这一下现读一次（添加第一个地点时用）
             VehicleState v = Telemetry.get().latest();
             return v != null && v.latitude != null && v.longitude != null ? new double[] {v.latitude, v.longitude} : null;
         }
         return track.hasFix() ? new double[] {track.latitude(), track.longitude()} : null;
     }
-
-    // ================================================================= 改
 
     private EditText centerInput(Context c, String text) {
         EditText input = CamDialogs.input(c);
@@ -335,7 +316,6 @@ final class PlaceRows {
         return box;
     }
 
-    /** 坐标读得懂才能保存（输入框一变就看）。 */
     private static void saveOnlyWhenValid(AlertDialog dialog, EditText... inputs) {
         Runnable sync = () -> {
             boolean ok = true;
@@ -363,7 +343,6 @@ final class PlaceRows {
         sync.run();
     }
 
-    /** 添加地点：名称（灰字是默认名「地点 N」）、坐标（有定位时填好此刻的）。保存后出现在列表最后，展开着。 */
     private void addPlace() {
         Context c = fragment.getContext();
         if (c == null || places().size() >= PlaceStore.MAX) {
@@ -412,7 +391,6 @@ final class PlaceRows {
         return label;
     }
 
-    /** 名称：最多 20 个字，留空回到默认名。 */
     private void editName(Place p, int index) {
         Context c = fragment.getContext();
         if (c == null) {
@@ -432,7 +410,6 @@ final class PlaceRows {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    /** 坐标：手改，或「使用当前定位」（没有定位时灰着）。 */
     private void editCenter(Place p) {
         Context c = fragment.getContext();
         if (c == null) {
@@ -454,7 +431,6 @@ final class PlaceRows {
                 })
                 .setNeutralButton(R.string.auto_place_use_fix, null)
                 .setNegativeButton(R.string.action_cancel, null));
-        // 「使用当前定位」只填进框里，不关框
         android.widget.Button useFix = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
         CamDialogs.enable(dialog, AlertDialog.BUTTON_NEUTRAL, fix != null);
         useFix.setOnClickListener(v -> {
@@ -466,7 +442,6 @@ final class PlaceRows {
         saveOnlyWhenValid(dialog, input);
     }
 
-    /** 半径自定义：50–5000 m。 */
     private void editRadius(Place p) {
         Context c = fragment.getContext();
         if (c == null) {
@@ -508,7 +483,6 @@ final class PlaceRows {
         sync.run();
     }
 
-    /** 50–5000 的整数；别的是 null。 */
     static Integer meters(String text) {
         try {
             int m = Integer.parseInt(text.trim());
@@ -518,7 +492,6 @@ final class PlaceRows {
         }
     }
 
-    /** 删除先问一句：用到它的几条自动化会怎么样。 */
     private void confirmDelete(String id) {
         Context c = fragment.getContext();
         if (c == null || config == null) {

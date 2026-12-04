@@ -37,25 +37,6 @@ import com.kooo.evcam.ui.CamDialogs;
 import java.util.ArrayList;
 import java.util.Locale;
 
-/**
- * 摆位：这一路的舞台，和正在改的那一格（位置、旋转、镜像、画面适配）。
- *
- * <p>从配置编辑里那个「画面布局」进来。流参数不在这里 —— 那一页问的是「录成什么样」，
- * 这一页问的是「摆在哪」，两件事分开问，各自都短。</p>
- *
- * <p>数据和所有「怎么取值、怎么选、怎么存」都在 {@link ProfileEditorFragment} 里，
- * 这里只按当前选中的相机和格子搭行。</p>
- *
- * <h3>配置编辑在哪</h3>
- *
- * <p>这一页是被「替换」进壳的右栏的，所以它的 parent 是<b>壳</b>，
- * 不是配置编辑 —— 配置编辑被换到返回栈里去了，还活着，但不再是任何人的父子。
- * 所以这里按 tag 去 FragmentManager 里把它找回来（{@link #editor()}）。
- * 上一版先问 parent 是不是它，永远不是，于是这一页是空白的。</p>
- *
- * <p>为什么一定要找那个实例：要改的是它手里<b>还没存盘的那份配置</b>。
- * 自己新开一份就是另一份，改完回去一保存，摆位全丢。</p>
- */
 public class ProfileEditorPane extends PreferenceFragmentCompat {
 
     private static final String ARG_PANE = "pane";
@@ -85,7 +66,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         PreferenceRows.styleList(this, 20, 16);
     }
 
-    /** 按当前的选中重搭这一栏。 */
     void render() {
         PreferenceScreen screen = getPreferenceScreen();
         if (screen == null || getContext() == null) {
@@ -98,16 +78,9 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         } else {
             renderLanes(screen, editor);
         }
-        // 刚加进来的行还没交给列表（同步是下一帧），这时套样式正好
         PreferenceRows.apply(screen);
     }
 
-    /**
-     * 拿着那份配置的配置编辑。
-     *
-     * <p>两种摆法都认：当子 fragment 用时它就是 parent；
-     * 当二级界面用时它在返回栈里，按 tag 找。</p>
-     */
     @Nullable
     private ProfileEditorFragment editor() {
         if (getParentFragment() instanceof ProfileEditorFragment) {
@@ -129,8 +102,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         boolean splits = editor.splitsFor(camera.role);
         LaneLayout lane = camera.lanes.get(index);
 
-        // 进来之前选的是哪一路，进来之后还得看得见，也得能换一路 ——
-        // 否则摆完一路要退出去点另一张卡再进来
         if (editor.profile.cameras.size() > 1) {
             for (CameraProfile option : editor.profile.cameras) {
                 ChoiceRow pick = new ChoiceRow(context, option.role.equals(camera.role));
@@ -148,8 +119,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         }
 
         if (splits) {
-            // 拖只开给环视的四格：座舱那两路的位置和大小目前还不由配置决定，
-            // 拖了也不会变 —— 那就别给那个手势
             screen.addPreference(new LanePickerPreference(context, camera.lanes, index,
                     this::pickLane, moved -> changed()));
         }
@@ -161,9 +130,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
                 getString(R.string.editor_lane_group, editor.roleName(camera.role), laneName));
 
         if (!splits) {
-            // 旋转、镜像、裁剪、缩放平移这一路现在生效了（0.44.0）；位置和大小还不行
-            // —— 那两项要等主界面的版面由配置驱动。说出来，一个改了不生效的选项
-            // 比没有更糟。
             info(group, context, getString(R.string.editor_cabin_note_title),
                     getString(R.string.editor_cabin_note_summary));
         }
@@ -201,15 +167,12 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         });
         group.addPreference(mirror);
 
-        // 环视格这一行只改 lane.fit（鱼眼校正关着时用）；开着时用 fitCorrected，还没有地方改
         row(group, context, splits ? R.string.editor_fit_surround : R.string.editor_fit,
                 fitName(context, lane.fit), true, () -> {
-            // 三档轮着换：点一下换一个，不弹框。和旋转那一行一个手感
             lane.fit = nextFit(lane.fit);
             changed();
         });
 
-        // 裁剪停用中：一个改了不生效的选项比没有更糟，所以这一行明说
         boolean cropOn = com.kooo.evcam.camera.LaneOrientation.CROP_SUPPORTED;
         Preference cropRow = row(group, context, R.string.editor_crop,
                 cropOn ? getString(R.string.editor_crop_value,
@@ -228,8 +191,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
                             lane.cropLeft = values[2];
                             lane.cropRight = values[3];
                         }));
-        // 灰掉而不是藏起来：藏起来的话，看到的人不知道这个功能存在过，
-        // 也不知道它为什么不在
         cropRow.setEnabled(cropOn);
         row(group, context, R.string.editor_scale,
                 getString(R.string.editor_scale_value, ProfileEditorFragment.num(lane.scaleX),
@@ -249,21 +210,10 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
                         }));
     }
 
-    // ------------------------------------------------------------------ 改几个数
-
     private interface Numbers {
         void set(float[] values);
     }
 
-    /**
-     * 几个小数一起改。
-     *
-     * <p>位置、裁切、缩放这些都是<b>一组</b>数，一个一个弹窗改会让人对不上 ——
-     * 改完宽还要再点一次改高，中间那一下界面已经动过了。</p>
-     *
-     * <p>用的是<b>这一页的</b> context。原来这段在配置编辑里，
-     * 而那一页现在在返回栈上、没有 context，一点就炋。</p>
-     */
     private void editNumbers(String title, String[] labels, float[] current, Numbers onOk) {
         Context context = requireContext();
         LinearLayout box = new LinearLayout(context);
@@ -305,11 +255,10 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         try {
             return Float.parseFloat(text.trim());
         } catch (NumberFormatException e) {
-            return fallback;   // 输错了就保持原值，不要把它变成 0
+            return fallback;
         }
     }
 
-    /** 点了另一格：告诉配置编辑，然后自己重搭。 */
     private void pickLane(int index) {
         ProfileEditorFragment editor = editor();
         if (editor != null) {
@@ -318,15 +267,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         render();
     }
 
-    /**
-     * 改完了：存盘，这一栏重搭。
-     *
-     * <p>没有保存键，所以摆位这边也得自己存 —— 拖完不存的话，
-     * 这一页改的东西全是白改。</p>
-     *
-     * <p>配置编辑那一页不用管 —— 它的 view 已经被摧了，退回去的时候
-     * {@code onViewCreated} 会再搭一次。改的都是同一份 Profile，不会对不上。</p>
-     */
     private void changed() {
         ProfileEditorFragment editor = editor();
         if (editor != null) {
@@ -335,8 +275,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         render();
     }
 
-    // ------------------------------------------------------------------ 小工具
-
     private static PreferenceCategory category(PreferenceScreen screen, Context context, String title) {
         PreferenceCategory category = new PreferenceCategory(context);
         category.setTitle(title);
@@ -344,7 +282,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         return category;
     }
 
-    /** 一段说明，不可点。 */
     private static void info(androidx.preference.PreferenceGroup parent, Context context,
                              String title, @Nullable String summary) {
         Preference preference = new Preference(context);
@@ -357,12 +294,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         parent.addPreference(preference);
     }
 
-    /**
-     * 一行可点的设置。
-     *
-     * @param value summary 是一个短的当前值（「30 fps」「90°」）时为 true：值放行尾
-     */
-    /** 「适应」和「填充」来回换。 */
     private static String nextFit(String fit) {
         return com.kooo.evcam.profile.LaneLayout.FILL.equals(
                 com.kooo.evcam.profile.LaneLayout.normaliseFit(fit))
@@ -397,7 +328,6 @@ public class ProfileEditorPane extends PreferenceFragmentCompat {
         return preference;
     }
 
-    /** 左栏里选哪一路相机的那一行：选中的描一圈能量色。 */
     static final class ChoiceRow extends Preference implements PreferenceRows.OwnLayout {
 
         private final boolean chosen;

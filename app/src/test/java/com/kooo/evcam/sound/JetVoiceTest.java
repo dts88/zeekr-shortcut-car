@@ -14,16 +14,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 「超音速」（试制第二版）：峰值永远不超过 −3 dBFS、静音就是真的 0、同样的输入出同样的声音；主音跟着转子
- * （怠速约 533 Hz、转满约 1190 Hz；停着时跟油门，一松半秒多就回到怠速）；整扇哨声跟着转子往上走；一踩油门「轰」一下；升挡「音爆」。
- * 参考量出来的数在 docs/local/drive-sound-plan.md §13，阈值的原型数在 docs/local/drive-sound/check_jet2.py。
- */
 public class JetVoiceTest {
 
     private static final int RATE = 48_000;
     private static final int BLOCK = 256;
-    /** P / N 里虚拟发动机最高转到这里。 */
     private static final float FREE_MAX_RPM = 4500f;
 
     private static VoiceParams params(float rpm, float load, boolean drive) {
@@ -36,7 +30,6 @@ public class JetVoiceTest {
         return p;
     }
 
-    /** (左 + 右) / 2，{@code seconds} 长；第 {@code at} 块起负荷换成 {@code loadAfter}、换挡记号换成 {@code serialAfter}。 */
     private static float[] render(JetVoice voice, VoiceParams p, float seconds, int at, float loadAfter, int serialAfter,
             boolean up) {
         int blocks = Math.round(seconds * RATE / BLOCK);
@@ -80,7 +73,6 @@ public class JetVoiceTest {
         return e;
     }
 
-    /** {@code lo}–{@code hi} Hz（各两个二阶）之后的那一段。 */
     private static float[] band(float[] x, float lo, float hi) {
         Biquad[] chain = {Biquad.highpass(lo, 0.7071f, RATE), Biquad.highpass(lo, 0.7071f, RATE),
                 Biquad.lowpass(hi, 0.7071f, RATE), Biquad.lowpass(hi, 0.7071f, RATE)};
@@ -93,7 +85,6 @@ public class JetVoiceTest {
         return y;
     }
 
-    /** 从 {@code from} 起 {@code n} 个样本（汉宁窗）在 {@code lo}–{@code hi} Hz 里的频谱重心。 */
     private static double centroid(float[] x, int from, int n, double lo, double hi) {
         float[] w = new float[n];
         for (int i = 0; i < n; i++) {
@@ -109,8 +100,6 @@ public class JetVoiceTest {
         }
         return weighted / sum;
     }
-
-    // ================================================================= 不出事
 
     @Test
     public void neverAboveTheCeilingAndAlwaysFinite() {
@@ -168,22 +157,17 @@ public class JetVoiceTest {
         assertArrayEquals(render(p, 0.3f), render(params(2500f, 0.7f, true), 0.3f), 0f);
     }
 
-    // ================================================================= 转子、哨声
-
     @Test
     public void theWhineFollowsTheSpool() {
         assertEquals("怠速", JetVoice.IDLE_HZ, settled(900f, 0f, true), JetVoice.IDLE_HZ * 0.03f);
         assertEquals("D 挡转满", JetVoice.TOP_HZ, settled(JetVoice.FULL_RPM, 1f, true), JetVoice.TOP_HZ * 0.03f);
         assertEquals("P 挡踩到底", JetVoice.TOP_HZ, settled(FREE_MAX_RPM, 1f, false), JetVoice.TOP_HZ * 0.03f);
-        // 停着踩一半：转子 = 0.5²，比转速给的低得多；主音和转子转速成正比
         double half = JetVoice.IDLE_HZ + (JetVoice.TOP_HZ - JetVoice.IDLE_HZ) * Math.pow(0.5, JetVoice.FREE_CURVE);
         assertEquals("P 挡踩一半", half, settled(FREE_MAX_RPM, 0.5f, false), half * 0.03);
     }
 
     @Test
     public void inGearTheWhineIsTheVirtualRpm() {
-        // 项目所有者 2026-10-22 挑的参考：挂挡加速每一挡主音从低爬到高、升挡掉下来 —— 主音就是虚拟转速的 10 阶。
-        // 全油门 3000 rpm 时就是 3000 rpm 的音（第二版先顶到转满的七成，几乎是平的）
         double hz3000 = JetVoice.MAIN_ORDER * 3000 / 60.0;
         assertEquals("D 挡全油门 3000 rpm", hz3000, settled(3000f, 1f, true), hz3000 * 0.03);
         double hz4500 = JetVoice.MAIN_ORDER * 4500 / 60.0;
@@ -198,8 +182,6 @@ public class JetVoiceTest {
 
     @Test
     public void parkedItFallsBackSoonAfterALift() {
-        // 停着踩满，虚拟转速还挂在高处（它落得慢），主音只跟转子：一松 0.7 s 落到顶上的三到六成（参考 1026 → 450 Hz），
-        // 3 s 回到怠速附近
         JetVoice v = new JetVoice(RATE);
         int at = 100;
         render(v, params(FREE_MAX_RPM, 1f, false), (at * BLOCK + 0.7f * RATE) / RATE, at, 0f, 0, true);
@@ -211,8 +193,6 @@ public class JetVoiceTest {
 
     @Test
     public void theWholeFanRisesWithTheSpool() {
-        // 60–2500 Hz 的频谱重心：转满比怠速高得多（整扇线一起往上走，不只是主音；2026-10-22 起主音和转速成正比，
-        // 怠速时整扇线落在 60–250 Hz）
         float[] idle = render(params(900f, 0f, true), 1f);
         float[] full = render(params(JetVoice.FULL_RPM, 1f, true), 1f);
         int from = Math.round(0.6f * RATE);
@@ -223,9 +203,6 @@ public class JetVoiceTest {
 
     @Test
     public void atFullSpoolTheWhineIsAFullRowOfHarmonics() {
-        // 项目所有者 2026-10-22：电音多了，原厂那种「多频率的齐鸣」、厚度不够。参考停着踩到顶那一刻（85 ms 一帧，200–2000 Hz）：
-        // 20 dB 以内 13–22 根线，线和线之间是满的（中间那一格只比最响的低 19–27 dB）；第二版只有 9–12 根干净的线，中间低 35 dB。
-        // 线带着随机的抖动，一帧一帧数出来 11–27 根不等：看 9 帧的平均（至少 14 根，中间那一格平均低不到 26 dB）
         JetVoice v = new JetVoice(RATE);
         VoiceParams p = params(FREE_MAX_RPM, 1f, false);
         p.gain = 0.1f;
@@ -267,15 +244,11 @@ public class JetVoiceTest {
 
     @Test
     public void theDroneHasNoRhythm() {
-        // 项目所有者 2026-10-22：上一版一串一串有节奏、像活塞发动机；飞机应该是嗡嗡的，没有明显的节奏。300–2000 Hz 的包络
-        // （去掉 0.7 s 以上的慢变）在每秒 2–20 下这一段里，最突出的那个比 2–60 下的中位数高不到 15 dB（参考 8–12 dB，散在各处；
-        // 一整排谐波 + 成对的那一版 21–26 dB，在 10–13 Hz）。停着踩到顶、D 挡 4800 rpm 小油门各看一次
         for (VoiceParams p : new VoiceParams[] {params(FREE_MAX_RPM, 1f, false), params(4800f, 0.4f, true)}) {
             p.gain = 0.1f;
             float[] x = band(render(new JetVoice(RATE), p, 6.5f, -1, p.load, 0, true), 300f, 2000f);
             int from = Math.round(1.5f * RATE);
             int hop = 128;
-            // 整流、一阶低通（80 Hz）、每 hop 个样本取一点
             double k = 1.0 - Math.exp(-2.0 * Math.PI * 80.0 / RATE);
             double lp = 0;
             int n = (x.length - from) / hop;
@@ -315,7 +288,6 @@ public class JetVoiceTest {
         }
     }
 
-    /** {@code x}（采样率 {@code fs}）在 {@code hz} 上的功率（Goertzel）。 */
     private static double goertzelAt(float[] x, double fs, double hz) {
         double c = 2.0 * Math.cos(2.0 * Math.PI * hz / fs);
         double s1 = 0;
@@ -330,9 +302,6 @@ public class JetVoiceTest {
 
     @Test
     public void theWhineLeavesNoHissFloor() {
-        // 项目所有者 2026-10-22：超音速有很严重的噪音，耳机、电脑音箱、车上喇叭都听得到。是哨声线的相位抖动：每 16 个样本一下跳过去
-        // （每秒 3000 个小台阶），又只有一级低通（每根线两边拖着长长的一片）。10–20 kHz 比全部低 48 dB 以上（第三版怠速 −56、
-        // D 挡 2500 rpm −53，第五版都是 −38）
         for (VoiceParams p : new VoiceParams[] {params(900f, 0f, false), params(2500f, 0.3f, true)}) {
             p.gain = 0.1f;
             float[] x = render(p, 3.5f);
@@ -346,10 +315,6 @@ public class JetVoiceTest {
 
     @Test
     public void nothingHissesAboveTheLines() {
-        // 项目所有者 2026-10-22（试听、装车）：还是有「沙沙」的颗粒状噪音，左右不一样，一踩油门就变密变强 —— 1.5–4 kHz 那层左右
-        // 各自独立的嘶声。参考（2026-10-23 在页面里量）2.5–6 kHz 有主音的弱泛音（线），线下面的底子很低；不能有的是一层嘶声。
-        // 2.4–6 kHz 里线很少，每一格的中位数就是线下面的底子：比平均的一格低 35 dB 以上（带嘶声的几版 −17…−21 dB，现在约 −50）。
-        // 停着踩到顶，4096 点汉宁窗，1.2、1.4、1.6 s 三帧
         VoiceParams p = params(FREE_MAX_RPM, 1f, false);
         p.gain = 0.1f;
         float[] x = render(p, 1.7f);
@@ -368,23 +333,18 @@ public class JetVoiceTest {
             }
         }
         java.util.Collections.sort(high);
-        // 正频率那一半合起来是 n / 2 × Σ w²，平均每一格 Σ w²（三帧）
         double db = 10 * Math.log10(high.get(high.size() / 2) / (all / 3));
         assertTrue("2.4–6 kHz 线下面的底子比平均的一格低 " + -db + " dB", db < -35);
     }
 
     @Test
     public void theLinesAreNotSmeared() {
-        // 项目所有者 2026-10-22/23：一层一层拆开听 —— 线带随机相位抖动（每根线两边 ±35 Hz 一小片窄窄的噪声）是颗粒，不抖的线没有。
-        // 参考的「满」是一层宽的噪声（主音那里鼓起来，宽几百 Hz），不是每根线两边的一小片。主音下面 15–40 Hz 比 60–110 Hz（两段
-        // 都在底子里，中间没有别的线）高不到 3 dB（带抖动的几版 4.4–5.8 dB，现在约 1.3）。停着踩到顶，8192 点汉宁窗，1.0、1.3、1.6 s
         JetVoice v = new JetVoice(RATE);
         VoiceParams p = params(FREE_MAX_RPM, 1f, false);
         p.gain = 0.1f;
         float[] x = render(v, p, 1.7f, -1, 0f, 0, true);
         double main = v.mainHz();
         int n = 8192;
-        // 主音以下 120 Hz 到以上 20 Hz，每 1 Hz 一格
         double[] grid = new double[141];
         for (float t : new float[] {1.0f, 1.3f, 1.6f}) {
             int from = Math.round(t * RATE) - n / 2;
@@ -414,12 +374,8 @@ public class JetVoiceTest {
         assertTrue("主音下面 15–40 Hz 比 60–110 Hz 高 " + db + " dB", db < 3);
     }
 
-    // ================================================================= 喷流、换挡
-
     @Test
     public void aStabWhoomps() {
-        // 3000 rpm 不动，第 40 块负荷 0 → 1：头 150 ms 的 40–100 Hz 比 0.7 s 之后同样长的一段大得多（原型十个种子最差 5.35 倍）。
-        // 音量压低，不让限幅把「轰」那一下压扁（2026-10-22 起哨声是一整排谐波，满音量时限幅压得多）
         VoiceParams p = params(3000f, 0f, true);
         p.gain = 0.1f;
         float[] x = band(render(new JetVoice(RATE), p, 1.4f, 40, 1f, 0, true), 40f, 100f);
@@ -432,7 +388,6 @@ public class JetVoiceTest {
 
     @Test
     public void aStopSpoolsDownToSilence() {
-        // 熄火：虚拟转速 0.7 秒从怠速落到 0，转子跟着落下去，音调往下走、越来越轻
         JetVoice v = new JetVoice(RATE);
         VoiceParams p = params(900f, 0f, false);
         render(v, p, 1f, -1, 0f, 0, true);
@@ -455,9 +410,6 @@ public class JetVoiceTest {
 
     @Test
     public void anUpshiftBooms() {
-        // 同一套随机数、只差换挡记号（第 300 块，起步那一下「轰」已经过去）：记号变之前一点不差；之后差出来的
-        // （「音爆」、一捶、「轰」）不小（原型比发动机低 4.9 dB），大半在 200 Hz 以下（原型 79 %）；
-        // 降挡没有「音爆」，只「轰」一点（原型是升挡的 31 %）
         int at = 300;
         float[] same = render(new JetVoice(RATE), params(5000f, 1f, true), 2f, at, 1f, 0, true);
         float[] up = render(new JetVoice(RATE), params(5000f, 1f, true), 2f, at, 1f, 1, true);

@@ -17,11 +17,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
-/**
- * 车外语音（{@link OutsideVoice}）：放进去的那段格式对、垫的静音够、读 WAV 不读错。
- *
- * <p>算错的表现：变调（格式不对还照放）、第一个字或最后一个字被吃掉、放出一声噪音（把文件头当声音）。</p>
- */
 public class OutsideVoiceTest {
 
     private static byte[] wav(int rate, int bits, int channels, short[] samples, boolean extraChunk) {
@@ -78,7 +73,6 @@ public class OutsideVoiceTest {
         assertEquals(-1f, x[2], 0f);
     }
 
-    /** 中间多一块（单数大小，后面补一个字节）：跳过去，不把它当声音。 */
     @Test
     public void skipsOtherChunks() {
         float[] x = OutsideVoice.parseWav(wav(48_000, 16, 1, new short[] {16384}, true));
@@ -101,7 +95,6 @@ public class OutsideVoiceTest {
         OutsideVoice.parseWav(new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13});
     }
 
-    /** 放进去的那段：格式对、不是空的、响度到位又没有削波。 */
     @Test
     public void theBundledClipIsWhatThePlayerExpects() throws IOException {
         File clip = new File("src/main/res/raw/outside_voice_go_first.wav");
@@ -117,7 +110,6 @@ public class OutsideVoiceTest {
         assertEquals("峰值 -1 dBFS", EngineVoice.CEILING, peak, 0.01f);
     }
 
-    /** 前面是静音，语音从垫完的地方起，一个样本不差，左右一样；末尾之后是静音。 */
     @Test
     public void fillsSilenceAroundTheVoice() {
         float[] voice = {0.1f, 0.2f, 0.3f};
@@ -129,7 +121,6 @@ public class OutsideVoiceTest {
         }
     }
 
-    /** 放完还要写够静音，关输出时丢掉的才不是语音。 */
     @Test
     public void theTailOutlastsTheOutputBuffer() {
         assertTrue(OutsideVoice.TAIL_MS >= SoundOutput.MAX_BUFFER_MS);

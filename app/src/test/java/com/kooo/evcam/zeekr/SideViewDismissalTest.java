@@ -11,7 +11,6 @@ package com.kooo.evcam.zeekr;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** {@link SideViewDismissal}。来源：wysie 的 PR #19（GPL-3.0）。 */
 public class SideViewDismissalTest {
     @Test
     public void repeatedUpdatesDoNotReopenTheDismissedActivation() {
@@ -64,7 +63,6 @@ public class SideViewDismissalTest {
         assertFalse("再亮是新的一次", dismissal.suppressLight(LaneCycle.LEFT, true));
     }
 
-    /** 两侧都关掉了：各自压着、各自灭了才清（2026-11-04 起两侧可以同时显示）。 */
     @Test
     public void bothSidesCanBeDismissedOnTheirOwn() {
         SideViewDismissal dismissal = new SideViewDismissal();

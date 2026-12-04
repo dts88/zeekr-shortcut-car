@@ -20,12 +20,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * {@link CameraHolderSuspects} 的纯规则：窗口里哪些事件算嫌疑、怎么排、黑匣子那一行怎么写、汇总怎么数。
- *
- * <p>那一行只是线索，可一旦列错（窗口外的、我们自己的、一个应用来回切刷满一行），
- * 看日志的人就会被带偏。所以把规则钉在这里。</p>
- */
 public class CameraHolderSuspectsTest {
 
     private static final long AT = 1_760_000_000_000L;
@@ -34,7 +28,6 @@ public class CameraHolderSuspectsTest {
     private static final int FGS_STOP = UsageEvents.Event.FOREGROUND_SERVICE_STOP;
     private static final int RESUMED = UsageEvents.Event.ACTIVITY_RESUMED;
     private static final int PAUSED = UsageEvents.Event.ACTIVITY_PAUSED;
-    /** 黑匣子里种类的叫法，和记黑匣子的那一句一致。 */
     private static final String[] NAMES = {"前台服务启动", "前台服务停止", "切到前台", "切到后台"};
 
     private static CameraHolderSuspects.Event event(String pkg, int type, long offsetMs) {
@@ -51,7 +44,6 @@ public class CameraHolderSuspectsTest {
         assertEquals(-1, CameraHolderSuspects.kindOf(UsageEvents.Event.ACTIVITY_STOPPED));
     }
 
-    /** 窗口含两端：之前 10 秒、之后 3 秒；出了窗口的、我们自己的、不关心的种类都不算。 */
     @Test
     public void keepsOnlyOtherAppsInsideTheWindow() {
         List<CameraHolderSuspects.Event> events = Arrays.asList(
@@ -71,7 +63,6 @@ public class CameraHolderSuspectsTest {
         assertEquals(-CameraHolderSuspects.BEFORE_MS, found.get(1).offsetMs);
     }
 
-    /** 离那一刻越近越靠前；一样近的，之前的先列。 */
     @Test
     public void ranksByClosenessBeforeFirstOnTies() {
         List<CameraHolderSuspects.Event> events = Arrays.asList(
@@ -85,7 +76,6 @@ public class CameraHolderSuspectsTest {
         assertEquals(Arrays.asList("com.near", "com.before", "com.after", "com.far"), packages(found));
     }
 
-    /** 一个应用来回切前后台：同一种只留最近的一条；不同种类各留一条。 */
     @Test
     public void samePackageAndKindKeepsTheClosest() {
         List<CameraHolderSuspects.Event> events = Arrays.asList(
@@ -110,7 +100,6 @@ public class CameraHolderSuspectsTest {
         assertTrue(CameraHolderSuspects.find(Collections.emptyList(), AT, OWN).isEmpty());
     }
 
-    /** 黑匣子那一行的写法：包名、种类、带正负号的秒，「；」隔开。 */
     @Test
     public void describesOneLine() {
         List<CameraHolderSuspects.Suspect> found = CameraHolderSuspects.find(Arrays.asList(
@@ -121,7 +110,6 @@ public class CameraHolderSuspectsTest {
                 CameraHolderSuspects.describe(found, NAMES));
     }
 
-    /** 列满 {@link CameraHolderSuspects#MAX_LISTED} 条，多的只写个数。 */
     @Test
     public void listsAtMostSixAndCountsTheRest() {
         List<CameraHolderSuspects.Event> events = new ArrayList<>();
@@ -144,7 +132,6 @@ public class CameraHolderSuspectsTest {
         assertEquals("-10.0 s", CameraHolderSuspects.seconds(-10_000));
     }
 
-    /** 汇总：一次查询里同一个应用只算一次；次数多的在前；应用个数有上限，超出的只计数。 */
     @Test
     public void tallyCountsOncePerLookupAndStaysBounded() {
         CameraHolderSuspects.Tally tally = new CameraHolderSuspects.Tally();

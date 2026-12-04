@@ -31,10 +31,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 可展开的图片分组适配器
- * 支持按日期分组显示，点击日期头部可展开/收起
- */
 public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private static final int VIEW_TYPE_DATE_HEADER = 0;
@@ -43,15 +39,12 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
     private final Context context;
     private final List<DateSection<PhotoGroup>> dateSections;
     
-    /** 扁平化后的列表项（用于 RecyclerView 显示） */
     private final List<Object> flattenedItems = new ArrayList<>();
     
-    /** 多选模式下选中的 PhotoGroup */
     private Set<PhotoGroup> selectedGroups = new HashSet<>();
     
     private int selectedPosition = -1;
     private boolean isMultiSelectMode = false;
-    /** 锁定的文件名（锁定影像关着时是空的）：锁定的组在张数后面多写一句。 */
     private Set<String> lockedNames = new HashSet<>();
 
     public void setLockedNames(Set<String> names) {
@@ -81,10 +74,6 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
         buildFlattenedList();
     }
 
-    /**
-     * 构建扁平化列表
-     * 根据展开状态将日期头部和图片项转换为扁平列表
-     */
     public void buildFlattenedList() {
         flattenedItems.clear();
         for (DateSection<PhotoGroup> section : dateSections) {
@@ -130,22 +119,10 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
         selectedGroups.clear();
     }
 
-    /**
-     * 把单选高亮挪到这一组上。
-     *
-     * <p>重新扫描会把 PhotoGroup 全部重建，而高亮记的是<b>扁平列表里的下标</b> ——
-     * 不挪的话，多出一组照片就会把高亮顶到别人身上。</p>
-     *
-     * <p>要在 {@link #buildFlattenedList()} 之后调用；那一组所在的日期收起来了
-     * 就没有下标，此时不高亮任何一行。</p>
-     */
     public void setSelectedGroup(PhotoGroup group) {
         selectedPosition = group == null ? -1 : flattenedItems.indexOf(group);
     }
 
-    /**
-     * 全选所有图片组
-     */
     public void selectAll() {
         selectedGroups.clear();
         for (DateSection<PhotoGroup> section : dateSections) {
@@ -190,19 +167,15 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
     }
 
     private void bindDateHeader(DateHeaderViewHolder holder, DateSection<PhotoGroup> section, int position) {
-        // 设置日期文字
         holder.dateText.setText(section.getFullDateDisplay(context));
         
-        // 设置组数量
         int groups = section.getItemCount();
         holder.itemCount.setText(
                 context.getResources().getQuantityString(R.plurals.date_group_count, groups, groups));
         
-        // 设置展开/收起图标
         int iconRes = section.isExpanded() ? R.drawable.ic_expand_less : R.drawable.ic_expand_more;
         holder.expandIcon.setImageResource(iconRes);
         
-        // 点击切换展开状态
         holder.itemView.setOnClickListener(v -> {
             section.toggleExpanded();
             buildFlattenedList();
@@ -211,24 +184,20 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
     }
 
     private void bindPhotoGroup(PhotoGroupViewHolder holder, PhotoGroup group, int position) {
-        // 设置日期时间（只显示时间，因为日期已在头部显示）
         holder.videoDate.setVisibility(View.GONE);
         holder.videoTime.setText(group.getFormattedTime());
         holder.videoSize.setText(group.getFormattedSize());
 
-        // 图片数量标签
         int count = group.getPhotoCount();
         holder.videoCountBadge.setText(
                 context.getResources().getQuantityString(R.plurals.photo_count_badge, count, count)
                 + (group.isLocked(lockedNames) ? " · " + context.getString(R.string.photo_group_locked) : ""));
 
-        // 加载四个位置的缩略图
         loadThumbnail(group.getFrontPhoto(), holder.thumbFront);
         loadThumbnail(group.getBackPhoto(), holder.thumbBack);
         loadThumbnail(group.getLeftPhoto(), holder.thumbLeft);
         loadThumbnail(group.getRightPhoto(), holder.thumbRight);
 
-        // 选中状态样式
         boolean isSelected;
         if (isMultiSelectMode) {
             isSelected = selectedGroups.contains(group);
@@ -237,7 +206,6 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
         }
         updateSelectionStyle(holder, isSelected);
 
-        // 多选模式的选中指示器
         if (isMultiSelectMode) {
             holder.checkIndicator.setVisibility(View.VISIBLE);
             holder.checkIndicator.setChecked(selectedGroups.contains(group));
@@ -245,10 +213,8 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
             holder.checkIndicator.setVisibility(View.GONE);
         }
 
-        // 点击事件
         holder.itemView.setOnClickListener(v -> {
             if (isMultiSelectMode) {
-                // 多选模式：切换选中状态
                 if (selectedGroups.contains(group)) {
                     selectedGroups.remove(group);
                 } else {
@@ -259,10 +225,8 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
                     itemSelectedListener.onItemSelected(group);
                 }
             } else {
-                // 单选模式：更新选中位置并显示
                 int oldPosition = selectedPosition;
                 selectedPosition = position;
-                // 刷新旧选中项和新选中项
                 if (oldPosition != -1 && oldPosition != position) {
                     notifyItemChanged(oldPosition);
                 }
@@ -273,7 +237,6 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
             }
         });
 
-        // 长按事件 - 分享图片
         holder.itemView.setOnLongClickListener(v -> {
             if (itemLongClickListener != null) {
                 itemLongClickListener.onItemLongClick(group, position);
@@ -317,9 +280,6 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
         return flattenedItems.size();
     }
 
-    /**
-     * 日期头部 ViewHolder
-     */
     static class DateHeaderViewHolder extends RecyclerView.ViewHolder {
         ImageView expandIcon;
         TextView dateText;
@@ -333,9 +293,6 @@ public class ExpandablePhotoGroupAdapter extends RecyclerView.Adapter<RecyclerVi
         }
     }
 
-    /**
-     * 图片组 ViewHolder
-     */
     static class PhotoGroupViewHolder extends RecyclerView.ViewHolder {
         ImageView thumbFront, thumbBack, thumbLeft, thumbRight;
         TextView videoDate, videoTime, videoSize, videoCountBadge;

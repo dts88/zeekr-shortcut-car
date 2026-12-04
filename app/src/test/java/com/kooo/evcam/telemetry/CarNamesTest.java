@@ -12,7 +12,6 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-/** 功能号、区域按常量名取（{@link CarNames}）：这里没有车机系统的接口类，看找的次序和没有时的退路。 */
 public class CarNamesTest {
 
     @Test
@@ -24,14 +23,12 @@ public class CarNamesTest {
         assertEquals("com.ecarx.xui.adaptapi.car.IHvac", candidates[candidates.length - 1]);
     }
 
-    /** 车机上没有这个接口、这个常量：没有这个功能。 */
     @Test
     public void aMissingConstantIsNull() {
         assertNull(CarNames.function("IHvac", "HVAC_FUNC_SEAT_HEATING"));
         assertNull(CarNames.function("INoSuchInterface", "NO_SUCH_FIELD"));
     }
 
-    /** 车上没有区域那个类时照 ECARX 自己的那一份。 */
     @Test
     public void zonesFallBackToTheKnownValues() {
         assertEquals(0x80000000, CarNames.zone(CarNames.ALL));

@@ -16,10 +16,6 @@ import com.kooo.evcam.profile.ProfileStore;
 
 import org.junit.Test;
 
-/**
- * 导出、导入设置的规矩（{@link SettingsBackup}，项目所有者 2026-10-19）：只认同一个大版本、同一个格式导出的文件；
- * 设置里的运行状态不导出、不导入，视频流配置整份带上。
- */
 public class SettingsBackupTest {
 
     @Test
@@ -61,7 +57,6 @@ public class SettingsBackupTest {
         }
     }
 
-    /** 视频流配置是整份设置：键名长得像运行状态也照带。 */
     @Test
     public void streamProfilesAreCarriedWhole() {
         assertTrue(SettingsBackup.carries(ProfileStore.FILE, "current"));

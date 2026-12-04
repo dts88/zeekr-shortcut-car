@@ -16,17 +16,11 @@ import com.kooo.evcam.telemetry.Signal;
 
 import org.junit.Test;
 
-/**
- * 车辆读数的两种判法。亮着时（人在车上）屏幕黑没黑（项目所有者 2026-10-12 D1）：屏幕电源事件和点火两项「且」起来；
- * 一项读不到看另一项；都读不到是 null。点火「ACC 或更低」是白名单 [0x00200100, ACC]，没见过的码不拿来判。
- * 黑着时算不算人回来了（项目所有者 2026-11-21）：车通电了、而且刚拉开过车门或刚碰过应用；车辆读不到只认碰过应用；车没通电不算。
- */
 public class VehicleScreenTest {
 
     private static final Integer ACC = Signal.IGNITION_ACC;
     private static final Integer ON = Signal.IGNITION_ON;
     private static final Integer DRIVING = Signal.IGNITION_DRIVING;
-    /** 车机下电前点火 ACC → 0x00200102（名字不知道，多半是 OFF），夜里车机自己醒的那一次也是它。 */
     private static final Integer AFTER_ACC = 0x00200102;
 
     @Test
@@ -70,10 +64,6 @@ public class VehicleScreenTest {
         assertNull(VehicleScreen.ignitionLow(0x00200106));
     }
 
-    /**
-     * 黑着时算不算人回来了（2026-11-21）：车通电了（ON、DRIVING），而且刚拉开过车门或刚碰过应用；车自己通电不算。
-     * 点火读不到（没见过的码也是）只认碰过应用，车门不算；车没通电什么都不算（远程开空调、人在车里没通电时点亮屏幕）。
-     */
     @Test
     public void becomingLitNeedsAPersonAndThePower() {
         assertTrue("拉开车门、车通电", VehicleScreen.becomesLit(false, ON, true, false, false));
@@ -94,10 +84,6 @@ public class VehicleScreenTest {
         assertFalse(VehicleScreen.becomesLit(false, 0x00200106, true, false, false));
     }
 
-    /**
-     * 驾驶座此刻有人也算（项目所有者 2026-11-21）：车通电了就亮 —— 行驶中进程重启、人坐在车里不开车门就启动，不用再碰一下应用。
-     * 车没通电不算；点火读不到也不算（那时只认碰过应用）。
-     */
     @Test
     public void someoneInTheDriversSeatCountsWhenTheCarIsPowered() {
         assertTrue(VehicleScreen.becomesLit(false, ON, false, false, true));
@@ -108,7 +94,6 @@ public class VehicleScreenTest {
         assertFalse(VehicleScreen.becomesLit(false, 0x00200106, false, false, true));
     }
 
-    /** 点火读不到、屏幕电源事件说熄着：碰了应用也不算 —— 照它亮了，下一眼（whileLit）就又黑。 */
     @Test
     public void aTouchDoesNotCountWhileTheCarSaysTheScreenIsOff() {
         assertFalse(VehicleScreen.becomesLit(true, null, false, true, false));
@@ -116,7 +101,6 @@ public class VehicleScreenTest {
         assertEquals("亮了的话下一眼是黑", Boolean.TRUE, VehicleScreen.whileLit(true, null));
     }
 
-    /** 人在车里、一直没黑过：点火掉到 ACC、事件还是 0，照两项「且」还是亮；事件变 1 才黑。 */
     @Test
     public void aLitStateAtAccStaysLit() {
         assertEquals(Boolean.FALSE, VehicleScreen.whileLit(false, ACC));
@@ -133,7 +117,6 @@ public class VehicleScreenTest {
         assertFalse("事件读不到", VehicleScreen.unpoweredLit(null, ACC));
     }
 
-    /** 黑匣子里的写法和车辆信号那几行一样：0 / 1、ACC / ON / DRIVING、别的照原值写十六进制，读不到「?」。 */
     @Test
     public void blackBoxTexts() {
         assertEquals("1", VehicleScreen.eventText(true));

@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  抽屉菜单：只管去哪。两组：看（界面之间跳）、系统。
-
-  「超级镜子」「悬浮按钮」两行开关 4.0 起不在这里（项目所有者 2026-11-12）：「超级镜子」在主界面动作栏的开关里
-  （ui/QuickSwitches），「悬浮按钮」在「设置 → 按键」。右舵时抽屉在离驾驶座最远的一侧，动作栏在手边。
-
-  图标全部是统一图标集里的矢量图（24dp 网格、线宽 1.7），随抽屉的着色走。
--->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -32,13 +24,11 @@
                 android:checkable="true"
                 android:icon="@drawable/ic_settings"
                 android:title="@string/nav_settings" />
-            <!-- 另开的一页：不亮（亮着的是当前这个界面，NavDrawer.select） -->
             <item
                 android:id="@+id/nav_about"
                 android:checkable="false"
                 android:icon="@drawable/ic_info"
                 android:title="@string/about_title" />
-            <!-- 最底下：和主界面那个「隐藏到后台」分开，真要退出往下找得到 -->
             <item
                 android:id="@+id/nav_exit"
                 android:checkable="false"

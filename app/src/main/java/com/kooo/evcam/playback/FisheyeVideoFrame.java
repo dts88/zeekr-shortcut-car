@@ -24,28 +24,6 @@ import com.kooo.evcam.AppLog;
 import com.kooo.evcam.zeekr.FisheyeGlPipe;
 import com.kooo.evcam.zeekr.FisheyeMesh;
 
-/**
- * 视频回看里环视那一格的外框：取景，以及屏幕上的鱼眼校正。
- *
- * <h3>为什么要套一层</h3>
- *
- * <p>不校正时，取景就是 TextureView 自己的变换矩阵（{@link PlaybackViewport#transformRects}）。
- * 校正是非线性的，一个矩阵做不到，只能由父视图把这个 TextureView 切成小格逐格画
- * （{@link FisheyeMesh}，和主界面预览、超级镜子同一套）。所以校正时把 TextureView 的矩阵
- * 还原成单位阵，让视频铺满它自己，取景和校正都由这里画。</p>
- *
- * <p>开关和图片回看、主界面是同一个（{@link AppConfig#isFisheyeCorrection}），参数也是同一套。
- * 外框自己听开关，一变就换画法；所在的界面只管告诉它现在看哪一格（{@link #show}）。</p>
- *
- * <p>只校正按 2×2 存、每格是正方形的录像 —— 那才是四路鱼眼。座舱录像是一整幅普通画面，
- * 这里对它只做取景，和以前一样。录像文件本身一个字节都不动。</p>
- *
- * <h3>GPU 逐像素（开发者选项）</h3>
- *
- * <p>开着时解码器不直接画到 TextureView 上，而是画进一条 {@link FisheyeGlPipe}（{@link #gpuRoute}），
- * 由它逐像素校正四格之后再画上去 —— 和图片回看一样直。这时画面进来就是校正过的，
- * 这里只做取景，不再分格。</p>
- */
 public class FisheyeVideoFrame extends FrameLayout {
 
     private static final String TAG = "FisheyeVideoFrame";
@@ -57,21 +35,15 @@ public class FisheyeVideoFrame extends FrameLayout {
     private final Matrix matrix = new Matrix();
     private final RectF sourceRect = new RectF();
     private final RectF destinationRect = new RectF();
-    /** 拿住它：SharedPreferences 只弱引用监听器。 */
     private SharedPreferences.OnSharedPreferenceChangeListener listener;
 
-    /** 开关开没开。 */
     private boolean switchedOn;
-    /** 这一路是不是按 2×2 存的（环视合成流）。 */
     private boolean grid;
     private int cell = PlaybackViewport.NO_CELL;
     private int videoWidth;
     private int videoHeight;
-    /** 画面下沿的行驶信息条有多高（{@link PlaybackViewport#infoBarInset}）；0 表示没有。 */
     private int inset;
-    /** 此刻是不是在分格校正着画：开关开着、这段录像真是四路鱼眼、而且没走 GPU。 */
     private boolean correcting;
-    /** GPU 逐像素校正的管线；没开那个开发者选项、或者管线没起来时为 null。 */
     private FisheyeGlPipe pipe;
 
     public FisheyeVideoFrame(Context context) {
@@ -118,13 +90,6 @@ public class FisheyeVideoFrame extends FrameLayout {
         apply();
     }
 
-    /**
-     * 现在看什么：整幅（{@link PlaybackViewport#NO_CELL}）还是放大其中一格。
-     *
-     * <p>视频尺寸或视图尺寸还不知道时先记下，等下一次（准备好、布局变了都会再叫）。</p>
-     *
-     * @param grid 这一路是不是按 2×2 存的
-     */
     public void show(int cell, int videoWidth, int videoHeight, boolean grid) {
         this.cell = cell;
         this.videoWidth = videoWidth;
@@ -133,10 +98,6 @@ public class FisheyeVideoFrame extends FrameLayout {
         apply();
     }
 
-    /**
-     * 开发者选项「录像回放：GPU 逐像素鱼眼校正」开着时，给播放器的转接；没开返回 null。
-     * 要在 TextureView 的画布好之前交给播放器（{@link ManagedVideoPlayer#setSurfaceRoute}）。
-     */
     public ManagedVideoPlayer.SurfaceRoute gpuRoute() {
         if (!new AppConfig(getContext()).isGpuFisheyeVideo()) {
             return null;
@@ -177,12 +138,10 @@ public class FisheyeVideoFrame extends FrameLayout {
         if (video == null) {
             return;
         }
-        // 带行驶信息条的录像：四格只在信息条以上，信息条那一条原样显示、不校正
         inset = PlaybackViewport.infoBarInset(videoWidth, videoHeight, grid);
         boolean fisheyeVideo = switchedOn && grid
                 && PlaybackViewport.hasSquareCells(videoWidth, videoHeight - inset);
         if (pipe != null) {
-            // 走 GPU：开没开交给管线，这里只做取景。输出按视频原尺寸，放大一格时才不糊
             pipe.setCorrection(fisheyeVideo, mesh.fovDegrees(), mesh.projection());
             if (videoWidth > 0 && videoHeight > 0) {
                 pipe.setOutputSize(videoWidth, videoHeight);
@@ -205,7 +164,6 @@ public class FisheyeVideoFrame extends FrameLayout {
         }
         correcting = now;
         if (correcting) {
-            // 视频铺满子视图，取景和校正都在 dispatchDraw 里做
             video.setTransform(null);
         } else {
             sourceRect.set(r[0], r[1], r[2], r[3]);
@@ -231,7 +189,6 @@ public class FisheyeVideoFrame extends FrameLayout {
             super.dispatchDraw(canvas);
             return;
         }
-        // 视频铺满了 TextureView，所以视图坐标就是画面坐标；再加上它在外框里的位置
         float offsetX = video.getLeft();
         float offsetY = video.getTop();
         if (cell != PlaybackViewport.NO_CELL) {
@@ -239,7 +196,6 @@ public class FisheyeVideoFrame extends FrameLayout {
                     offsetX + r[4], offsetY + r[5], r[6] - r[4], r[7] - r[5]);
             return;
         }
-        // 整幅：四格各自校正，每一格有自己的光心。带信息条时四格只占上面那部分
         float fraction = inset > 0 && videoHeight > inset ? (videoHeight - inset) / (float) videoHeight : 1f;
         float sourceWidth = (r[2] - r[0]) / 2f;
         float sourceHeight = (r[3] - r[1]) * fraction / 2f;
@@ -255,14 +211,12 @@ public class FisheyeVideoFrame extends FrameLayout {
                     targetWidth, targetHeight);
         }
         if (fraction < 1f) {
-            // 信息条那一条：不校正，按取景原样贴到四格下面
             drawPlainBand(canvas,
                     offsetX + r[0], offsetY + r[1] + sourceHeight * 2f, r[2] - r[0], (r[3] - r[1]) - sourceHeight * 2f,
                     offsetX + r[4], offsetY + r[5] + targetHeight * 2f, r[6] - r[4], (r[7] - r[5]) - targetHeight * 2f);
         }
     }
 
-    /** 把画面上的一条（源，视图坐标）不加校正地画到目标位置。 */
     private void drawPlainBand(Canvas canvas,
                                float sourceLeft, float sourceTop, float sourceWidth, float sourceHeight,
                                float targetLeft, float targetTop, float targetWidth, float targetHeight) {

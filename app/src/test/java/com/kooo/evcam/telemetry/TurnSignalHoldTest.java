@@ -14,9 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 转向灯闪烁的熄灭半拍不算「不打了」；两侧一起是双闪；读不到就是不知道。
- */
 public class TurnSignalHoldTest {
 
     @Test
@@ -31,10 +28,8 @@ public class TurnSignalHoldTest {
     public void aBlinkingLeftLampStaysLeftThroughTheOffHalf() {
         TurnSignalHold hold = new TurnSignalHold();
         assertEquals(Integer.valueOf(VehicleState.TURN_LEFT), hold.update(0, true, false).turn);
-        // 365 ms 后灭着：仍然算在打左灯
         assertEquals(Integer.valueOf(VehicleState.TURN_LEFT), hold.update(365, false, false).turn);
         assertEquals(Integer.valueOf(VehicleState.TURN_LEFT), hold.update(730, true, false).turn);
-        // 松手 1.5 秒后才算停
         assertEquals(Integer.valueOf(VehicleState.TURN_LEFT), hold.update(730 + 1400, false, false).turn);
         assertEquals(Integer.valueOf(VehicleState.TURN_NONE), hold.update(730 + 1500, false, false).turn);
     }

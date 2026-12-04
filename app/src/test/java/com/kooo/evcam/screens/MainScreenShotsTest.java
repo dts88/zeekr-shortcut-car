@@ -31,10 +31,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/**
- * 主界面画成图片（{@link Shots}）：画面那一块是空的（电脑上没有相机），看的是动作栏和状态条 ——
- * 录制键和它里面的熄屏提示、四块开关、状态条的两格。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,7 +51,6 @@ public class MainScreenShotsTest {
         shoot(Shots.NIGHT, "night", false);
     }
 
-    /** 开关都开着、正在录：四块都亮，录制键里有熄屏提示那一行。 */
     @Test
     public void mainScreenRecordingWithEverythingOn() {
         everythingOn();
@@ -68,10 +63,6 @@ public class MainScreenShotsTest {
         shoot(Shots.DAY_EN, "day-on-en", true);
     }
 
-    /**
-     * 从右往左的语言（阿拉伯语等）：主界面照车上的方位摆，不镜像 —— 动作栏还在原来那一边、画面不左右对调
-     * （ui-spec §十七）。设置这类文字界面跟着镜像，见 {@code SettingsShotsTest#everySectionRightToLeft}。
-     */
     @Test
     public void rightToLeftLeavesTheMainScreenAsItIs() {
         int[] ltr = railAt(R.layout.activity_main_zeekr_7x, Shots.DAY, "main-day-ltr-check", View.LAYOUT_DIRECTION_LTR);
@@ -79,7 +70,6 @@ public class MainScreenShotsTest {
         assertEquals("动作栏还在原来那一边", ltr[0], rtl[0]);
         assertEquals(ltr[1], rtl[1]);
 
-        // 开了座舱那几路时用的另一套主界面，一样不镜像
         ltr = railAt(R.layout.activity_main_zeekr_7x_multi, Shots.DAY, "main-multi-day-ltr-check",
                 View.LAYOUT_DIRECTION_LTR);
         rtl = railAt(R.layout.activity_main_zeekr_7x_multi, Shots.DAY_RTL, "main-multi-day-rtl",
@@ -88,10 +78,6 @@ public class MainScreenShotsTest {
         assertEquals(ltr[1], rtl[1]);
     }
 
-    /**
-     * 抽屉永远从左边滑出（菜单键在左上），从右往左的语言里也一样（项目所有者 2026-11-19；ui-spec §十七）。
-     * 里面的条目跟着语言。阿拉伯语那张给人看。
-     */
     @Test
     public void theDrawerOpensFromTheLeftRightToLeft() {
         for (String[] run : new String[][]{{Shots.DAY_RTL, "main-drawer-day-rtl"}, {Shots.DAY_AR, "main-drawer-day-ar"}}) {
@@ -115,7 +101,6 @@ public class MainScreenShotsTest {
         shoot(Shots.DAY_AR, "day-ar", true);
     }
 
-    /** 主界面（{@code layout}）放进一个跟着语言方向的容器里，画一张；返回动作栏在窗口里的位置。 */
     private static int[] railAt(int layout, String qualifiers, String shot, int outside) {
         RuntimeEnvironment.setQualifiers(qualifiers);
         ShotActivity activity = Robolectric.buildActivity(ShotActivity.class).setup().get();
@@ -140,15 +125,10 @@ public class MainScreenShotsTest {
         config.setFisheyeCorrection(true);
     }
 
-    /**
-     * 录着、只差哨兵模式：录制键右边切一块给「开启哨兵模式」（项目所有者 2026-11-13）。那个键三种语言一样宽（72 dp），
-     * 最宽这一行的四分之一（92 dp）；录制键让出它和一道缝，字那一块窄了，三行都要放得下、不被省略。收回之后一切照旧。
-     */
     @Test
     public void theSentryKeyTakesTheRightQuarterOfTheRecordKey() {
         sentryKey(Shots.DAY, "day", true);
         sentryKey(Shots.NIGHT, "night", true);
-        // 英文、马来文的字长：第一行缩小到放得下，第三行的小字两行里写完（项目所有者 2026-11-13：英文原来写不下）
         sentryKey(Shots.DAY.replace("zh-rCN", "en"), "en", false);
         sentryKey(Shots.DAY.replace("zh-rCN", "ms"), "ms", false);
     }
@@ -228,7 +208,6 @@ public class MainScreenShotsTest {
             assertEquals("那个键上的字两行", 2, label.getLineCount());
         }
 
-        // 图标五层：三道光、灯罩和底座、灯芯是正文色；灯芯、三道光各另有一份红的，没开时不露
         android.widget.ImageView lampOn = key.findViewById(R.id.sentry_key_lamp_on);
         android.widget.ImageView raysOn = key.findViewById(R.id.sentry_key_rays_on);
         int base = activity.getColor(R.color.text_primary);
@@ -241,9 +220,6 @@ public class MainScreenShotsTest {
         assertEquals("没开时红的灯芯不露", View.INVISIBLE, lampOn.getVisibility());
         assertEquals("没开时红的光不露", View.INVISIBLE, raysOn.getVisibility());
 
-        // 哨兵模式开上了（项目所有者 2026-11-14）：图标先从没开变成开着 —— 红的灯芯、红的三道光整个露出来；
-        // 键还在、还点得到（再点一下是反悔）。让人看清之后才收起
-        // （测试里系统动画是关的，过渡一步到位；点亮后还要停 600 ms 才收，这里不往后拨钟）
         record.setSentryKey(false, true);
         Shots.save(activity, "main-sentry-scratch");
         assertEquals("点亮的时候键还在", View.VISIBLE, key.getVisibility());
@@ -271,8 +247,6 @@ public class MainScreenShotsTest {
         assertFalse("收起之后点不到", key.isClickable());
         assertEquals(row.getWidth(), card.getWidth());
 
-        // 键只跟着车的读数走（实车 2026-11-14：连点几下，键和车对不上了 —— 原来自己计时、有 5 秒不认读数）：
-        // 开、关、开、关接连读到，每一下键都照那一下的读数摆，不留上一下的尾巴
         android.os.Looper main = android.os.Looper.getMainLooper();
         record.setSentryKey(true, false);
         Shots.save(activity, "main-sentry-scratch");
@@ -281,22 +255,21 @@ public class MainScreenShotsTest {
         assertEquals(View.INVISIBLE, raysOn.getVisibility());
         assertTrue(key.isClickable());
         for (int round = 0; round < 3; round++) {
-            record.setSentryKey(false, true);   // 读到开着
+            record.setSentryKey(false, true);
             Shots.settle();
             assertEquals("第 " + (round + 1) + " 回读到开着：亮", View.VISIBLE, lampOn.getVisibility());
             assertEquals(View.VISIBLE, key.getVisibility());
-            record.setSentryKey(true, false);   // 马上又读到关着（反悔关掉了，或者别处关的）
+            record.setSentryKey(true, false);
             Shots.settle();
             assertEquals("第 " + (round + 1) + " 回读到关着：没开的样子", View.INVISIBLE, lampOn.getVisibility());
             assertEquals(View.INVISIBLE, raysOn.getVisibility());
             assertTrue("可以再点", key.isClickable());
-            // 上一下「开着」排的收起不能留到现在才生效
             org.robolectric.Shadows.shadowOf(main).idleFor(java.time.Duration.ofSeconds(3));
             Shots.save(activity, "main-sentry-scratch");
             assertEquals("读数是关着：键留着，不收", View.VISIBLE, key.getVisibility());
             assertEquals(row.getWidth() - keyWidth - gutter, card.getWidth());
         }
-        record.setSentryKey(false, true);       // 最后读到开着、不再变：亮，然后收起
+        record.setSentryKey(false, true);
         Shots.settle();
         assertEquals(View.VISIBLE, lampOn.getVisibility());
         org.robolectric.Shadows.shadowOf(main).idleFor(java.time.Duration.ofSeconds(3));
@@ -307,7 +280,6 @@ public class MainScreenShotsTest {
         Shots.save(activity, "main-sentry-scratch");
         assertEquals("收起之后还读到开着：不再出来", View.GONE, key.getVisibility());
 
-        // 别的原因不该在了（开走了、设置改了）：不点亮，直接收回。那个键没了，录制键回到原来的宽，字也回到原来的大小和写法
         record.setSentryKey(true, false);
         Shots.save(activity, "main-sentry-scratch");
         assertEquals(View.VISIBLE, key.getVisibility());
@@ -320,7 +292,6 @@ public class MainScreenShotsTest {
         assertEquals(row.getWidth(), card.getWidth());
         assertEquals(titleSize, title.getTextSize(), 0.5f);
         assertEquals(activity.getString(R.string.record_recording_detail, "12:34"), detail.getText().toString());
-        // 停录：也没有
         record.setSentryKey(true, false);
         record.setState(RecordButtonUi.State.IDLE);
         Shots.save(activity, "main-sentry-scratch");
@@ -328,10 +299,6 @@ public class MainScreenShotsTest {
         new File("build/outputs/screenshots/main-sentry-scratch.png").delete();
     }
 
-    /**
-     * 点亮的过渡在车上是 1.5 秒，电脑上一步到位、看不到中间：把过渡停在几处各出一张，拼起来给项目所有者看先后
-     * （红的灯芯转三圈、定住，三道光长出去，图标鼓一下）。只为出图：直接叫录制键里那个不公开的 applyLit。
-     */
     @Test
     public void lightingFilmStrip() throws Exception {
         RuntimeEnvironment.setQualifiers(Shots.NIGHT);
@@ -379,7 +346,6 @@ public class MainScreenShotsTest {
         return androidx.core.widget.ImageViewCompat.getImageTintList(view).getDefaultColor();
     }
 
-    /** 一行的字没被裁掉、没被省略。 */
     private static void assertFits(String what, TextView view) {
         assertNotNull(what + "还没排", view.getLayout());
         assertEquals(what + "折行了：「" + view.getText() + "」字号 " + view.getTextSize() + "，第一行宽 "
@@ -414,7 +380,6 @@ public class MainScreenShotsTest {
         record.setRecordedTime(754_000);
         StatusLine.fill(frame);
         if (recording && hint instanceof TextView && ((TextView) hint).length() == 0) {
-            // 电脑上读不到熄屏那几项的实际情况时，这一行是空的：放一句进去看排布
             ((TextView) hint).setText(R.string.set_screen_off_keep_title);
             hint.setVisibility(View.VISIBLE);
         }
@@ -426,7 +391,6 @@ public class MainScreenShotsTest {
             assertTrue("熄屏提示不在屏幕里", hint.getGlobalVisibleRect(inside));
             assertEquals("熄屏提示在录制键里被裁掉了一截", hint.getHeight(), inside.height());
         }
-        // 4.0.0 在实车上把「设置」那一行顶出了屏幕：照实车的尺寸，这一行要整个在屏幕里，中间那一段也不用滚
         View settings = rail.findViewById(R.id.btn_settings);
         android.graphics.Rect seen = new android.graphics.Rect();
         assertTrue("「设置」不在屏幕里", settings.getGlobalVisibleRect(seen));

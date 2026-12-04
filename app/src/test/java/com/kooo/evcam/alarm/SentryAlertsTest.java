@@ -24,12 +24,6 @@ import com.kooo.evcam.R;
 import java.io.File;
 import java.util.Calendar;
 
-/**
- * 哨兵提醒发送前的几个小函数（{@link SentryAlerts}）：失败原因怎么说、时刻怎么写、图缩几倍、照片的时刻从哪来。
- *
- * The small helpers around a send ({@link SentryAlerts}): how a failure reads, how the moment is written,
- * how far the photo is scaled down, and where the shot time comes from.
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class SentryAlertsTest {

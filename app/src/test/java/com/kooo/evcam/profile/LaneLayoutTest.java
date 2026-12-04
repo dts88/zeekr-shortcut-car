@@ -14,10 +14,8 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-/** {@link LaneLayout} 的缩放方式：校正关着和开着各一份。 */
 public class LaneLayoutTest {
 
-    /** 校正开着默认填充，关着默认适应。 */
     @Test
     public void correctedFitDefaultsToFillAndPlainFitToFit() {
         LaneLayout lane = new LaneLayout();
@@ -25,7 +23,6 @@ public class LaneLayoutTest {
         assertEquals(LaneLayout.FILL, lane.fitCorrected);
     }
 
-    /** 这个键出现之前存下的配置读不到它：要落到「填充」，不是「适应」。 */
     @Test
     public void profilesSavedBeforeTheKeyReadAsFill() {
         Map<String, String> old = new HashMap<>();

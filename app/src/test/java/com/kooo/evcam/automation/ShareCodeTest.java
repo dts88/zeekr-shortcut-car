@@ -37,10 +37,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * 分享码（{@link ShareCode}）过跟 zeekr.autos 共用的那一份用例（测试资源 sharecode/vectors.json，由本地参考实现生成）。
- * 规则照存的写法读（{@link RuleStore#read}），JSON 要真的实现，所以跑在 Robolectric 上。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class ShareCodeTest {
@@ -74,7 +70,6 @@ public class ShareCodeTest {
             if (s.has("values")) {
                 assertFalse(key, setting.range());
                 assertEquals(key, strings(s.getAsJsonArray("values")), Arrays.asList(ShareCode.VALUES[no]));
-                // 码里的值跟应用里的是同一套名字，只是先后由码定
                 assertEquals(key, new HashSet<>(Arrays.asList(setting.valueNames())),
                         new HashSet<>(Arrays.asList(ShareCode.VALUES[no])));
             } else {
@@ -87,7 +82,6 @@ public class ShareCodeTest {
             assertEquals(key, s.has("noRestore"), !setting.restorable());
             assertEquals(key, s.has("safety"), setting.isSafetyOff("off"));
         }
-        // 应用加了新设置，分享码的编号表也要跟着定（不然那一项分享不了）
         assertEquals(new HashSet<>(Arrays.asList(Setting.values())), new HashSet<>(Arrays.asList(ShareCode.SETTINGS)));
     }
 
@@ -153,7 +147,6 @@ public class ShareCodeTest {
             String kind = c.get("error").getAsString();
             Rule rule = read(c.getAsJsonObject("rule"));
             if (rule == null) {
-                // 值不对的规则在应用里根本存不下（RuleStore 读不出来），也就轮不到分享
                 assertEquals(name, "value", kind);
                 continue;
             }
@@ -171,8 +164,6 @@ public class ShareCodeTest {
         assertEquals(Arrays.asList("1EC1", "2567"), ShareCode.groups("1EC12567"));
         assertEquals("1L1W 1234 5C01 293", ShareCode.display("1L1W12345C01293"));
         assertEquals("", ShareCode.display(""));
-        // 照显示的样子打、小写、连字符、全角、O 和 I、换行、竖向制表符都认（不换行空格经 NFKC 成了空格）；
-        // 别的空白照原样留着，验的时候按字符不对拦下（三种语言的 \s 不一样，只认列出来的这几个）
         assertEquals("1EC12567", ShareCode.normalize(" 1ec1 - 2567\n"));
         assertEquals("1EC12567", ShareCode.normalize("ＩＥＣＩ　２５６７"));
         assertEquals("1EC10567", ShareCode.normalize("1EC1\u000BO567"));
@@ -182,7 +173,6 @@ public class ShareCodeTest {
 
     @Test
     public void importedRulesUseTheUsersPlaces() throws Exception {
-        // 上车，在地点甲或乙，不在地点丙 → 陡坡缓降开启、外循环
         String code = vectors.getAsJsonArray("encode").get(6).getAsJsonObject().get("code").getAsString();
         Rule shared = ShareCode.decode(code);
         assertEquals(3, ShareCode.places(shared));
@@ -199,13 +189,11 @@ public class ShareCodeTest {
         assertNull("same place twice", ShareCode.adopt(shared, "x", Arrays.asList("home", "home", "gym")));
         assertNull("too few", ShareCode.adopt(shared, "x", Arrays.asList("home", "office")));
 
-        // 当里的地点
         Rule arrive = ShareCode.decode("1A1G0C580963");
         Rule garage = ShareCode.adopt(arrive, "new-2", Collections.singletonList("garage"));
         assertEquals(Trigger.arrive("garage"), garage.trigger);
         assertEquals("1A1G0C580963", ShareCode.encode(garage));
 
-        // 没有地点的
         Rule plain = ShareCode.decode("1EC12567");
         assertEquals(0, ShareCode.places(plain));
         assertEquals("1EC12567", ShareCode.encode(ShareCode.adopt(plain, "new-3", Collections.emptyList())));
@@ -213,7 +201,6 @@ public class ShareCodeTest {
 
     @Test
     public void storedRulesAlwaysSurviveTheRoundTrip() throws Exception {
-        // 应用里存得下的规则（地点不超过 9 个、「在…」「不在…」各一个）都能分享，解回来再编一字不差
         Set<String> seen = new HashSet<>();
         for (JsonElement e : vectors.getAsJsonArray("encode")) {
             String code = e.getAsJsonObject().get("code").getAsString();
@@ -229,7 +216,6 @@ public class ShareCodeTest {
         }
     }
 
-    /** 用例里的规则 → 应用的规则（照存的写法读；没有 id 的补一个）。值不对的读不出来，是 null。 */
     private static Rule read(JsonObject rule) throws JSONException {
         JSONObject o = new JSONObject(rule.toString());
         if (!o.has("id")) {
@@ -238,7 +224,6 @@ public class ShareCodeTest {
         return RuleStore.read(o);
     }
 
-    /** 应用的规则 → 存的写法，去掉不进码的 id、名字、开关。 */
     private static JsonObject json(Rule rule) {
         JsonObject o = JsonParser.parseString(RuleStore.format(Collections.singletonList(rule)))
                 .getAsJsonArray().get(0).getAsJsonObject();

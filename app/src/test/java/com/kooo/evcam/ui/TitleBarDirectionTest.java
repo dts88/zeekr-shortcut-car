@@ -21,15 +21,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * ① 标题区（高度是 {@code title_bar_height} 的那一行）在从右往左的语言里不镜像：菜单 / 返回键永远在左上，
- * 和主界面的菜单键同一个坐标（ui-spec §四 第 1 条、§十七，项目所有者 2026-11-19）。
- *
- * <p>按布局文件逐个查，以后新加的界面也算在内：标题区那个元素自己要写 {@code layoutDirection="ltr"}。</p>
- */
 public class TitleBarDirectionTest {
 
-    /** 一个元素的开始标签（到第一个 {@code >} 为止）。 */
     private static final Pattern TAG = Pattern.compile("<[A-Za-z][^>]*>", Pattern.DOTALL);
 
     @Test

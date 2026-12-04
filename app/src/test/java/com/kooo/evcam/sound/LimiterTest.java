@@ -14,10 +14,6 @@ import org.junit.Test;
 
 import java.util.Random;
 
-/**
- * 输出前的限幅（{@link Limiter}）：峰值永远不超过上限；小信号只晚一点、原样出来；大信号只降增益、不改波形（削过的正弦还是正弦）；
- * 两个峰之间增益不回弹；峰过去增益回来；左右一起降；清空后是 0。
- */
 public class LimiterTest {
 
     private static final int RATE = 48_000;
@@ -51,7 +47,6 @@ public class LimiterTest {
 
     @Test
     public void aLoudSineIsTurnedDownNotSquared() {
-        // 200 Hz、上限的 3.4 倍：出来的峰值贴着上限，三次谐波很小（波形整形的限幅会把它变成方波，三次谐波约 −10 dB）
         Limiter lim = new Limiter(RATE);
         int n = RATE;
         float[] out = new float[n];

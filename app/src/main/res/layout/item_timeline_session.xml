@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  连续回放左栏的一项：一条连续时间轴（若干首尾相接的分段）。
-
-  日期由上方的分组标题给出，所以这里不再重复 —— 突出的是这次录制的时间跨度，
-  下面一行是时长、总大小和段数。一项不是一个文件，而是一整段连续录制。
-
-  多选时行尾出现一个勾；不在多选里它不占位（gone），行的排布不变。
--->
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -26,7 +18,6 @@
         android:padding="10dp"
         android:gravity="center_vertical">
 
-        <!-- 正在播的那一条：红色只标「正在播」这件事，和录制键同一个规矩 -->
         <View
             android:id="@+id/session_selected_bar"
             android:layout_width="4dp"

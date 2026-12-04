@@ -14,15 +14,12 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
-/** 提示音（{@link ShiftBeep}）：算错的表现是出「咔」、把发动机顶破上限、响个不停，或者没按也响。 */
 public class ShiftBeepTest {
 
     private static final float RATE = 48_000f;
     private static final int BLOCK = 256;
-    /** 够放完一声的块数。 */
     private static final int BLOCKS = Math.round(ShiftBeep.SEC * RATE / BLOCK) + 2;
 
-    /** 放一声，给发动机一个固定的电平，返回每个左声道样本。 */
     private static float[] play(ShiftBeep beep, float engine, float gain) {
         float[] out = new float[BLOCKS * BLOCK];
         float[] lr = new float[2 * BLOCK];
@@ -61,7 +58,6 @@ public class ShiftBeepTest {
         assertEquals(ShiftBeep.LEVEL, peak, 0.01f);
         assertTrue("开头不出咔", Math.abs(out[1]) < 0.05f);
         assertTrue("结尾不出咔", Math.abs(out[last]) < 0.05f);
-        // 放完就不响了
         for (float s : play(beep, 0f, 1f)) {
             assertEquals(0f, s, 0f);
         }
@@ -77,7 +73,6 @@ public class ShiftBeepTest {
         assertEquals(first[200], second[200], 0f);
     }
 
-    /** 发动机已经顶到上限：加上这一声也不超过（发动机让开一点）。 */
     @Test
     public void neverPushesAFullEnginePastTheCeiling() {
         ShiftBeep beep = new ShiftBeep(RATE);
@@ -91,7 +86,6 @@ public class ShiftBeepTest {
         }
     }
 
-    /** 声音被门控关了（通话中、淡出）：这一声也没有，发动机不动。 */
     @Test
     public void followsTheGain() {
         ShiftBeep muted = new ShiftBeep(RATE);

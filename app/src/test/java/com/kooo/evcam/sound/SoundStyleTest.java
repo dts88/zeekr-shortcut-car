@@ -15,10 +15,6 @@ import com.kooo.evcam.AppConfig;
 
 import org.junit.Test;
 
-/**
- * 声音风格：设置里存的值认得回来，认不出的按默认；每种风格（车外、车内两种听感）都出得了声、不超过 −3 dBFS；
- * 只有「试制 V8」启动时带起动机。
- */
 public class SoundStyleTest {
 
     @Test
@@ -48,8 +44,6 @@ public class SoundStyleTest {
 
     @Test
     public void eachStyleOnlyUsesTheSettingsThatFitIt() {
-        // 项目所有者 2026-10-23：不同的模式，可以有各自适配的设置选项。「听感」只有美式 V8 分车外、车内；参考车的主题（两种超音速、
-        // 涡轮四缸、电动概念车）不看「变速箱」，固定 8 速（参考车的 e-Shift 模拟 8 速双离合），「连续」时也不走伪挡位
         for (SoundStyle s : SoundStyle.values()) {
             assertEquals(s.toString(), s == SoundStyle.AMERICAN, s.hasViews());
         }

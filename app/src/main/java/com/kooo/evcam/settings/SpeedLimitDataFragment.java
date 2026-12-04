@@ -39,21 +39,10 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * 设置 → 按键 → 悬浮按钮显示限速 → 限速数据（项目所有者 2026-11-28 加在开发者选项，同日实测后移到「按键」；
- * 项目本地文档 speed-limits/spec.md）。
- *
- * <p>打开这一页先看网络（{@link WifiGate}）：是 Wi-Fi 才去 zeekr.autos 取清单；国家的包只在点那一行时下，
- * 下之前再看一次网络。下好、大小和 sha256 对上清单、整个包解一遍都过了才换上（校验通过才启用），
- * 然后叫正在显示的悬浮按钮重开数据（{@link LimitDisplay#packagesChanged}）。装着的包不管清单取没取到都列出来，点了能更新、删除。</p>
- *
- * <p>整页在代码里搭（同权限设置）：每一行的状态是算出来的。网络、下载都在后台的一个线程上，一次一件。</p>
- */
 public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
 
     private enum CatalogState { LOADING, OFFLINE, UNCONFIRMED, FAILED, READY }
 
-    /** 出网的三件事（看网络、取清单、下包）；测试换成假的，不真去 zeekr.autos。 */
     interface Source {
         WifiGate.Result network(WifiGate gate);
 
@@ -80,25 +69,19 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         }
     };
 
-    /** 后台那一个线程；测试换成当场跑的。 */
     static java.util.function.Supplier<ExecutorService> executor = Executors::newSingleThreadExecutor;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = executor.get();
     private WifiGate gate;
     private LimitStore store;
-    /** null = 正在检查。 */
     private WifiGate.Result network;
     private CatalogState catalogState = CatalogState.LOADING;
     private LimitCatalog catalog;
-    /** 国家 → 正在做什么（「正在下载 42%」「正在校验…」）。 */
     private final Map<String, String> busy = new HashMap<>();
-    /** 国家 → 上一次为什么没成。 */
     private final Map<String, Integer> failed = new HashMap<>();
-    /** 没见过的网络这一页已经自己问过一次了（不追着问）。 */
     private boolean askedThisTime;
 
-    /** 「悬浮按钮显示限速」那一行的行尾写什么：装了哪几个，没有就「未下载」。 */
     public static String summary(Context context) {
         List<LimitStore.Installed> installed = new LimitStore(context).installed();
         if (installed.isEmpty()) {
@@ -131,13 +114,9 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        // 在下的那一个下完再停（关掉这一页不打断下载）；结果回来时这一页已经不在了就不画
         io.shutdown();
     }
 
-    // ------------------------------------------------------------------ 网络和清单
-
-    /** 看网络；是 Wi-Fi 再取清单。 */
     private void check() {
         network = null;
         catalogState = CatalogState.LOADING;
@@ -168,7 +147,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
                 }
                 rebuild();
                 if (result.kind == WifiGate.Kind.UNCONFIRMED && !askedThisTime) {
-                    // 没见过的网络：要先知道是不是 Wi-Fi 才能往下走，这一页打开时问一次
                     askedThisTime = true;
                     onNetworkTapped();
                 }
@@ -231,7 +209,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         rebuild();
     }
 
-    /** 回到主线程；这一页已经不在了就不做。 */
     private void onMain(Runnable r) {
         main.post(() -> {
             if (isAdded() && getPreferenceScreen() != null) {
@@ -239,8 +216,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
             }
         });
     }
-
-    // ------------------------------------------------------------------ 画
 
     private void rebuild() {
         PreferenceScreen screen = getPreferenceScreen();
@@ -294,14 +269,12 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         PreferenceRows.apply(screen);
     }
 
-    /** 一个国家这一行要的：清单里的那一条、装着的那一个（都可能没有，但不会都没有）。 */
     private static final class Row {
         String country;
         LimitCatalog.Entry entry;
         LimitStore.Installed installed;
     }
 
-    /** 清单里的和装着的合在一起，按显示的名字排。 */
     private Map<String, Row> rows(Context context) {
         Map<String, Row> byName = new TreeMap<>(java.text.Collator.getInstance(locale(context)));
         Map<String, Row> byCountry = new HashMap<>();
@@ -361,9 +334,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         return p;
     }
 
-    // ------------------------------------------------------------------ 对话框
-
-    /** 装着的：更新（清单里有更新的时）、删除。 */
     private void manage(Row row, boolean newer) {
         Context context = getContext();
         if (context == null) {
@@ -383,7 +353,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 网络那一行：问不到就再查一次；没见过的问是不是 Wi-Fi；记过的可以改记。 */
     private void onNetworkTapped() {
         Context context = getContext();
         if (context == null || network == null) {
@@ -418,8 +387,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         com.kooo.evcam.ui.CamDialogs.show(builder);
     }
 
-    // ------------------------------------------------------------------ 字
-
     static String countryName(Context context, String country) {
         String name = new Locale("", country).getDisplayCountry(locale(context));
         return name == null || name.isEmpty() ? country : name;
@@ -429,7 +396,6 @@ public class SpeedLimitDataFragment extends PreferenceFragmentCompat {
         return context.getResources().getConfiguration().getLocales().get(0);
     }
 
-    /** yyyymmdd → 「2026-11-28」（数字一律 0–9）。 */
     static String date(int yyyymmdd) {
         return String.format(Locale.ROOT, "%04d-%02d-%02d", yyyymmdd / 10000, yyyymmdd / 100 % 100, yyyymmdd % 100);
     }

@@ -19,10 +19,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * 测试资源 speedlimit/：参考打包器（项目本地文档 speed-limits/zslp.py vectors）生成的一个包（假造的路，不是 OSM 数据）
- * 和它的用例（解开后的每一块、手写的匹配场景）。
- */
 final class Fixture {
 
     private Fixture() {
@@ -37,7 +33,6 @@ final class Fixture {
                 .getAsJsonObject();
     }
 
-    /** 把这些字节写成一个临时文件。 */
     static File write(File dir, String name, byte[] data) throws IOException {
         File f = new File(dir, name);
         try (FileOutputStream out = new FileOutputStream(f)) {
@@ -46,7 +41,6 @@ final class Fixture {
         return f;
     }
 
-    /** 包头里的国家换成别的（结构照旧合法，sha256 就变了）。 */
     static byte[] withCountry(byte[] data, String country) {
         byte[] copy = data.clone();
         copy[6] = (byte) country.charAt(0);

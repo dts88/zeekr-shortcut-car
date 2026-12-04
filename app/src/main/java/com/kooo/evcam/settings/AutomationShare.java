@@ -52,34 +52,18 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * 分享码（ui-spec §十八「分享码」）：展开的一条最后一行「分享码」（{@link #rowText}），点了弹「分享这条自动化」框
- * （{@link #showShare}：二维码 + 码 +「分享到 zeekr.autos」）；「添加自动化」里的「输入分享码」框（{@link #showImport}）。
- * 码的规格在 {@link ShareCode}。联网的只有「分享到 zeekr.autos」那一下：用户点了才发，只发这串码（{@link SiteShare}）。
- */
 final class AutomationShare {
 
-    /**
-     * 二维码里的网址：手机扫了在 zeekr.autos 打开这一条。码在 # 后面 —— 浏览器不把 # 后面的发给网站，
-     * 网站只在用户自己点「分享」时才收到这串码。
-     */
     static final String LINK = "https://zeekr.autos/s#";
-    /** 二维码边长（同「用手机订阅」框）。 */
     private static final int QR_SIZE_PX = 420;
-    /** 输入框最多收几个字符：最长的码 40 位上下，加上组间的空格。 */
     private static final int INPUT_MAX = 80;
 
-    /** 「分享到 zeekr.autos」那一下（测试换成假的，不真发）。 */
     static Function<String, SiteShare.Result> poster = SiteShare::post;
-    /** 在哪个线程上发（测试换成当场跑的）。 */
     static java.util.concurrent.Executor background = r -> new Thread(r, "SiteShare").start();
 
     private AutomationShare() {
     }
 
-    // ================================================================= 分享
-
-    /** 这一条的码；不能分享的是 null。 */
     static String code(Rule r) {
         try {
             return ShareCode.encode(r);
@@ -88,7 +72,6 @@ final class AutomationShare {
         }
     }
 
-    /** 「分享码」那一行的内容：码，4 个一组、等宽字；不能分享的写为什么。 */
     static CharSequence rowText(Context c, Rule r) {
         try {
             SpannableString shown = new SpannableString(ShareCode.display(ShareCode.encode(r)));
@@ -104,11 +87,6 @@ final class AutomationShare {
         }
     }
 
-    /**
-     * 「分享这条自动化」框：二维码（手机扫了在 zeekr.autos 打开这一条）、码（大字）、在别的车上怎么添加；
-     * 「分享到 zeekr.autos」会发什么、多少流量（项目所有者 2026-11-28）。按钮「分享到 zeekr.autos」「关闭」；
-     * 这台车分享过这一条的，按钮写「已分享到 zeekr.autos」、点不动。
-     */
     static AlertDialog showShare(Context c, Rule r) {
         String code = code(r);
         if (code == null) {
@@ -134,13 +112,11 @@ final class AutomationShare {
         shown.setGravity(Gravity.CENTER_HORIZONTAL);
         shown.setPadding(0, Math.round(12 * density), 0, Math.round(4 * density));
         box.addView(shown, wide());
-        // 画不出二维码时那一格是空的，说出来（同「用手机订阅」框）
         box.addView(centered(CamDialogs.note(c, c.getString(bitmap != null
                 ? R.string.auto_share_scan : R.string.sentry_alerts_qr_failed))), wide());
         TextView how = centered(CamDialogs.note(c, c.getString(R.string.auto_share_how)));
         how.setPadding(0, Math.round(4 * density), 0, Math.round(4 * density));
         box.addView(how, wide());
-        // 按下「分享到 zeekr.autos」之前先说清：发什么、多少流量、网站存什么（项目所有者 2026-11-28）
         TextView site = centered(CamDialogs.note(c, c.getString(R.string.auto_share_site_note, code.length())));
         site.setPadding(0, Math.round(4 * density), 0, Math.round(4 * density));
         box.addView(site, wide());
@@ -158,15 +134,10 @@ final class AutomationShare {
         if (before) {
             CamDialogs.enable(dialog, AlertDialog.BUTTON_POSITIVE, false);
         }
-        // 点了不关框：发完在下面写结果
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> sendToSite(c, dialog, code, status));
         return dialog;
     }
 
-    /**
-     * 发到 zeekr.autos：按钮先写「正在分享…」、点不动；成了写「已分享到 zeekr.autos」、下面写当前热度，记下这台车分享过；
-     * 没成下面写为什么，按钮恢复能点。黑匣子只记结果，不记码。
-     */
     private static void sendToSite(Context c, AlertDialog dialog, String code, TextView status) {
         Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         send.setText(R.string.auto_share_site_sending);
@@ -196,27 +167,14 @@ final class AutomationShare {
         });
     }
 
-    // ================================================================= 输入分享码
-
-    /** 「输入分享码」框里打到哪儿了。 */
     private static final class Typed {
-        /** 整理过的码（不带空格）。 */
         String code = "";
-        /** 验得过的那一条（地点是编号 "1"……）；没打满、验不过是 null。 */
         Rule shared;
-        /** 验不过的原因（打满 8 位以后才验）。 */
         ShareCode.Problem problem;
-        /** 点过「添加」而码不对：这时才说「分享码不对」（还在打的时候不说）。 */
         boolean saidWrong;
-        /** 第 i 个是编号 i+1 选的地点（{@link Place#id}），没选的是 null。 */
         final List<String> chosen = new ArrayList<>();
     }
 
-    /**
-     * 「输入分享码」框：边打边 4 个一组；码对了下面马上显示这一条（当 / 而且 / 就，说法同展开的规则），用到地点的每个编号一行，
-     * 从自己的地点里选（选过的灰着，不能选重）。「添加」：码不对说「分享码不对」；还有编号没选的，弹那个编号的选择框；
-     * 都好了交给 {@code onAdd}（换成了自己的地点、开着、没有名字，同「添加自动化」）。
-     */
     static AlertDialog showImport(Context c, Supplier<String> newId, Consumer<Rule> onAdd) {
         LinearLayout box = box(c);
         EditText input = CamDialogs.input(c);
@@ -227,7 +185,6 @@ final class AutomationShare {
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(INPUT_MAX)});
         input.setTypeface(Typeface.MONOSPACE);
         input.setHint(R.string.auto_import_hint);
-        // 码从左往右（阿拉伯文界面里也是），同网站的输入框
         input.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         input.setTextDirection(View.TEXT_DIRECTION_LTR);
         box.addView(input, wide());
@@ -271,7 +228,6 @@ final class AutomationShare {
                 }
             }
         });
-        // 直接拿按钮改点击：默认会关掉框，而码不对、地点没选时框要留着
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (typed.shared == null) {
                 typed.saidWrong = true;
@@ -293,7 +249,6 @@ final class AutomationShare {
         return dialog;
     }
 
-    /** 输入框里也是 4 个一组，光标停在原来那个字后面；输入法正在拼的时候不动。 */
     private static void regroup(EditText input, Editable s) {
         if (BaseInputConnection.getComposingSpanStart(s) >= 0) {
             return;
@@ -311,7 +266,6 @@ final class AutomationShare {
         input.setSelection(Math.min(pos, s.length()));
     }
 
-    /** 照输入框里的字验一遍；码没变（只是重新分组）返回 false。码变了，选过的地点清掉。 */
     private static boolean read(Typed t, String text) {
         String code = ShareCode.normalize(text);
         if (code.equals(t.code)) {
@@ -336,7 +290,6 @@ final class AutomationShare {
         return true;
     }
 
-    /** 框里的样子：这一条、每个编号选的地点、下面一句话，「添加」能不能点。 */
     private static void draw(Context c, AlertDialog dialog, Typed t, TextView status, LinearLayout preview,
                              Runnable again) {
         preview.removeAllViews();
@@ -367,7 +320,6 @@ final class AutomationShare {
         CamDialogs.enable(dialog, AlertDialog.BUTTON_POSITIVE, addable);
     }
 
-    /** 这一条：当 / 而且 / 就，最后一句什么时候恢复（同展开的规则和网站）。地点选了的写自己的地点名，没选的写「地点 1」。 */
     private static void ruleRows(Context c, LinearLayout into, Typed t) {
         Function<String, String> names = id -> {
             int slot = Integer.parseInt(id) - 1;
@@ -394,7 +346,6 @@ final class AutomationShare {
         }
     }
 
-    /** 一个编号一行：「地点 1」后面是选的地点，没选的是「选择地点」（强调色）；点了选。 */
     private static View slotRow(Context c, Typed t, int slot, List<Place> mine, Runnable again) {
         String id = t.chosen.get(slot);
         int index = id == null ? -1 : PlaceStore.indexOf(mine, id);
@@ -420,7 +371,6 @@ final class AutomationShare {
         return row;
     }
 
-    /** 给一个编号选自己的地点：别的编号选了的灰着（不能选重）。 */
     private static void pickSlot(Context c, Typed t, int slot, Runnable then) {
         List<Place> mine = AutomationTexts.places(c);
         List<AutomationPickers.Item> items = new ArrayList<>();
@@ -439,9 +389,6 @@ final class AutomationShare {
         });
     }
 
-    // ================================================================= 画法
-
-    /** 「标签 + 内容」一行（同展开的规则：标签次要文字色、同一个宽度）。 */
     private static View clause(Context c, String label, String text) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -451,7 +398,6 @@ final class AutomationShare {
         l.setTextAppearance(R.style.TextAppearance_Cam_Body);
         l.setTextColor(ContextCompat.getColor(c, R.color.text_secondary));
         l.setText(label);
-        // 照版面的方向对齐，不照字的方向（阿拉伯文界面里，中文、英文的地点名也靠右，同展开的规则）
         l.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 c.getResources().getDimensionPixelSize(R.dimen.pref_clause_label_width),
@@ -475,7 +421,6 @@ final class AutomationShare {
         return box;
     }
 
-    /** 框里的内容可以滚（车机屏不高，长的规则、键盘弹起来时放不下）。 */
     private static ScrollView scroll(Context c, View content) {
         ScrollView scroll = new ScrollView(c);
         scroll.addView(content);

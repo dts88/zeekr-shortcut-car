@@ -19,29 +19,10 @@ import java.util.Locale;
 
 import fi.iki.elonen.NanoHTTPD;
 
-/**
- * 把<b>一个</b>文件通过局域网发给手机。
- *
- * <h3>为什么是 HTTP + 二维码，而不是配套 App</h3>
- *
- * <p>手机上不用装任何东西：扫码 → 浏览器打开 → 长按保存。
- * 上游 EVCam 用的就是这条路（NanoHTTPD + ZXing），这里沿用。</p>
- *
- * <h3>一次只放一个文件</h3>
- *
- * <p>不做文件浏览器。分享的是「你正在看的这张照片 / 这一段录像」，
- * 把整块盘的目录暴露到局域网上是另一回事，风险也完全不同。</p>
- *
- * <h3>路径带一段随机串</h3>
- *
- * <p>同一个热点下可能不止一台设备。猜不到路径不等于安全，但至少不是
- * 「谁连上来都能顺手拿走」。服务本身也是<b>用完就关</b>的。</p>
- */
 public class FileShareServer extends NanoHTTPD {
 
     private static final String TAG = "FileShareServer";
 
-    /** 端口交给系统分配：写死一个端口迟早撞上别的服务。 */
     private static final int AUTO_PORT = 0;
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -55,11 +36,6 @@ public class FileShareServer extends NanoHTTPD {
         this.context = context.getApplicationContext();
     }
 
-    /**
-     * 换成分享这个文件。
-     *
-     * <p>每换一次都换一段新的随机串 —— 上一张照片的链接就此失效。</p>
-     */
     public synchronized void share(File target) {
         this.file = target;
         this.token = randomToken();
@@ -69,11 +45,6 @@ public class FileShareServer extends NanoHTTPD {
         return file;
     }
 
-    /**
-     * 手机要访问的地址。
-     *
-     * @param host 从 {@link LocalNetwork} 里选出来的那个 IPv4 地址
-     */
     public synchronized String urlFor(String host) {
         if (host == null || token == null) {
             return null;
@@ -90,8 +61,6 @@ public class FileShareServer extends NanoHTTPD {
         }
         return sb.toString();
     }
-
-    // ------------------------------------------------------------------ 请求
 
     @Override
     public Response serve(IHTTPSession session) {
@@ -112,8 +81,6 @@ public class FileShareServer extends NanoHTTPD {
         if (uri.equals("/f/" + expected)) {
             return fileResponse(shared);
         }
-        // 路径不对就当没有这个东西，不提示「token 错了」——
-        // 那等于告诉对方「猜对格式了，继续猜」
         return text(Response.Status.NOT_FOUND, "Not found");
     }
 
@@ -121,9 +88,6 @@ public class FileShareServer extends NanoHTTPD {
         try {
             Response response = newFixedLengthResponse(Response.Status.OK,
                     mimeTypeOf(shared.getName()), new FileInputStream(shared), shared.length());
-            // 图片、视频用 inline：手机浏览器直接显示出来，用户长按就能存 ——
-            // attachment 会变成一次下载，反而多一步。诊断报告这种文件正相反：
-            // 显示出来是一屏看不懂的字，直接下载才对
             response.addHeader("Content-Disposition",
                     (isMedia(shared.getName()) ? "inline" : "attachment")
                             + "; filename=\"" + shared.getName() + "\"");
@@ -134,7 +98,6 @@ public class FileShareServer extends NanoHTTPD {
         }
     }
 
-    /** 一个极简页面：内容本身 + 怎么存。 */
     private Response landingPage(File shared, String tokenValue) {
         if (!isMedia(shared.getName())) {
             return downloadPage(shared, tokenValue);
@@ -172,7 +135,6 @@ public class FileShareServer extends NanoHTTPD {
         return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
     }
 
-    /** 不是图片、视频的文件（诊断报告）：页面上只有一个下载按钮。 */
     private Response downloadPage(File shared, String tokenValue) {
         String html = "<!doctype html><html lang=\"zh\"><head>"
                 + "<meta charset=\"utf-8\">"
@@ -199,9 +161,6 @@ public class FileShareServer extends NanoHTTPD {
         return newFixedLengthResponse(status, "text/plain; charset=utf-8", body);
     }
 
-    // ------------------------------------------------------------------ 小工具
-
-    /** 图片或视频：手机浏览器能直接显示、长按就能存的那种。 */
     static boolean isMedia(String name) {
         String lower = name == null ? "" : name.toLowerCase(Locale.US);
         return isVideo(name) || lower.endsWith(".png") || lower.endsWith(".jpg")

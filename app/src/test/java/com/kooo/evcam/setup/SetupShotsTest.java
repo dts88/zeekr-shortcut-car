@@ -32,7 +32,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/** 初始设置的七步画成图片（{@link Shots}），顺带看住：第五、六步摆的是设置里的行；跳过以后不再走。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,7 +59,6 @@ public class SetupShotsTest {
         shoot(Shots.NIGHT, "night");
     }
 
-    /** 从右往左的语言：「驾驶座位置」左侧那块还在左边、右侧在右边（照实际方位摆，ui-spec §十七）。 */
     @Test
     public void theDriverSideStepKeepsLeftOnTheLeftRightToLeft() {
         RuntimeEnvironment.setQualifiers(Shots.DAY_RTL);
@@ -78,7 +76,6 @@ public class SetupShotsTest {
         assertTrue("左侧那块在左边：" + left[0] + " / " + right[0], left[0] < right[0]);
     }
 
-    /** 字正好是 {@code text} 的那个 TextView 在窗口里的位置；没有为 null。 */
     private static int[] locationOf(View view, String text) {
         if (view instanceof android.widget.TextView
                 && text.contentEquals(((android.widget.TextView) view).getText())) {

@@ -31,20 +31,11 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/**
- * 悬浮按钮中间写限速（「设置 → 按键 → 悬浮按钮显示限速」，项目所有者 2026-11-28）：没在录、在录、等摄像头三种样子，
- * 各画「没有限速」「60」「110」。数字代替中间的点 / 方块，是正文色；没在录、写着限速时外圈整圈录制红，像限速牌
- * （项目所有者 2026-11-29）。
- *
- * <p>车机白天黑夜切换时按钮不重建（项目所有者 2026-11-29：白天时数字是白的，和淡粉的底分不清），
- * 按钮上的颜色都在画的时候照此刻的日夜取。</p>
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class FloatingSpeedLimitShotsTest {
 
-    /** 没在录、等摄像头、在录。 */
     private static final boolean[][] STATES = {{false, false}, {true, true}, {true, false}};
 
     @Test
@@ -57,7 +48,6 @@ public class FloatingSpeedLimitShotsTest {
         shot(Shots.NIGHT, "night");
     }
 
-    /** 给项目所有者看的那一张：上排白天、下排夜间，从左到右没在录、等摄像头、在录，都写 60。 */
     @Test
     public void allColors() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);
@@ -90,10 +80,6 @@ public class FloatingSpeedLimitShotsTest {
         assertTrue(file + " 是空的", file.length() > 2_000);
     }
 
-    /**
-     * 按钮夜间建出来、车机切到白天再画：数字是白天的正文色（深色），不是夜间的（近白）；再切回夜间又是夜间的。
-     * 原来数字的颜色在建按钮那一刻定下，底色每次画时取，于是白天出现白字配淡粉的底。
-     */
     @Test
     public void followsDayNightSwitch() {
         RuntimeEnvironment.setQualifiers(Shots.NIGHT);
@@ -127,10 +113,6 @@ public class FloatingSpeedLimitShotsTest {
         }
     }
 
-    /**
-     * 外圈（项目所有者 2026-11-29）：没在录、写着限速时整圈录制红；没写限速、等摄像头照旧灰圈；在录照旧是轨道，
-     * 红弧从十二点走到 35%，量的是九点钟那一处。白天、夜间各一遍。
-     */
     @Test
     public void idleRingIsRedWithLimit() {
         for (String theme : new String[] {Shots.DAY, Shots.NIGHT}) {
@@ -167,7 +149,7 @@ public class FloatingSpeedLimitShotsTest {
         int size = buttonSize(context);
         int gap = Math.round(24 * density);
         String[] limits = {null, "60", "110"};
-        boolean[][] states = {{false, false}, {true, false}, {true, true}};  // 没在录、在录、等摄像头
+        boolean[][] states = {{false, false}, {true, false}, {true, true}};
         int width = gap + limits.length * (size + gap);
         int height = gap + states.length * (size + gap);
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -251,7 +233,6 @@ public class FloatingSpeedLimitShotsTest {
         assertEquals("接上时先给一遍；录没录、进度不给；没有限速也照样给", java.util.Arrays.asList("80", "60", null), heard);
     }
 
-    /** 原大贴上去：按像素对像素画，不照两张图的密度缩放（图上建在不同的日夜限定之下）。 */
     private static void place(Canvas canvas, Bitmap bitmap, int x, int y) {
         canvas.drawBitmap(bitmap, null, new android.graphics.Rect(x, y, x + bitmap.getWidth(), y + bitmap.getHeight()), null);
     }
@@ -272,7 +253,6 @@ public class FloatingSpeedLimitShotsTest {
         return button;
     }
 
-    /** 几个按钮排成一行，底是此刻日夜的整屏底色。 */
     private static Bitmap row(Context context, RecordingFloatingService.RecordingButtonView[] buttons, int size) {
         int gap = Math.round(24 * context.getResources().getDisplayMetrics().density);
         Bitmap bitmap = Bitmap.createBitmap(gap + buttons.length * (size + gap), size + 2 * gap, Bitmap.Config.ARGB_8888);
@@ -293,7 +273,6 @@ public class FloatingSpeedLimitShotsTest {
         return bitmap;
     }
 
-    /** 外圈里面（只有底色和数字的那一块）有几个点是这个颜色。 */
     private static int count(Bitmap bitmap, int color, int size) {
         float center = size / 2f;
         float radius = (size / 2f - 6) * 0.6f;

@@ -16,7 +16,6 @@ import com.kooo.evcam.telemetry.Signal;
 
 import org.junit.Test;
 
-/** 一次触发里每个动作怎么走（{@link RunRules}）：情形照 Calvin 的 DriveStartRulesTest、ClimateOnRulesTest、HillDescentRulesTest。 */
 public class RunRulesTest {
 
     private static RunRules.Step plain(long since, boolean ready, int writes, long sinceWrite) {
@@ -45,7 +44,6 @@ public class RunRulesTest {
         assertEquals(RunRules.Step.FAILED, plain(10_000, true, RunRules.MAX_WRITES, RunRules.RETRY_MS));
     }
 
-    /** 只在 P 挡写的：读到别的挡就算了；挡位读不到再等等。 */
     @Test
     public void parkOnlyStopsOnceTheCarLeavesPark() {
         assertEquals(RunRules.Step.WRITE, RunRules.decide(3_000, true, true, "P", false, false, 0, 0, 0));
@@ -55,7 +53,6 @@ public class RunRulesTest {
         assertEquals("别的不看挡位", RunRules.Step.WRITE, RunRules.decide(3_000, true, false, "D", false, false, 0, 0, 0));
     }
 
-    /** 要等能用的（陡坡缓降）：每秒问一次，确认能用才写；不受 30 秒的时限。 */
     @Test
     public void waitingForAvailabilityAsksEverySecondWithoutAWindow() {
         assertEquals(RunRules.Step.ASK, RunRules.decide(60_000, true, false, "P", true, false, RunRules.WATCH_MS, 0, 0));
@@ -73,7 +70,6 @@ public class RunRulesTest {
         assertFalse(RunRules.powered(0x1234));
     }
 
-    /** 进程起来时屏幕亮着：在等下一次上车、或者车机真正开过机才算一次上车。 */
     @Test
     public void processStartCountsAsGettingInOnlyAfterLeavingOrAReboot() {
         assertTrue(RunRules.startsAtProcessStart(true, false));
@@ -81,7 +77,6 @@ public class RunRulesTest {
         assertFalse(RunRules.startsAtProcessStart(false, false));
     }
 
-    /** 连着两次读到同一个值才算（Calvin 的 OffOn）；读不到从头数。 */
     @Test
     public void steadyNeedsTwoReadingsInARow() {
         Steady s = Steady.NONE.next(1);

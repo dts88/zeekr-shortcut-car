@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行下面那一排附加项（RowOptions，ui-spec §三）：一个小标题加几个按钮（pref_option_chip），下面可以有一行小字。
-  开关加附加项（pref_row_switch_chips）include 它，放在说明下面；开关开着、加了附加项才显示。
-  这一排自己接住点击（clickable）：没点中按钮时不会顺带切换开关。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pref_options"
@@ -36,7 +31,6 @@
             app:singleLine="true" />
     </LinearLayout>
 
-    <!-- 那一排按钮下面的一行小字（锁定影像：紧急制动会自动打开双闪警示灯） -->
     <TextView
         android:id="@+id/pref_options_note"
         android:layout_width="wrap_content"

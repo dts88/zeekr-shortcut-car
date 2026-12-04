@@ -1,20 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  视频流配置编辑。
-
-  意图在前，参数在后：先问「录成什么样」（省空间 / 均衡 / 最清晰），一次定下三路的
-  帧率和码率，每一档下面写出代价 —— 每小时多少 GB、这张盘能录多久。三路各占一张卡，
-  和那一档不一样的标「自定义」。点开某一路才出现细调，全部是就地分段控件，没有弹框。
-
-  原来摆的是参数本身：每一路九行，三路二十七行形状一样的东西，每一个值藏在一个弹框
-  后面。但决定这些数的人心里想的不是「码率要中还是高」，而是「够不够清楚」和
-  「能录多久」—— 参数是答案，不是问题。
-
-  摆位（每一格的位置、旋转、镜像、填充）走另一个界面，从「画面布局」进去。
-
-  没有保存键：改一下存一下。一个只有「保存」才生效的界面，等于让人随时在
-  「看到的」和「生效的」之间猜。改坏了就按右上那个「重置」。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -36,7 +20,6 @@
             android:paddingEnd="20dp"
             android:paddingBottom="16dp">
 
-            <!-- ① 录制画质 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -65,7 +48,6 @@
                         android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
-                <!-- 没有保存键，所以重置是唯一的后悔路 —— 放在改得最多的那一排边上 -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/editor_reset"
                     style="@style/Widget.Cam.RailSmall"
@@ -83,7 +65,6 @@
                 android:baselineAligned="false"
                 android:orientation="horizontal" />
 
-            <!-- ② 相机 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -123,7 +104,6 @@
                 android:baselineAligned="false"
                 android:orientation="horizontal" />
 
-            <!-- ③ 展开的那一路 -->
             <LinearLayout
                 android:id="@+id/editor_detail"
                 android:layout_width="match_parent"
@@ -133,7 +113,6 @@
                 android:orientation="vertical"
                 android:padding="18dp" />
 
-            <!-- ④ 这一档要花多少 -->
             <TextView
                 android:id="@+id/editor_budget"
                 android:layout_width="match_parent"
@@ -142,7 +121,6 @@
                 android:textAppearance="@style/TextAppearance.Cam.Caption"
                 android:textColor="@color/text_secondary" />
 
-            <!-- ⑤ 毛病。以前在保存时弹框，没了保存键就改成一直摆在这 -->
             <TextView
                 android:id="@+id/editor_issues"
                 android:layout_width="match_parent"

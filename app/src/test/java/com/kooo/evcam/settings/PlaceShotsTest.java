@@ -50,10 +50,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 「地点与自动化」页的地点（ui-spec §十六「地点」）：地点那一组、展开一个地点、添加 / 坐标 / 半径 / 删除的框，
- * 规则里用到地点时「当」「而且」的选择框和一行说明；白天 / 英文 / 阿拉伯文。坐标是随便编的。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -102,7 +98,6 @@ public class PlaceShotsTest {
                 shell.getChildFragmentManager().findFragmentById(R.id.settings_detail);
         assertNotNull(section);
 
-        // 规则的说明里写地点名
         Preference away = section.findPreference("automation_rule_p1");
         assertTrue(String.valueOf(away.getSummary()),
                 String.valueOf(away.getSummary()).contains(activity.getString(R.string.auto_cond_not_in_places,
@@ -113,7 +108,6 @@ public class PlaceShotsTest {
         File rules = Shots.save(activity, "settings-automation-places-" + tag + "-rules");
         assertTrue(rules.length() > 10_000);
 
-        // 地点那一组：所在地点、两个地点、添加地点
         Preference here = section.findPreference(PlaceRows.HERE_KEY);
         assertTrue(here.isVisible());
         assertEquals(activity.getString(R.string.auto_place_here, activity.getString(R.string.auto_place_no_fix)),
@@ -129,7 +123,6 @@ public class PlaceShotsTest {
         File list = Shots.save(activity, "settings-automation-places-" + tag);
         assertTrue(list.length() > 10_000);
 
-        // 展开公司：坐标、半径（350 m 不在分段里：一段都不亮，写「自定义：350 m」）
         click(section.findPreference("place_work"));
         SegmentedItemPreference radius = section.findPreference("place_work/radius");
         assertNotNull(radius);
@@ -150,7 +143,6 @@ public class PlaceShotsTest {
     }
 
     private void dialogs(ShotActivity activity, SettingsPreferenceFragment section, AppConfig config) {
-        // 点分段 400 m：存进去
         View radiusRow = rowView(section, section.findPreference("place_work/radius"));
         ViewGroup segments = radiusRow.findViewById(R.id.segments);
         segments.getChildAt(1).performClick();
@@ -158,14 +150,12 @@ public class PlaceShotsTest {
         assertEquals(400, PlaceStore.parse(config.getAutomationPlaces()).get(1).radius);
         assertEquals(1, ((SegmentedItemPreference) section.findPreference("place_work/radius")).getChosen());
 
-        // 自定义
         rowView(section, section.findPreference("place_work/radius")).findViewById(R.id.pref_action).performClick();
         Shots.settle();
         AlertDialog custom = (AlertDialog) ShadowDialog.getLatestDialog();
         save(custom, "settings-automation-places-day-radius");
         custom.dismiss();
 
-        // 坐标：没有定位时「使用当前定位」灰着
         click(section.findPreference("place_work/center"));
         AlertDialog centerDialog = (AlertDialog) ShadowDialog.getLatestDialog();
         assertFalse(centerDialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled());
@@ -173,14 +163,12 @@ public class PlaceShotsTest {
         save(centerDialog, "settings-automation-places-day-center");
         centerDialog.dismiss();
 
-        // 添加地点：没有定位，坐标要自己填，填之前「保存」点不了
         click(section.findPreference(PlaceRows.ADD_KEY));
         AlertDialog addDialog = (AlertDialog) ShadowDialog.getLatestDialog();
         assertFalse(addDialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
         save(addDialog, "settings-automation-places-day-add");
         addDialog.dismiss();
 
-        // 「当」：地点一组，到达 / 离开每个地点；有关安全功能的动作，离开灰着
         click(section.findPreference("automation_rule_p2"));
         click(section.findPreference("automation_rule_p2/when"));
         AlertDialog when = (AlertDialog) ShadowDialog.getLatestDialog();
@@ -195,7 +183,6 @@ public class PlaceShotsTest {
         save(placeTriggers, "settings-automation-places-day-when-place");
         placeTriggers.dismiss();
 
-        // 「而且」：改停在常用地点以外那一条的地点条件 → 不在… → 多选
         click(section.findPreference("automation_rule_p1"));
         click(section.findPreference("automation_rule_p1/and0"));
         AlertDialog and = (AlertDialog) ShadowDialog.getLatestDialog();
@@ -211,14 +198,12 @@ public class PlaceShotsTest {
         save(which, "settings-automation-places-day-not-in");
         which.dismiss();
 
-        // 添加自动化：有地点了，「停在常用地点以外」能选
         click(section.findPreference(AutomationRows.ADD_KEY));
         AlertDialog templates = (AlertDialog) ShadowDialog.getLatestDialog();
         assertTrue(templates.getListView().getAdapter().isEnabled(2));
         save(templates, "settings-automation-places-day-add-rule");
         templates.dismiss();
 
-        // 按地点设置尾门开启上限（issue 155）：勾地点 → 拖动条（50–95%，说明写只在 P 挡、尾门关着时调、车尾响两声）
         click(section.findPreference(AutomationRows.ADD_KEY));
         AlertDialog more = (AlertDialog) ShadowDialog.getLatestDialog();
         assertTrue(more.getListView().getAdapter().isEnabled(3));
@@ -251,7 +236,6 @@ public class PlaceShotsTest {
         File tailgateRule = Shots.save(activity, "settings-automation-places-day-tailgate-rule");
         assertTrue(tailgateRule.length() > 10_000);
 
-        // 删家：两条都用到它 —— 停在常用地点以外那一条还剩公司、照样开着；到达家那一条关掉
         rowView(section, section.findPreference("place_home")).findViewById(R.id.pref_action).performClick();
         Shots.settle();
         AlertDialog confirm = (AlertDialog) ShadowDialog.getLatestDialog();

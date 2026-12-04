@@ -30,13 +30,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/**
- * 录像下面那一条行驶信息条（项目所有者 2026-11-15，wiki 的 Driving info bar 页配图）：勾的是默认那几项
- * （{@link InfoBarLayout#defaultSelection}），各给一组看得懂的示例读数。中英各一张，宽 1920（录像的宽），高 {@link InfoBar#HEIGHT}。
- *
- * <p>经纬度用新加坡市区的一个通用坐标（项目所有者 2026-11-15「经纬度放一个新加坡的经纬度」，不是哪个具体地址）；车牌不填，前灯组的车牌上不写数字。座位照右舵车：主驾（右前）有人系着，副驾、后排没人
- * （后排看有没有人，项目所有者 2026-12-01）。</p>
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,10 +47,6 @@ public class InfoBarShotsTest {
         shoot(Shots.DAY_EN, "info-bar-en");
     }
 
-    /**
-     * 哨兵那一格的六种样子，从上到下：读不到、关、开、已布防、警戒（黄底感叹号）、报警（红底感叹号）。
-     * 警戒、报警 2026-11-28 起读得出来（telemetry.Sentry）。
-     */
     @Test
     public void sentryStates() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);
@@ -82,11 +71,6 @@ public class InfoBarShotsTest {
         assertTrue(file + " 是空的", file.length() > 5_000);
     }
 
-    /**
-     * 车厢那一格的座位（项目所有者 2026-12-01），右舵车：左边后排左、右有人（主驾系着、副驾没人）；
-     * 右边副驾、后排中间有人，主驾没系（红）。「有人」= 系没系不知道的浅灰实心块：后排读不到安全带，
-     * 副驾的不开开发者选项读不到。放大 3 倍一张、原大一张。
-     */
     @Test
     public void cabinSeatStates() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);
@@ -117,7 +101,6 @@ public class InfoBarShotsTest {
             File file = Shots.save(sheet, scale == 1 ? "info-bar-cabin-seats-x1" : "info-bar-cabin-seats");
             assertTrue(file + " 是空的", file.length() > 1_000);
         }
-        // 有人是浅灰实心：座位正中就是轮廓那种浅灰；没人是空心，正中不是
         Bitmap one = cabin(context, rear, 1);
         int cx = InfoBarLayout.Cell.CABIN.width / 2;
         int cy = InfoBar.HEIGHT / 2;
@@ -141,7 +124,6 @@ public class InfoBarShotsTest {
         return copy;
     }
 
-    /** 开着车、往左打灯：舒适模式 D 挡，62 km/h，油门 35%，日行灯和近光开着。 */
     static VehicleState sample() {
         return VehicleState.empty().edit()
                 .turnSignal(VehicleState.TURN_LEFT)

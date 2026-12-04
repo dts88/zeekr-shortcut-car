@@ -33,10 +33,6 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
-/**
- * 回到前台的提示（ui-spec §十九，项目所有者 2026-11-21）：数 3 秒、没人碰屏幕才退回后台；有人碰了留下；
- * 还在数时界面被盖住算数完；界面重建接着数。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class ReturnNoticeTest {
@@ -51,7 +47,6 @@ public class ReturnNoticeTest {
     public void setUp() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);
         activity = Robolectric.buildActivity(ShotActivity.class).setup().get();
-        // 系统动画关着：横幅收起一步到位
         Shots.stillFrames(activity);
         stage = activity.findViewById(activity.container);
         notice = newNotice();
@@ -88,7 +83,6 @@ public class ReturnNoticeTest {
         assertTrue("退回去了、还没再回到前台：这一趟不是人要的", notice.visiting());
         assertEquals(0, notice.secondsLeft());
 
-        // 退回后台带来的那次暂停不再叫一次
         notice.paused(false);
         pass(1);
         assertEquals(1, leaves);
@@ -114,7 +108,6 @@ public class ReturnNoticeTest {
         assertEquals("留下了就不退", 0, leaves);
     }
 
-    /** 人自己要它到前面（点通知、悬浮按钮和灵动贴的动作送来的意图）：在数的话不退了。 */
     @Test
     public void beingOpenedByThePersonStays() {
         notice.show(stage, ReturnNotice.SECONDS);
@@ -142,7 +135,6 @@ public class ReturnNoticeTest {
         assertEquals("表停了，不再叫第二次", 1, leaves);
     }
 
-    /** 主界面起来了却没到过前台就被盖住（窗口没就绪过，表没走过）：停下那一下也算数完，退回后台。 */
     @Test
     public void stoppedBeforeEverBeingInFrontCountsAsTimeUp() {
         notice.show(stage, ReturnNotice.SECONDS);
@@ -157,7 +149,6 @@ public class ReturnNoticeTest {
         assertTrue(notice.visiting());
     }
 
-    /** 请它退回后台而它还在前面、又被人碰到：这一趟到此为止，这一下照常往下传。 */
     @Test
     public void aTouchAfterLeavingEndsTheVisit() {
         notice.show(stage, ReturnNotice.SECONDS);
@@ -173,7 +164,6 @@ public class ReturnNoticeTest {
         assertEquals(1, leaves);
     }
 
-    /** 安卓给在前的界面送新意图时先暂停、再恢复：那不是离开，不退。 */
     @Test
     public void aPauseFollowedByResumeAtOnceIsNotLeaving() {
         notice.show(stage, ReturnNotice.SECONDS);
@@ -189,7 +179,6 @@ public class ReturnNoticeTest {
         assertNull(banner());
     }
 
-    /** 界面重建（日夜切换、换语言、照存下的配置重摆）：只停表，剩下的秒数带给新界面接着数。 */
     @Test
     public void rebuildingHandsTheRemainingSecondsToTheNextScreen() {
         notice.show(stage, ReturnNotice.SECONDS);

@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：开关加行内展开加一个按钮（SwitchActionPreference，ui-spec §三、§十六）—— 地点与自动化的每一条自动化。
-
-  行首的开关管这一条开不开（开关那一块从行的左边缘到开关右边都算点开关）；点这一行其余的地方展开、收起；
-  行尾隔一道竖线是按钮（删除）。别的照 pref_row_value_action。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

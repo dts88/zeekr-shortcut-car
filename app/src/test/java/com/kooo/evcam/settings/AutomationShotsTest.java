@@ -47,16 +47,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 「地点与自动化」页（ui-spec §十六）：三条自动化的列表、展开以后、添加自动化的框、「当」「而且」「就」的选择框，
- * 白天 / 夜间 / 英文 / 阿拉伯文各一套；顺带看开关、删除、改了以后存进设置。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AutomationShotsTest {
 
-    /** 倒车那条（关安全功能、必须恢复）、起了名字的上车那条（三个条件、两个动作）、关着的一条。 */
     static List<Rule> sample() {
         Rule reverse = new Rule("a1", "", true, Trigger.gear("R"), Collections.emptyList(),
                 Collections.singletonList(Change.of(Setting.LOW_SPEED_BRAKING, "off")), true);
@@ -122,7 +117,6 @@ public class AutomationShotsTest {
         File list = Shots.save(activity, "settings-automation-" + tag + "-rules");
         assertTrue(list.length() > 10_000);
 
-        // 展开上车那条：名称、当、而且三行、添加条件、就两行、添加动作；上车不会结束，没有「结束时恢复」
         click(morning);
         for (String row : new String[] {"name", "when", "and0", "and1", "and2", "and+", "then0", "then1", "then+"}) {
             assertTrue(row, section.findPreference("automation_rule_a2/" + row).isVisible());
@@ -139,7 +133,6 @@ public class AutomationShotsTest {
         click(morning);
         assertFalse(section.findPreference("automation_rule_a2/name").isVisible());
 
-        // 展开倒车那条：关安全功能，「结束时恢复」开着、变灰
         click(reverse);
         CardItemPreference restore = section.findPreference("automation_rule_a1/restore");
         assertNotNull(restore);
@@ -160,7 +153,6 @@ public class AutomationShotsTest {
     private void dialogs(ShotActivity activity, SettingsPreferenceFragment section, String tag) {
         AppConfig config = new AppConfig(activity);
 
-        // 添加自动化：常用的两条 + 空白
         Preference add = section.findPreference(AutomationRows.ADD_KEY);
         add.getOnPreferenceClickListener().onPreferenceClick(add);
         Shots.settle();
@@ -169,7 +161,6 @@ public class AutomationShotsTest {
         assertFalse("没有地点：停在常用地点以外那一条灰着", templates.getListView().getAdapter().isEnabled(2));
         assertFalse("没有地点：按地点设置尾门开启上限那一条灰着", templates.getListView().getAdapter().isEnabled(3));
         save(templates, "settings-automation-" + tag + "-add");
-        // 选倒车那条：加在最后、开着、结束时恢复
         pick(templates, 0);
         List<Rule> rules = RuleStore.parse(config.getAutomationRules());
         assertEquals(4, rules.size());
@@ -179,7 +170,6 @@ public class AutomationShotsTest {
         assertTrue(added.restores());
         assertTrue("新加的展开着", section.findPreference("automation_rule_" + added.id + "/when").isVisible());
 
-        // 倒车那条的「当」：有关安全功能的动作，上车灰着
         click(section.findPreference("automation_rule_a1/when"));
         AlertDialog when = (AlertDialog) ShadowDialog.getLatestDialog();
         assertFalse(when.getListView().getAdapter().isEnabled(0));
@@ -187,7 +177,6 @@ public class AutomationShotsTest {
         save(when, "settings-automation-" + tag + "-when");
         when.dismiss();
 
-        // 上车那条的「添加条件」
         click(section.findPreference("automation_rule_a2/and+"));
         AlertDialog and = (AlertDialog) ShadowDialog.getLatestDialog();
         assertEquals(6, and.getListView().getCount());
@@ -195,7 +184,6 @@ public class AutomationShotsTest {
         save(and, "settings-automation-" + tag + "-and");
         and.dismiss();
 
-        // 上车那条的「添加动作」→ 驾驶：关低速紧急制动灰着（上车不会结束、恢复不了）
         click(section.findPreference("automation_rule_a2/then+"));
         AlertDialog then = (AlertDialog) ShadowDialog.getLatestDialog();
         assertEquals(AutomationPickers.ChangeGroup.values().length, then.getListView().getCount());
@@ -211,13 +199,11 @@ public class AutomationShotsTest {
         }
         assertTrue("有一项灰着", blocked >= 0);
         save(drive, "settings-automation-" + tag + "-then-drive");
-        // 选「驾驶模式：运动」：加在上车那条的最后
         pick(drive, 2);
         Rule morning = find(config, "a2");
         assertEquals(3, morning.changes.size());
         assertEquals(Change.of(Setting.DRIVE_MODE, "sport").value, morning.changes.get(2).value);
 
-        // 改一个动作：第一项是「删除这个动作」
         click(section.findPreference("automation_rule_a2/then0"));
         AlertDialog edit = (AlertDialog) ShadowDialog.getLatestDialog();
         assertEquals(1 + AutomationPickers.ChangeGroup.values().length, edit.getListView().getCount());
@@ -225,11 +211,9 @@ public class AutomationShotsTest {
         pick(edit, 0);
         assertEquals(2, find(config, "a2").changes.size());
 
-        // 开关：打开关着的那一条
         toggle(section, section.findPreference("automation_rule_a3"));
         assertTrue(find(config, "a3").enabled);
 
-        // 删除：先问
         clickAction(section, section.findPreference("automation_rule_a3"));
         AlertDialog confirm = (AlertDialog) ShadowDialog.getLatestDialog();
         save(confirm, "settings-automation-" + tag + "-delete");
@@ -265,7 +249,6 @@ public class AutomationShotsTest {
         assertTrue(file + " 是空的", file.length() > 5_000);
     }
 
-    /** 这一行画出来的样子（滚到它）。 */
     private static View rowView(SettingsPreferenceFragment section, Preference p) {
         RecyclerView list = section.getListView();
         int position = ((PreferenceGroup.PreferencePositionCallback) list.getAdapter()).getPreferenceAdapterPosition(p);

@@ -27,7 +27,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/** 照片列表的一条：四宫格缩略图照相机位摆，从右往左的语言里也不镜像，和预览区对得上（ui-spec §十七）。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

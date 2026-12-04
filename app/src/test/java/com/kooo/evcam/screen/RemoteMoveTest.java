@@ -13,13 +13,11 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 遥控挪车（推断）只记录（{@link RemoteMove}）：什么时候算开始、怎么算完、汇总里数什么。 */
 public class RemoteMoveTest {
 
     private static final Boolean LOW = Boolean.TRUE;
     private static final Boolean POWERED = Boolean.FALSE;
 
-    /** 车上 2026-11-22 12:31–12:33 那一种：熄屏、主驾座椅没人，车通电、P 和 D 之间来回挂，最后停在 P、点火掉到 ACC。 */
     @Test
     public void aRemoteMoveIsCountedAndEndsOnceItHasStoodStill() {
         RemoteMove m = new RemoteMove();
@@ -47,7 +45,6 @@ public class RemoteMoveTest {
         assertEquals(1, m.powerOn());
     }
 
-    /** 主驾座椅有人、读不到：可能是人在开，不算；亮着、车机要睡、在 P：都不算开始。 */
     @Test
     public void itOnlyStartsWhenDarkInGearWithTheDriverSeatEmpty() {
         RemoteMove m = new RemoteMove();
@@ -59,7 +56,6 @@ public class RemoteMoveTest {
         assertFalse(m.active());
     }
 
-    /** 挪完人上车（有了人的证据）、车机要睡：当场算完。 */
     @Test
     public void aPersonOrTheHeadUnitSleepingEndsIt() {
         RemoteMove m = new RemoteMove();
@@ -78,7 +74,6 @@ public class RemoteMoveTest {
         assertEquals("?", m.sentryAtStart());
     }
 
-    /** 停稳以后读数一直没变（没人叫这里）：下一次来的时候照停稳的那一刻算完，哪怕那一下是人回来了。 */
     @Test
     public void aLateCallStillEndsItWhereItStoodStill() {
         RemoteMove m = new RemoteMove();

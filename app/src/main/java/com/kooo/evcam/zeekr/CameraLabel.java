@@ -19,12 +19,10 @@ import com.kooo.evcam.R;
 import com.kooo.evcam.camera.CameraNames;
 import com.kooo.evcam.settings.Languages;
 
-/** Camera direction badge, drawn after the camera's crop and mirror transforms. */
 final class CameraLabel {
     private final Context context;
     private final Paint background = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** 0–3 是环视的前、后、左、右，{@link LaneCycle#CABIN_REAR} 是后座舱。 */
     private final String[] names = new String[LaneCycle.CABIN_REAR + 1];
     private String language;
 

@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  展开以后的一行「标签 + 内容」（ClauseItemPreference，ui-spec §十六「地点与自动化」）：名称、当、而且、就。
-
-  开关那一格空着（名字对齐那条竖线），标签在前（次要文字色，同一个宽度），内容在后（正文色），从上往下读是一句话；
-  能点的行尾一个 ›。「添加条件」「添加动作」这一种标签空着，内容是加号带文字（energy_text）。卡片的形状照 CardItemPreference。
-  内容下面可以有一行小字（summary，次要文字色；空的不显示）：尾门开启上限那一个动作写调整时车尾会响两声。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

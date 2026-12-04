@@ -18,13 +18,6 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.kooo.evcam.R;
 
-/**
- * 值加一个按钮（ui-spec §三，项目所有者 2026-10-23）：一行有当前值、点进去改，行尾再带一个直接做的动作 ——
- * 超级镜子的「窗口」（点这一行在整个屏幕上调宽高，行尾「重置」）。
- *
- * <p>点这一行交给 {@code OnPreferenceClickListener}（进下一层）；行尾的按钮单独接（{@link #setAction}），
- * 点它不算点行。当前值写在 › 前面（{@link #setValue}）。行不可用时按钮也不可用。</p>
- */
 public class ValueActionPreference extends Preference implements PreferenceRows.OwnLayout {
 
     private CharSequence value;
@@ -38,7 +31,6 @@ public class ValueActionPreference extends Preference implements PreferenceRows.
         setLayoutResource(R.layout.pref_row_value_action);
     }
 
-    /** › 前面的当前值；空就不写。 */
     public void setValue(CharSequence value) {
         if (!TextUtils.equals(this.value, value)) {
             this.value = value;
@@ -60,17 +52,12 @@ public class ValueActionPreference extends Preference implements PreferenceRows.
         }
     }
 
-    /** 行尾的按钮：字和点了做什么。 */
     public void setAction(CharSequence label, Runnable action) {
         this.actionLabel = label;
         this.action = action;
         notifyChanged();
     }
 
-    /**
-     * 行尾 › 转多少度：进下一层的不转；展开的朝上、收着的朝下。从右往左时 › 本身已经左右翻过来（‹，autoMirrored），
-     * 转的方向也要反过来，不然展开、收着上下颠倒。
-     */
     static float chevronRotation(Boolean expanded, boolean rightToLeft) {
         if (expanded == null) {
             return 0f;
@@ -102,7 +89,6 @@ public class ValueActionPreference extends Preference implements PreferenceRows.
         }
         View chevron = holder.findViewById(R.id.pref_chevron);
         if (chevron != null) {
-            // 照界面语言的方向判（绑定时这一行可能还没挂上去，它自己的方向还没解析出来）
             chevron.setRotation(chevronRotation(expanded, chevron.getResources().getConfiguration().getLayoutDirection()
                     == View.LAYOUT_DIRECTION_RTL));
         }

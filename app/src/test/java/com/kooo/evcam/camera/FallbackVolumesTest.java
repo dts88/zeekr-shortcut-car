@@ -22,9 +22,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
-/**
- * {@link FallbackVolumes} 的单元测试：盘写不进时该换到哪个盘。
- */
 public class FallbackVolumesTest {
 
     private static final File SSD = new File("/storage/1D8C-1D23");
@@ -32,8 +29,6 @@ public class FallbackVolumesTest {
     private static final File SMALL = new File("/storage/AAAA-0001");
     private static final File INTERNAL = new File("/storage/emulated/0");
 
-    // 路径用字符串常量，不用 File#getAbsolutePath：打包机是 Windows 时，getAbsolutePath 会变成
-    // C:\storage\...，和 /storage/ 前缀对不上（jlunnn 2026-11-05 在电脑上打包就是这样失败的，PR #160）。
     private static final String SSD_PATH = "/storage/1D8C-1D23";
     private static final String STICK_PATH = "/storage/B905-2EDD";
 
@@ -61,7 +56,6 @@ public class FallbackVolumesTest {
         assertEquals(Arrays.asList(STICK, SMALL), out);
     }
 
-    /** 设定的盘回来了就先回它那里去。 */
     @Test
     public void chosenVolumeComesFirstWhenAlive() {
         List<File> out = FallbackVolumes.rank(Arrays.asList(SMALL, STICK, SSD), SSD_PATH,
@@ -69,7 +63,6 @@ public class FallbackVolumesTest {
         assertEquals(Arrays.asList(SSD, SMALL), out);
     }
 
-    /** 内置存储只在开发者选项打开着时出现（降级），而且排最后。 */
     @Test
     public void internalStorageIsLastResort() {
         List<File> out = FallbackVolumes.rank(Collections.singletonList(STICK), null,
@@ -80,7 +73,6 @@ public class FallbackVolumesTest {
         assertTrue(none.isEmpty());
     }
 
-    /** 写回哪个盘：指定了的，它挂着才是它；自动找的，上一次找到的那个挂着就是它，不然是挂着的第一个。 */
     @Test
     public void homeIsThePinnedOrLastDetectedDrive() {
         List<File> both = Arrays.asList(SSD, STICK);

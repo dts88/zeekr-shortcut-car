@@ -21,10 +21,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-/**
- * 悬浮按钮旁边时长那一格（ui-spec §八，项目所有者 2026-11-29）：车机切换白天黑夜时服务不重建，
- * 那一下再上一次色，字和底就是此刻日夜的正文色、卡片色。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class FloatingTimeTextTest {

@@ -42,48 +42,17 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/**
- * 设置的导出与导入（项目所有者 2026-10-19）：重装应用后一次恢复全部设置。
- *
- * <h3>导出什么</h3>
- *
- * <p>两份存储整份：设置（{@link AppConfig#PREF_NAME}，去掉运行状态，{@link AppConfig#isRuntimeState}）
- * 和视频流配置（{@link ProfileStore#FILE}）。开发者选项解没解锁、用户退出的标记、黑匣子的记号、录像意图存在别的文件里，
- * 不是设置，不导出。每一项带类型（布尔、整数、长整数、小数、文字、文字集合），导回去和原来一样。
- * 诊断报告里也带这一份（{@code DiagnosticsJson} 的 settings 字段），不截断。</p>
- *
- * <h3>放在哪</h3>
- *
- * <p>和诊断报告同一个目录（{@link StorageHelper#getExportDir}：跟着存储位置，通常是 U 盘上的 EVCam_Log），
- * 文件名 zeekr_settings_时间.json。导入也只在这个目录里找。</p>
- *
- * <h3>版本</h3>
- *
- * <p>只导入同一个大版本（版本号第一段）导出、格式号相同的文件：大版本升级后配置可以失效，不做兼容（项目所有者 2026-10-19）。
- * 同一个大版本里，旧文件里改过名的键由 AppConfig 各自的迁移接上；不认识的键写进去没人读，无害。</p>
- *
- * <h3>导入</h3>
- *
- * <p>设置里的键（运行状态之外）全部换成文件里的，视频流配置整份换掉，同步落盘；随后应用退出（{@link SettingsBackupFlow}），
- * 重新打开时一切照新设置起来 —— 界面上的值就是生效的值，不用一项一项去通知正在跑的服务。整份先读完、读对了才写，
- * 读到一半出错一项都不写。</p>
- */
 public final class SettingsBackup {
 
     private static final String TAG = "SettingsBackup";
 
-    /** 文件里标明「这是设置文件」。 */
     static final String KIND = "zeekr_shortcut_settings";
-    /** 文件格式。结构变了就加一：格式不同的不导入（和大版本不同一样，不做兼容）。 */
     static final int FORMAT = 1;
     static final String FILE_PREFIX = "zeekr_settings_";
     static final String FILE_SUFFIX = ".json";
-    /** 文件名里的时间，和诊断报告的写法一样：按名字排就是按时间排。 */
     private static final String FILE_TIME = "yyyyMMdd_HHmmss";
-    /** 设置文件最大多大：比这大的不是我们导出的，不读。 */
     private static final long MAX_FILE_BYTES = 1024L * 1024L;
 
-    /** 一项设置的类型（SharedPreferences 能存的那几种）。 */
     private static final String TYPE_BOOLEAN = "boolean";
     private static final String TYPE_INT = "int";
     private static final String TYPE_LONG = "long";
@@ -91,20 +60,12 @@ public final class SettingsBackup {
     private static final String TYPE_STRING = "string";
     private static final String TYPE_STRING_SET = "string_set";
 
-    /** 导出、导入的两份存储。 */
     private static final List<String> STORES = Collections.unmodifiableList(
             Arrays.asList(AppConfig.PREF_NAME, ProfileStore.FILE));
 
     private SettingsBackup() {
     }
 
-    // ================================================================= 导出
-
-    /**
-     * 此刻的全部设置（导出、诊断报告用）。
-     *
-     * @throws JSONException 组装失败（不会发生：值都是 SharedPreferences 里的基本类型）
-     */
     public static JSONObject snapshot(Context context) throws JSONException {
         Context app = context.getApplicationContext();
         JSONObject root = new JSONObject();
@@ -120,11 +81,6 @@ public final class SettingsBackup {
         return root;
     }
 
-    /**
-     * 导出到诊断报告的那个目录。写文件是 I/O，调用方在后台线程上调。
-     *
-     * @return 写出的文件
-     */
     public static File export(Context context) throws IOException, JSONException {
         File dir = folder(context);
         if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) {
@@ -141,32 +97,22 @@ public final class SettingsBackup {
         return out;
     }
 
-    /** 导出、导入用的目录：诊断报告存的那个（跟着存储位置）。 */
     public static File folder(Context context) {
         return StorageHelper.getExportDir(context);
     }
 
-    // ================================================================= 导入
-
-    /** 读出来的一份设置文件：能不能导入、为什么。 */
     public static final class Backup {
 
         public enum Status {
-            /** 能导入。 */
             OK,
-            /** 别的大版本、或者别的格式导出的：不导入。 */
             OTHER_VERSION,
-            /** 读不了：不是设置文件、坏了、太大。 */
             UNREADABLE
         }
 
         public final File file;
         public final Status status;
-        /** 导出它的应用版本；读不出来是空字符串。 */
         public final String appVersion;
-        /** 导出的时刻（墙钟毫秒）；读不出来是 0。 */
         public final long exportedAt;
-        /** 解析好、待写回的值（只有 OK 才有）：存储名 → 键 → 值。 */
         final Map<String, Map<String, Object>> values;
 
         Backup(File file, Status status, String appVersion, long exportedAt,
@@ -179,7 +125,6 @@ public final class SettingsBackup {
         }
     }
 
-    /** 目录里的设置文件，新的在前（文件名里的时间）。读目录是 I/O：后台线程。 */
     public static List<File> list(Context context) {
         File dir = folder(context);
         File[] found = dir == null ? null : dir.listFiles((d, name) -> isSettingsFile(name));
@@ -195,7 +140,6 @@ public final class SettingsBackup {
         return files;
     }
 
-    /** 读一个文件，查种类、格式和大版本，把值整份解析好。读不了不抛：状态里说。I/O：后台线程。 */
     public static Backup read(Context context, File file) {
         String version = "";
         long exportedAt = 0L;
@@ -224,12 +168,6 @@ public final class SettingsBackup {
         }
     }
 
-    /**
-     * 写回去：设置里运行状态之外的键全部换成文件里的，视频流配置整份换掉。同步落盘 —— 之后应用马上退出，异步写会丢。
-     * 写文件是 I/O：后台线程。
-     *
-     * @return 两份都写成了
-     */
     public static boolean apply(Context context, Backup backup) {
         if (backup == null || backup.status != Backup.Status.OK || backup.values == null) {
             return false;
@@ -258,14 +196,10 @@ public final class SettingsBackup {
         return ok;
     }
 
-    /** 当前应用的大版本（版本号第一段）；读不出来是 -1。 */
     public static int currentMajor(Context context) {
         return VersionName.major(appVersion(context));
     }
 
-    // ================================================================= 纯函数（测试直接调）
-
-    /** 文件格式相同、大版本相同才导入。认不出版本号的一律不导入。 */
     static boolean compatible(int format, String fileVersion, String appVersion) {
         int major = VersionName.major(fileVersion);
         return format == FORMAT && major >= 0 && major == VersionName.major(appVersion);
@@ -279,12 +213,9 @@ public final class SettingsBackup {
         return FILE_PREFIX + new SimpleDateFormat(FILE_TIME, Locale.US).format(new Date(wallMs)) + FILE_SUFFIX;
     }
 
-    /** 这一项要不要导出、导入：设置里的运行状态不要，视频流配置全要。 */
     static boolean carries(String store, String key) {
         return !AppConfig.PREF_NAME.equals(store) || !AppConfig.isRuntimeState(key);
     }
-
-    // ================================================================= 编码
 
     private static JSONObject encode(String store, Map<String, ?> all) throws JSONException {
         JSONObject out = new JSONObject();
@@ -304,7 +235,6 @@ public final class SettingsBackup {
                 }
                 item.put("value", array);
             } else if (value instanceof Float) {
-                // 按 Float 自己的写法存（0.1 而不是 0.10000000149011612），读回来再转成 float 一模一样
                 item.put("value", Double.parseDouble(value.toString()));
             } else {
                 item.put("value", value);
@@ -400,8 +330,6 @@ public final class SettingsBackup {
             editor.putStringSet(key, (Set<String>) value);
         }
     }
-
-    // ================================================================= 杂项
 
     private static SharedPreferences prefs(Context app, String store) {
         return app.getSharedPreferences(store, Context.MODE_PRIVATE);

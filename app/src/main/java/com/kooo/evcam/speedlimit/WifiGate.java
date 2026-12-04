@@ -15,20 +15,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * 现在是不是连着 Wi-Fi（只在 Wi-Fi 下下载，项目本地文档 speed-limits/spec.md §二）。
- *
- * <p>车机自己看不出来（Lab 实测：车机走 T-Box 的以太网，安卓永远说是以太网、按流量计费，连没连 Wi-Fi 都一样），
- * 所以照 Lab 的办法看出网地址：问 zeekr.autos 自带的 {@code /cdn-cgi/trace}（就是清单那个站，不多一个去处），
- * 只留 IP 前两段。记过是 Wi-Fi 的算 Wi-Fi，记过是移动网络的算移动网络；没见过的先不算（{@link Kind#UNCONFIRMED}），
- * 问用户一次、记住 —— 不像 Lab 那样把没见过的当 Wi-Fi（Lab 记着的弱点：没见过的 SIM 段会被当成 Wi-Fi）。
- * 问不到算无法判断。不写死任何人的网络。</p>
- *
- * <p>前两段只存在这里（应用自己的设置），不进日志、黑匣子、诊断。</p>
- */
 public final class WifiGate {
 
-    /** Wi-Fi、移动网络、没见过（要问一次）、问不到。 */
     public enum Kind { WIFI, MOBILE, UNCONFIRMED, UNKNOWN }
 
     static final String TRACE_URL = "https://zeekr.autos/cdn-cgi/trace";
@@ -37,7 +25,6 @@ public final class WifiGate {
     private static final String KEY_MOBILE = "mobile";
     private static final String KEY_WIFI = "wifi";
 
-    /** 一次判断：结果和出网地址的前两段（问不到时 null）。 */
     public static final class Result {
         public final Kind kind;
         public final String prefix;
@@ -54,12 +41,10 @@ public final class WifiGate {
         this.prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** 照出网地址的前两段判断（{@code prefix} 是 null = 没问到）。 */
     public Result judge(String prefix) {
         return new Result(decide(prefix, mobile(), wifi()), prefix);
     }
 
-    /** 教一次：这个出网地址（前两段）是 / 不是 Wi-Fi。 */
     public void teach(String prefix, boolean isWifi) {
         if (prefix == null) {
             return;
@@ -84,7 +69,6 @@ public final class WifiGate {
         return new HashSet<>(prefs.getStringSet(KEY_WIFI, Collections.emptySet()));
     }
 
-    /** 判断本身（纯逻辑）：记过是 Wi-Fi 的算 Wi-Fi；记过是移动网络的算移动网络；没见过的要问；没问到算无法判断。 */
     static Kind decide(String prefix, Set<String> mobile, Set<String> wifi) {
         if (prefix == null) {
             return Kind.UNKNOWN;
@@ -95,10 +79,6 @@ public final class WifiGate {
         return mobile.contains(prefix) ? Kind.MOBILE : Kind.UNCONFIRMED;
     }
 
-    /**
-     * 从 trace 的回话里取出网地址的前两段：IPv4 是「a.b」，IPv6 是前两组；没有或看不懂返回 null。
-     * 整个地址不往外传、不存。
-     */
     static String prefixOf(String trace) {
         if (trace == null) {
             return null;

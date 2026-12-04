@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  左栏的一项：图标 + 分区名，分区名下面一行这一类现在的状态（4.0，ui-spec §十三「左栏的状态」；没有状态的不占这一行）。
-  选中那一项底下垫一块中性灰（itemView.setActivated）。
-  icon_frame / icon / title / summary 这几个 id 和 androidx.preference 的默认布局一致：状态就是这一行的 summary，空着时它自己收起。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

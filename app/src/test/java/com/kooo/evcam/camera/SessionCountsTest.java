@@ -11,11 +11,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * 一份会话配好以来相机回了什么（2.11.4 第 1a 项，项目所有者 2026-10-14 批准）：15 秒没画面的那一行自己分得出是哪一种 ——
- * HAL 一个都没回（10-12 20:57：配好后约 8 秒一次失败，原因 0，丢缓冲 0）、我们的输出接不住（丢缓冲、差不多每秒一次失败）、
- * 还是开始了没有结果。
- */
 public class SessionCountsTest {
 
     private static final long CONFIGURED = 1_000_000L;
@@ -27,7 +22,6 @@ public class SessionCountsTest {
         assertEquals(SessionCounts.Kind.NOT_CONFIGURED, SessionCounts.NONE.kind());
     }
 
-    /** 10-12 20:57 的样子：配好了、重复请求发了，一个开始、一个结果都没有，配好后约 8 秒一次失败。 */
     @Test
     public void noStartNoResultAndOneLateFailureIsTheHalHolding() {
         SessionCounts counts = new SessionCounts();
@@ -83,10 +77,6 @@ public class SessionCountsTest {
         assertEquals(SessionCounts.Kind.HAL_FAILING, counts.snapshot().kind());
     }
 
-    /**
-     * 2.11.5 第 D0 项（rel_final §6）：HAL 开始出帧以后才怪我们的输出。10-14 装新版后第一次开环视「开始 0、结果 0、失败 2、
-     * 丢缓冲 main-preview 1」、亮屏重开后座舱「失败 2、丢缓冲 record 1」—— 以前都写成「我们的输出接不住」。
-     */
     @Test
     public void lostBuffersBeforeAnyStartAreTheHalFailingNotOurOutputs() {
         SessionCounts counts = new SessionCounts();
@@ -100,7 +90,6 @@ public class SessionCountsTest {
         assertEquals("开始过以后丢缓冲才算我们接不住", SessionCounts.Kind.STARVING, counts.snapshot().kind());
     }
 
-    /** 一条规矩，先到先得：没配好、出过结果、开始过（丢没丢缓冲）、没开始（一次以内的失败、没丢缓冲 / 其余）。 */
     @Test
     public void classifyIsOneRuleInOrder() {
         assertEquals(SessionCounts.Kind.NOT_CONFIGURED, SessionCounts.classify(false, 3, 5, 2, 1));
@@ -113,7 +102,6 @@ public class SessionCountsTest {
         assertEquals(SessionCounts.Kind.HAL_FAILING, SessionCounts.classify(true, 0, 0, 0, 1));
     }
 
-    /** 新的一份会话从头数；重复请求只记第一次（画面调节、录像换输出那几次重发不算）；新的一台设备没配好之前不算上一台的。 */
     @Test
     public void aNewSessionStartsOverAndANewDeviceForgetsTheOldOne() {
         SessionCounts counts = new SessionCounts();

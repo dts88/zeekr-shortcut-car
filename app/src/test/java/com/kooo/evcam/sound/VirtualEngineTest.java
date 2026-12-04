@@ -13,21 +13,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 虚拟发动机（项目所有者 2026-10-21 定的走法，docs/local/drive-sound-plan.md §2、§9）。
- *
- * <p>算错的表现：地板油一路顶在红线上；急踩和缓踩听起来一样；松油门、刹车时乱升挡；倒挡升挡；
- * 停着切到运动模式没有启动声、或者启动声之后一直是起动机的声音；行驶中接入时不点火就冒出来、降的那一挡马上又升回去；
- * 切出运动模式时发动机不熄火、或者熄了火停不下来；
- * 自适应巡航自己加速时没声音；块大小一变声音的快慢就变；
- * 灵动贴按了挡不马上换、换了又马上被自动换挡改回去，没按过却响提示音、变了原来的换挡。</p>
- */
 public class VirtualEngineTest {
 
     private static final SoundProfile P = SoundProfile.V8;
-    /** 默认的变速箱（8 速自动）。 */
     private static final Gearbox G = Gearbox.AUTO8;
-    /** 和声音线程一样的一块：256 帧 / 48 kHz。 */
     private static final float DT = 256f / 48_000f;
 
     private static VirtualEngine.Input input(VirtualEngine.Gear gear, float kmh, float throttle) {
@@ -45,8 +34,6 @@ public class VirtualEngineTest {
             e.step(DT, in);
         }
     }
-
-    // ================================================================= 纯函数
 
     @Test
     public void throttleDemandHasADeadbandAndSaturates() {
@@ -88,7 +75,6 @@ public class VirtualEngineTest {
 
     @Test
     public void sportsPedalGivesMoreLoadForTheSameOpening() {
-        // 项目所有者 2026-10-24：运动模式下油门开度不大就有足够的实车加速度。运动模式踩 20 % 当标准模式踩约 30 %，到底一样
         assertEquals(VirtualEngine.demand(29.9f), VirtualEngine.demand(20f, 1f), 0.005f);
         assertTrue(VirtualEngine.demand(20f, 1f) > 1.3f * VirtualEngine.demand(20f, 0f));
         assertEquals("标准模式照旧", VirtualEngine.demand(40f), VirtualEngine.demand(40f, 0f), 0f);
@@ -104,8 +90,6 @@ public class VirtualEngineTest {
 
     @Test
     public void onThePedalTheLoadIgnoresTheLaggingAcceleration() {
-        // 项目所有者 2026-10-24：先出了力，车速、加速度才跟上，数据传过来还有延迟 —— 踩着油门时负荷只看油门（和驾驶模式的踏板），
-        // 猛加速时声音厚一点也按油门
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 60f, 20f);
         in.accel = 4f;
         assertEquals(VirtualEngine.demand(20f), VirtualEngine.loadTarget(in), 1e-6f);
@@ -118,8 +102,6 @@ public class VirtualEngineTest {
 
     @Test
     public void atSpeedTheEngineStillWorksAgainstWeightAndDrag() {
-        // 车重、车速、阻力只是兜底：160 km/h 八挡（约 2100 rpm）滚动阻力加风阻约 47 kW，负荷约 0.3；60 km/h 几乎是 0。
-        // 高速时轻踩着发动机也在出力（不是收油）；一松开就是收油
         assertEquals(0.32f, VirtualEngine.cruiseLoad(160f, 160f * G.rpmPerKmh[7]), 0.03f);
         assertTrue(VirtualEngine.cruiseLoad(60f, 60f * G.rpmPerKmh[3]) < 0.06f);
         VirtualEngine e = new VirtualEngine(P);
@@ -148,22 +130,17 @@ public class VirtualEngineTest {
 
     @Test
     public void accelerationCountsOnlyWhenTheMotorDrives() {
-        // 自适应巡航自己加速：油门 0，电机在出力，2.5 m/s²
         VirtualEngine.Input acc = input(VirtualEngine.Gear.D, 80f, 0f);
         acc.flow = VirtualEngine.Flow.DRIVE;
         acc.accel = 2.5f;
         assertEquals(VirtualEngine.ACCEL_LOAD_WEIGHT * 0.5f, VirtualEngine.loadTarget(acc), 1e-6f);
-        // 下坡滑行也在加速，但电机没出力
         acc.flow = VirtualEngine.Flow.IDLE;
         assertEquals(0f, VirtualEngine.loadTarget(acc), 0f);
-        // 空挡只看油门
         VirtualEngine.Input neutral = input(VirtualEngine.Gear.N, 0f, 0f);
         neutral.accel = 3f;
         neutral.flow = VirtualEngine.Flow.DRIVE;
         assertEquals(0f, VirtualEngine.loadTarget(neutral), 0f);
     }
-
-    // ================================================================= 启动、接入
 
     @Test
     public void startingFromStandstillCranksCatchesAndSettlesToIdle() {
@@ -187,7 +164,6 @@ public class VirtualEngineTest {
 
     @Test
     public void withoutTheStarterItCatchesAtOnce() {
-        // 「美式 V8」「超音速」不要起动机那一段（项目所有者 2026-10-21）：一开始就点着、冲上来，再回落到怠速
         VirtualEngine e = new VirtualEngine(P, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.P, 0f, 0f);
         e.ignite(in);
@@ -200,7 +176,6 @@ public class VirtualEngineTest {
             assertEquals("没有起动机", 0f, e.starter(), 0f);
             peak = Math.max(peak, e.rpm());
         }
-        // 冲到 2000 附近（项目所有者 2026-10-22 提到 2400，10-23 嫌转速拉得太高，恢复到 2000）
         assertTrue("一开始就点着、冲上来: " + peak, peak > 1800f && peak <= VirtualEngine.START_FLARE_RPM);
         run(e, in, 1.6f);
         assertEquals(VirtualEngine.Phase.RUNNING, e.phase());
@@ -236,7 +211,6 @@ public class VirtualEngineTest {
 
     @Test
     public void joiningWhileMovingSpinsUpThenCatchesWithAFlare() {
-        // 项目所有者 2026-10-22 问开阀门还是混动车行驶中起动发动机：做后者（项目所有者同意）—— 电机带起来、点着、补油冲一下
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 60f, 25f);
         e.ignite(in);
@@ -290,7 +264,6 @@ public class VirtualEngineTest {
         assertEquals("顺势降一挡", natural - 1, e.gearIndex());
         run(e, in, 1f);
         assertEquals("这一挡保持住，不马上升回去", natural - 1, e.gearIndex());
-        // 接着加速：挡位跟着升上去
         for (int i = 0; i < 1000; i++) {
             in.speedKmh = 70f + 25f * i / 1000f;
             e.step(DT, in);
@@ -298,9 +271,6 @@ public class VirtualEngineTest {
         assertTrue(e.gearIndex() >= natural);
     }
 
-    // ================================================================= 熄火
-
-    /** 跑到停住、放完（最多 {@code limit} 秒）；返回 {停住的时刻, 放完的时刻, 往回升了几次}（秒；没到是 −1）。 */
     private static float[] runDown(VirtualEngine e, VirtualEngine.Input in, float limit) {
         float stoppedAt = -1f;
         float t = 0f;
@@ -324,7 +294,6 @@ public class VirtualEngineTest {
 
     @Test
     public void aParkedShutdownRunsDownLikeARealEngine() {
-        // 项目所有者 2026-10-22：停着切出运动模式要有熄火的效果，照车主偏好的那台机械增压 V8 —— 怠速约 0.7 秒停住，最后几圈一顿一顿
         VirtualEngine e = new VirtualEngine(P, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.P, 0f, 0f);
         e.ignite(in);
@@ -343,7 +312,6 @@ public class VirtualEngineTest {
 
     @Test
     public void stoppingWhileMovingIsQuickerAndQuiet() {
-        // 车在走：像混动车行驶中停发动机，电机帮着拖停
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 60f, 25f);
         e.ignite(in);
@@ -351,7 +319,6 @@ public class VirtualEngineTest {
         float from = e.rpm();
         e.shutdown(in);
         float[] r = runDown(e, in, 3f);
-        // 停着时从同样的转速落下来要多久（同一条式子，按停着的参数）
         float parked = VirtualEngine.STOP_TAU * (float) Math.log(1.0 + from / (VirtualEngine.STOP_DECEL * VirtualEngine.STOP_TAU));
         assertTrue("从 " + from + " rpm 停住: " + r[0] + " s，停着要 " + parked + " s", r[0] > 0f && r[0] < 0.8f * parked);
         assertTrue(e.done());
@@ -359,7 +326,6 @@ public class VirtualEngineTest {
 
     @Test
     public void aShutdownCanCutAStartAndIsNotRestarted() {
-        // 刚切进运动模式又切出去：还在起动机带着转就熄火
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.P, 0f, 0f);
         e.ignite(in);
@@ -374,8 +340,6 @@ public class VirtualEngineTest {
         float[] r = runDown(e, in, 2f);
         assertTrue(r[1] > 0f && r[1] < 1f);
     }
-
-    // ================================================================= 挡位
 
     @Test
     public void reverseStaysInItsGearWhateverTheInputs() {
@@ -399,7 +363,6 @@ public class VirtualEngineTest {
         in.pedalRate = 0f;
         in.speedKmh = 20f;
         run(e, in, 3f);
-        // 倒挡齿比照车主偏好的那台（3.30），20 km/h 只有 1300 rpm：和怠速的打滑合在一起
         float expected = VirtualEngine.gearedRpm(P.idleRpm, 20f * G.reverseRpmPerKmh);
         assertEquals("转速跟着倒挡齿比", expected, e.rpm(), expected * 0.05f);
         assertEquals(20f * VirtualEngine.REVERSE_WHINE_HZ_PER_KMH, e.whineHz(), 1e-3f);
@@ -423,7 +386,6 @@ public class VirtualEngineTest {
 
     @Test
     public void reverseIsNotTurnedDown() {
-        // 项目所有者 2026-10-21：车机自己在倒挡压低音量，声浪不再另降
         VirtualEngine r = new VirtualEngine(P);
         VirtualEngine n = new VirtualEngine(P);
         VirtualEngine.Input inR = input(VirtualEngine.Gear.R, 5f, 30f);
@@ -438,7 +400,6 @@ public class VirtualEngineTest {
 
     @Test
     public void speedMakesItALittleLouder() {
-        // 项目所有者 2026-10-21：响度差压窄以后，高速还是稍响一点 —— 加在总音量上，不随电平一起被压窄
         VirtualEngine stopped = new VirtualEngine(P);
         VirtualEngine slow = new VirtualEngine(P);
         VirtualEngine fast = new VirtualEngine(P);
@@ -488,7 +449,6 @@ public class VirtualEngineTest {
         }
         int cruising = e.gearIndex();
         assertTrue("升过挡", cruising >= 2);
-        // 重刹：120 → 20 km/h，减速 6 m/s²
         in.throttlePct = 0f;
         in.braking = true;
         in.flow = VirtualEngine.Flow.REGEN;
@@ -508,7 +468,6 @@ public class VirtualEngineTest {
 
     @Test
     public void continuousGoesThroughPseudoGearsOnlyNearTheFloor() {
-        // 项目所有者 2026-10-21：连续走法全油门时也按挡位走锯齿；半油门还是连续的，松下来回到连续
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 0f);
         e.ignite(in);
@@ -539,7 +498,6 @@ public class VirtualEngineTest {
 
     @Test
     public void withoutPseudoGearsContinuousStaysContinuousAtTheFloor() {
-        // 两种超音速（项目所有者 2026-10-23）：参考车关掉 e-Shift 时一路平滑上去 —— 连续走法踩到底也不按挡位走、不换挡，转速只往上
         VirtualEngine e = new VirtualEngine(P, Gearbox.AUTO8, false, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 0f);
         e.ignite(in);
@@ -562,7 +520,6 @@ public class VirtualEngineTest {
 
     @Test
     public void anUpshiftCutsTheDriveThenTheRpmFallsSmoothly() {
-        // 升挡：一下子断扭（电平跌落由合成器按断扭自己加），转速先停住再只往下走到新挡位，断扭过去时「吼」一下，最后断扭归零
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 0f);
         in.mode = VirtualEngine.RpmMode.SHIFTS;
@@ -616,7 +573,6 @@ public class VirtualEngineTest {
         assertTrue("一脚到底连降几挡: " + before + " -> " + e.gearIndex(), e.gearIndex() <= before - 2);
     }
 
-    /** 慢慢踩到地板附近也算一脚到底（像自动挡的强制降挡开关）：降到此刻车速下该在的挡，不只降一挡。 */
     @Test
     public void flooringItSlowlyStillKicksDown() {
         VirtualEngine e = new VirtualEngine(P);
@@ -629,7 +585,6 @@ public class VirtualEngineTest {
         in.flow = VirtualEngine.Flow.DRIVE;
         run(e, in, 6f);
         int before = e.gearIndex();
-        // 每秒多踩 34 %，2.5 秒从 15 % 踩到 100 %：慢，不算急踩
         in.pedalRate = 34f;
         for (int i = 0; i < Math.round(2.5f / DT); i++) {
             in.throttlePct = Math.min(100f, in.throttlePct + 34f * DT);
@@ -644,7 +599,6 @@ public class VirtualEngineTest {
                 < VirtualEngine.KICKDOWN_ROOM * VirtualEngine.upshiftRpm(P, 1f));
     }
 
-    /** 从 {@code fromKmh} 按 {@code kmhPerSec} 匀变速跑 {@code seconds} 秒；返回每次换挡 {时刻, 车速, 换之前的转速, 1 = 升挡, 换到的挡}。 */
     private static java.util.List<float[]> ramp(VirtualEngine e, VirtualEngine.Input in, float fromKmh, float kmhPerSec,
                                                 float seconds) {
         java.util.List<float[]> shifts = new java.util.ArrayList<>();
@@ -665,7 +619,6 @@ public class VirtualEngineTest {
 
     @Test
     public void lightThrottleShiftsUpEarlyAndOnlyHeavyThrottleRevsOut() {
-        // 项目所有者 2026-10-22：轻踩不在低挡拖着，只有重踩、急踩才在低挡拉高转速
         VirtualEngine light = new VirtualEngine(P, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 0f);
         in.mode = VirtualEngine.RpmMode.SHIFTS;
@@ -696,7 +649,6 @@ public class VirtualEngineTest {
 
     @Test
     public void brakingStepsDownOneGearAtATimeAndNeverUp() {
-        // 刹车减速：照正常的升降挡逻辑一挡一挡降（项目所有者 2026-10-22：不用刻意隔开、不用刻意不降），不升挡；停住了回一挡
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 60f, 15f);
         in.mode = VirtualEngine.RpmMode.SHIFTS;
@@ -718,11 +670,8 @@ public class VirtualEngineTest {
         assertEquals("停住了回一挡", 0, e.gearIndex());
     }
 
-    // ================================================================= 变速箱（项目所有者 2026-10-22）
-
     @Test
     public void theGearboxesFollowTheReferenceCar() {
-        // 8 速自动：4.71 … 0.67，主减速比 2.62；6 速手动：2.26 … 0.63，主减速比 3.70；275/40 R20
         assertEquals(8, Gearbox.AUTO8.rpmPerKmh.length);
         assertEquals(6, Gearbox.MANUAL6.rpmPerKmh.length);
         assertEquals(Gearbox.rpmPerKmh(4.71f, 2.62f), Gearbox.AUTO8.rpmPerKmh[0], 1e-3f);
@@ -740,12 +689,8 @@ public class VirtualEngineTest {
         assertTrue(Gearbox.MANUAL6.manual() && !Gearbox.AUTO8.manual());
     }
 
-    // ================================================================= 2026-10-24：挂着挡硬连着、换挡积极性
-
     @Test
     public void inGearTheEngineIsHardLinkedToTheWheels() {
-        // 项目所有者 2026-10-24：除了 1 挡起步离合器半接触，发动机、变速箱、车轮是硬链接的。原来一直按起步打滑算：挂着挡踩油门
-        // 转速比挡位高 200–970 rpm（手动挡 30 km/h 一挡 90 % 负荷 1883 → 2852），一松油门车速没变转速就掉回去
         for (Gearbox box : Gearbox.values()) {
             VirtualEngine e = new VirtualEngine(P, box, false);
             VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 50f);
@@ -776,7 +721,6 @@ public class VirtualEngineTest {
         }
     }
 
-    /** 130 km/h 轻踩巡航 6 秒，再松油门滑行（−0.4 m/s²）5 秒：{巡航的挡, 松开以后的挡}。 */
     private static int[] cruiseThenLift(Gearbox box, float eager, float fromKmh) {
         VirtualEngine e = new VirtualEngine(P, box, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, fromKmh, 15f);
@@ -800,8 +744,6 @@ public class VirtualEngineTest {
 
     @Test
     public void sportCruisesAGearLowerAndHoldsItAfterALift() {
-        // 项目所有者 2026-10-24：标准模式也出声，和运动模式只差升降挡的积极性。标准模式照原来：轻踩 130 km/h 在七挡、松油门滑行
-        // 升到八挡；运动模式升挡点高 600 rpm，同样轻踩在六挡，松油门保持挡位（转速跟着车速往下走）
         int[] standard = cruiseThenLift(Gearbox.AUTO8, 0f, 130f);
         int[] sport = cruiseThenLift(Gearbox.AUTO8, 1f, 130f);
         assertTrue("运动模式巡航低一挡: " + sport[0] + " vs " + standard[0], sport[0] < standard[0]);
@@ -814,15 +756,12 @@ public class VirtualEngineTest {
 
     @Test
     public void theManualHoldsItsGearOffThrottle() {
-        // 开手动挡的人松油门是要减速、要发动机拖着，不会松开就升挡（原来和自动挡一样：100 km/h 五挡松开就升到六挡）
         int[] manual = cruiseThenLift(Gearbox.MANUAL6, 0f, 100f);
         assertEquals("手动挡松油门不升挡", manual[0], manual[1]);
     }
 
     @Test
     public void pressingAgainAfterAHeldGearDoesNotShiftUpFirst() {
-        // 运动模式松油门保持着挡位，这时换挡负荷已经落下来了；再一脚踩下去（70 %），要的负荷还在涨，不能先升一挡、紧接着又降回来
-        // （2026-10-24 试听里见到的），降挡也要留出往上拉的余地（不能三挡 → 二挡 → 一挡，0.25 秒后又升二挡）
         VirtualEngine e = new VirtualEngine(P, G, false);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 0f, 0f);
         in.mode = VirtualEngine.RpmMode.SHIFTS;
@@ -857,7 +796,6 @@ public class VirtualEngineTest {
 
     @Test
     public void sportShiftsDownEarlierWhenSlowing() {
-        // 回收减速（−1 m/s²）：运动模式转速掉到约 1700 rpm 就降挡（补油「轰」一下），标准模式掉到 1100–1300 才降
         float[] downFrom = new float[2];
         for (int k = 0; k < 2; k++) {
             VirtualEngine e = new VirtualEngine(P, G, false);
@@ -894,7 +832,6 @@ public class VirtualEngineTest {
             in.flow = VirtualEngine.Flow.DRIVE;
             java.util.List<float[]> pull = ramp(e, in, 0f, 15f, 8f);
             firstShiftKmh[b] = pull.get(0)[1];
-            // 再升一挡：量断扭持续多久
             int serial = e.shiftSerial();
             float v = in.speedKmh;
             float t = 0f;
@@ -919,7 +856,6 @@ public class VirtualEngineTest {
 
     @Test
     public void switchingTheGearboxMidDriveRepicksTheGearSmoothly() {
-        // 开发者选项里随时改：不算一次换挡，挡位按此刻重新选，转速照常平滑地过去；8 速的高挡换到 6 速也不越界
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 150f, 10f);
         in.mode = VirtualEngine.RpmMode.SHIFTS;
@@ -955,7 +891,6 @@ public class VirtualEngineTest {
         b.braking = false;
         run(stab, a, 3f);
         run(slow, b, 3f);
-        // 急踩：一下踩到 70 %；缓踩：40 %/s 往上加
         a.throttlePct = 70f;
         a.pedalRate = 800f;
         run(stab, a, 0.05f);
@@ -1032,11 +967,6 @@ public class VirtualEngineTest {
         assertEquals("回到怠速", 0f, e.overrun(), 0.02f);
     }
 
-    // ================================================================= 2026-10-23：空挡照真车（美式 V8）
-
-    /**
-     * 美式 V8 的走法（空挡照真车）：P 挡启动、等落稳，轰到顶再松开；返回松开那一刻起每块的 {秒, 转速, 断油, 合成器的负荷}。
-     */
     private static java.util.List<float[]> blipInPark(float seconds) {
         VirtualEngine e = new VirtualEngine(P, G, false, true, true);
         VirtualEngine.Input in = input(VirtualEngine.Gear.P, 0f, 0f);
@@ -1057,8 +987,6 @@ public class VirtualEngineTest {
 
     @Test
     public void inParkALiftFallsAtTheRateOfFrictionAndPumping() {
-        // 项目所有者 2026-10-23 给的参考视频（停着在 P 挡轰油门）：从 4600 rpm 松开，每秒落约 1700 rpm，2.5 秒落到怠速
-        // （原来按 0.4 秒的时间常数落，不到 2 秒，前半段太快）
         java.util.List<float[]> f = blipInPark(5f);
         float atIdle = -1f;
         float t4200 = -1f;
@@ -1081,8 +1009,6 @@ public class VirtualEngineTest {
 
     @Test
     public void inParkTheFuelComesBackBeforeIdle() {
-        // 参考视频：松开时车内一下轻了 10 dB、阶次几乎没了（断油）；落到 3300 rpm 慢慢回来，2600 rpm 已经和轻踩着一样响 ——
-        // 恢复供油，活塞低负荷地转着往下落（项目所有者：松开油门发动机也在持续出声）
         for (float[] s : blipInPark(4f)) {
             if (s[0] > 0.3f && s[1] > 3700f) {
                 assertTrue("高转断油 " + s[2] + " @ " + s[1], s[2] > 0.8f);
@@ -1095,7 +1021,6 @@ public class VirtualEngineTest {
 
     @Test
     public void atTheBottomTheIdleIsCaughtWithALittlePush() {
-        // 参考视频：落到约 815 rpm，0.6 秒后冲到 920，约 2 秒回到 810（项目所有者：降到一定转速后稍微发力，稳定在一个转速上）
         java.util.List<float[]> f = blipInPark(8f);
         int bottom = 0;
         for (int i = 0; i < f.size(); i++) {
@@ -1129,7 +1054,6 @@ public class VirtualEngineTest {
 
     @Test
     public void aSmallBlipDoesNotTriggerTheCatchAndOtherStylesFallAsBefore() {
-        // 从怠速以上 CATCH_ARM_RPM 往下落才稳一下：轻轻动一下油门不算；别的风格（不照真车）还是平滑地落，不稳那一下
         VirtualEngine e = new VirtualEngine(P, G, false, true, true);
         VirtualEngine.Input in = input(VirtualEngine.Gear.P, 0f, 0f);
         e.ignite(in);
@@ -1210,7 +1134,6 @@ public class VirtualEngineTest {
         VirtualEngine e = new VirtualEngine(P);
         VirtualEngine.Input in = input(VirtualEngine.Gear.D, 50f, 0f);
         e.ignite(in);
-        // 先让电机带起来、点着（带起来那一段转速本来就在怠速以下）
         run(e, in, 0.3f);
         long seed = 12345L;
         for (int i = 0; i < 20_000; i++) {
@@ -1233,9 +1156,6 @@ public class VirtualEngineTest {
         }
     }
 
-    // ================================================================= 2026-10-31：灵动贴换挡
-
-    /** 在 D 挡走着的一台：接入完、转稳了（接入时顺势降的那一挡升回去以后，也过了「刚自动升过挡」那一小会儿）。 */
     private static VirtualEngine driving(Gearbox box, VirtualEngine.Input in) {
         in.mode = VirtualEngine.RpmMode.SHIFTS;
         VirtualEngine e = new VirtualEngine(P, box, false);
@@ -1244,7 +1164,6 @@ public class VirtualEngineTest {
         return e;
     }
 
-    /** 按一下（一块），再等 {@code settleSec} 秒换完。 */
     private static void press(VirtualEngine e, VirtualEngine.Input in, int step, float settleSec) {
         in.shiftStep = step;
         e.step(DT, in);
@@ -1252,7 +1171,6 @@ public class VirtualEngineTest {
         run(e, in, settleSec);
     }
 
-    /** 车速从现在匀速变到 {@code toKmh}，每块回调一次。 */
     private static void ramp(VirtualEngine e, VirtualEngine.Input in, float toKmh, float kmhPerSec, Runnable eachBlock) {
         float from = in.speedKmh;
         int steps = Math.round(Math.abs(toKmh - from) / kmhPerSec / DT);
@@ -1269,7 +1187,6 @@ public class VirtualEngineTest {
         return in;
     }
 
-    /** 没按过：两种变速箱地板油拉到 200 km/h，换挡照原来，不响提示音（自动换挡自己拉到高转不算人选的挡）。 */
     @Test
     public void withoutAPressNothingChangesAndNothingBeeps() {
         for (Gearbox box : Gearbox.values()) {
@@ -1284,8 +1201,6 @@ public class VirtualEngineTest {
         }
     }
 
-    // ---- 6 速手动：按第一下起只听按键
-
     @Test
     public void onTheManualAfterTheFirstPressOnlyTheButtonsAndTheLimitChangeGear() {
         VirtualEngine.Input in = cruise(40f, 50f);
@@ -1295,7 +1210,6 @@ public class VirtualEngineTest {
         press(e, in, 1, 0.5f);
         assertTrue(e.driverOnly());
         assertEquals("按了就升", 1, e.gearIndex());
-        // 二挡拉到 141 km/h 才到上限：原来 3000 rpm 上下就自己升了
         ramp(e, in, 124f, 10f, () -> assertEquals("没到红线不自己升", 1, e.gearIndex()));
         assertEquals("还没进红线区", 0, e.beepSerial());
         ramp(e, in, 140f, 10f, () -> assertEquals("红线区里也不自己升", 1, e.gearIndex()));
@@ -1326,13 +1240,11 @@ public class VirtualEngineTest {
         ramp(e, in, 4f, 10f, () -> assertEquals("不自动降挡", 5, e.gearIndex()));
         assertEquals(serial, e.shiftSerial());
         assertEquals("转速停在怠速，不熄火", P.idleRpm, e.rpm(), 1f);
-        // 停车回一挡，不出声
         in.speedKmh = 0f;
         run(e, in, 0.2f);
         assertEquals(0, e.gearIndex());
         assertEquals("回一挡不算一次换挡", serial, e.shiftSerial());
         assertTrue("还是只听按键", e.driverOnly());
-        // 再起步：一挡一直拉到上限前都不自己升
         in.braking = false;
         in.accel = 2f;
         in.throttlePct = 50f;
@@ -1369,7 +1281,6 @@ public class VirtualEngineTest {
         for (Gearbox box : Gearbox.values()) {
             VirtualEngine.Input in = cruise(120f, 20f);
             VirtualEngine e = driving(box, in);
-            // 降到再降就超过上限的那一挡
             int floor = 0;
             while (120f * box.rpmPerKmh[floor] > VirtualEngine.SHIFT_LIMIT_RPM) {
                 floor++;
@@ -1403,8 +1314,6 @@ public class VirtualEngineTest {
         assertTrue("又自己换挡了", e.gearIndex() > gear);
     }
 
-    // ---- 8 速自动：按键是给自动换挡的指令，没有切换
-
     @Test
     public void onTheAutoADownshiftHappensAtOnceThenTheAutoTakesOverByItself() {
         VirtualEngine.Input in = cruise(100f, 15f);
@@ -1416,7 +1325,6 @@ public class VirtualEngineTest {
         assertEquals("这一块就降了", gear - 1, e.gearIndex());
         assertFalse("没有手动模式", e.driverOnly());
         assertEquals(1f, e.driverHold(), 0.01f);
-        // 匀速：人选的挡慢慢淡，自动换挡自己升回去，不用再按、不用等谁切回来
         float sec = 0f;
         while (e.gearIndex() == gear - 1 && sec < 30f) {
             e.step(DT, in);
@@ -1453,7 +1361,6 @@ public class VirtualEngineTest {
     public void onTheAutoAnUpshiftThatWouldLugIsRefused() {
         VirtualEngine.Input in = cruise(30f, 10f);
         VirtualEngine e = driving(Gearbox.AUTO8, in);
-        // 升到再升就拖不动的那一挡
         int top = Gearbox.AUTO8.rpmPerKmh.length - 1;
         while (30f * Gearbox.AUTO8.rpmPerKmh[top] < VirtualEngine.LUG_RPM) {
             top--;
@@ -1496,7 +1403,6 @@ public class VirtualEngineTest {
     public void onTheAutoAnUpshiftIsNotUndoneWhileThePedalStaysPut() {
         VirtualEngine.Input in = cruise(100f, 50f);
         VirtualEngine e = driving(Gearbox.AUTO8, in);
-        // 升到按这个油门自动换挡本来要降回去的那一挡
         press(e, in, 1, 0.5f);
         press(e, in, 1, 0.5f);
         press(e, in, 1, 0.5f);
@@ -1504,7 +1410,6 @@ public class VirtualEngineTest {
         assertTrue("转速 " + e.rpm(), e.rpm() < 2100f);
         run(e, in, 20f);
         assertEquals("油门没动就不降回去", gear, e.gearIndex());
-        // 再往下踩一截（不到一脚到底）：还是这一挡，一脚到底才降
         in.throttlePct = 70f;
         run(e, in, 2f);
         assertEquals(gear, e.gearIndex());
@@ -1513,8 +1418,6 @@ public class VirtualEngineTest {
         run(e, in, 0.1f);
         assertTrue("一脚到底降了", e.gearIndex() < gear);
     }
-
-    // ---- 两种都一样
 
     @Test
     public void aLatePressRightAfterTheLimitUpshiftCountsAsTheSameShift() {
@@ -1586,7 +1489,6 @@ public class VirtualEngineTest {
         }
     }
 
-    /** 「连续」：按第一下起按挡位走，8 速自动人选的挡淡没了回到连续，6 速手动到熄火都按挡位走。 */
     @Test
     public void continuousGoesByGearsOnlyAsLongAsTheButtonsSaySo() {
         VirtualEngine.Input in = cruise(100f, 15f);
@@ -1612,7 +1514,6 @@ public class VirtualEngineTest {
         assertEquals(gear, manual.gearIndex());
     }
 
-    /** 换变速箱：灵动贴这条线归零，下一块重新选挡。 */
     @Test
     public void changingTheGearboxClearsTheButtons() {
         VirtualEngine.Input in = cruise(60f, 30f);
@@ -1625,7 +1526,6 @@ public class VirtualEngineTest {
         assertTrue(e.gearIndex() < Gearbox.AUTO8.rpmPerKmh.length);
     }
 
-    /** 乱按、乱踩：挡位不越界，转速、电平都在范围里。 */
     @Test
     public void randomPressesStayInRange() {
         for (Gearbox box : Gearbox.values()) {

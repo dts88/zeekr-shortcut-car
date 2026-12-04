@@ -20,13 +20,6 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 
-/**
- * 建管线建哪几路（{@link CameraManagerHolder.Shape}）：照启用的几路，环视一直建（超级镜子要它），座舱启用了才建；
- * 超级镜子的切换范围是「后视 + 后座舱」时后座舱也建（2026-10-19）。配置改动回到主界面时生效（2026-10-30）：
- * 主界面接上时建管线、录像用到的变了才换管线，只是名字、各格的摆法变了不换。
- *
- * <p>2026-10-16 修的就是这里：以前数路数，只开一路座舱时只建了环视；只开两路座舱时最多建 2 路，前座舱被挤掉。</p>
- */
 public class CameraManagerHolderShapeTest {
 
     private static final String SUR = CameraSlots.KEY_SURROUND;
@@ -37,7 +30,6 @@ public class CameraManagerHolderShapeTest {
         return shape(null, false, enabled);
     }
 
-    /** 超级镜子要后座舱（切换范围是「后视 + 后座舱」）。 */
     private static CameraManagerHolder.Shape mirrorCabin(String... enabled) {
         return shape(null, true, enabled);
     }
@@ -47,7 +39,6 @@ public class CameraManagerHolderShapeTest {
                 mirrorCabin, null, null, null);
     }
 
-    /** 一份三路都在、环视开着的配置；环视那一格一个摆位。 */
     private static Profile profile() {
         Profile profile = new Profile();
         profile.id = Profile.PRESET_COMPOSITE_MULTI;
@@ -75,7 +66,6 @@ public class CameraManagerHolderShapeTest {
         assertEquals(2, frontOnly.count);
     }
 
-    /** 两路座舱：三路都建，前座舱不再被「最多 2 路」挤掉。 */
     @Test
     public void twoCabinsBuildAllThree() {
         CameraManagerHolder.Shape cabins = shape(FRONT, REAR);
@@ -84,7 +74,6 @@ public class CameraManagerHolderShapeTest {
         assertEquals(3, cabins.count);
     }
 
-    /** 环视启用的几种：和以前一样。 */
     @Test
     public void surroundProfilesBuildAsBefore() {
         assertEquals(1, shape(SUR).count);
@@ -93,7 +82,6 @@ public class CameraManagerHolderShapeTest {
         assertEquals(3, shape(SUR, REAR, FRONT).count);
     }
 
-    /** 一路都没启用：只建环视，给超级镜子。 */
     @Test
     public void nothingEnabledBuildsTheSurroundOnly() {
         CameraManagerHolder.Shape none = shape();
@@ -103,7 +91,6 @@ public class CameraManagerHolderShapeTest {
         assertEquals("zeekr_7x/-", none.key());
     }
 
-    /** key 照开的次序写，给的先后不影响。 */
     @Test
     public void theKeyNamesTheEnabledLanesInOpenOrder() {
         assertEquals("zeekr_7x/front+left+back", shape(FRONT, SUR, REAR).key());
@@ -111,7 +98,6 @@ public class CameraManagerHolderShapeTest {
         assertEquals(shape(REAR, FRONT).key(), shape(FRONT, REAR).key());
     }
 
-    /** 超级镜子要后座舱、配置里没启用它：照样建，但不算启用的（主界面预览、拍照、录像都不要它）。 */
     @Test
     public void theMirrorBuildsTheRearCabinWithoutEnablingIt() {
         CameraManagerHolder.Shape surround = mirrorCabin(SUR);
@@ -121,16 +107,12 @@ public class CameraManagerHolderShapeTest {
         assertEquals(3, mirrorCabin(SUR, FRONT).count);
     }
 
-    /** 配置里已经启用了后座舱：超级镜子要不要它都建这三路，不多建一路。 */
     @Test
     public void anEnabledRearCabinIsBuiltOnce() {
         assertEquals(shape(SUR, REAR).count, mirrorCabin(SUR, REAR).count);
         assertEquals(shape(SUR, REAR).key(), mirrorCabin(SUR, REAR).key());
     }
 
-    /**
-     * 只为超级镜子建的后座舱写进 key（建管线用到的），不写进 lanesKey、configKey（启用的几路没变，主界面的布局不变）。
-     */
     @Test
     public void theMirrorCabinChangesTheKeyButNotTheLanes() {
         assertEquals("zeekr_7x/front/mirror:left", mirrorCabin(SUR).key());
@@ -140,10 +122,6 @@ public class CameraManagerHolderShapeTest {
         assertFalse(shape(SUR).pipelineKey().equals(mirrorCabin(SUR).pipelineKey()));
     }
 
-    /**
-     * 为超级镜子当场重建只在「要后座舱而这一份里没有」时（谁来要都重建）；换出这一档、或者这一份里已经有后座舱，后台的调用方都不重建 ——
-     * 设置里来回切，一份管线最多为它重建一次。只为它建、现在没人要的后座舱，和配置变了一样，等主界面接上时去掉。
-     */
     @Test
     public void theMirrorRebuildsOnlyForAMissingRearCabin() {
         CameraManagerHolder.Shape surround = shape(SUR);
@@ -164,10 +142,6 @@ public class CameraManagerHolderShapeTest {
                 CameraManagerHolder.rebuildFor(mirrorCabin(SUR, FRONT), shape(SUR, FRONT), false));
     }
 
-    /**
-     * 配置变了（开的几路、车型、选的哪份配置、各路参数、映射）只在主界面接上时换管线（回到主界面时生效，2026-10-30）；
-     * 后台的调用方照用生效的那一份。
-     */
     @Test
     public void configChangesRebuildOnlyWhenTheMainScreenAttaches() {
         CameraManagerHolder.Shape effective = shape(profile(), false, SUR);
@@ -202,7 +176,6 @@ public class CameraManagerHolderShapeTest {
                 CameraManagerHolder.rebuildFor(shape(profile(), false, SUR), effective, true));
     }
 
-    /** 只是名字、各格的摆法变了：管线不换（pipelineKey 一样），主界面照新的重新摆（configKey 不一样）。 */
     @Test
     public void nameAndCellChangesKeepThePipeline() {
         CameraManagerHolder.Shape effective = shape(profile(), false, SUR);
@@ -221,14 +194,13 @@ public class CameraManagerHolderShapeTest {
         assertFalse(effective.configKey().equals(name.configKey()));
     }
 
-    /** 离车去掉前座舱：启用的几路拿掉它、配置换成关掉前座舱的那份 —— 和存下的（开关已经关掉）对得上，主界面接上时不重建。 */
     @Test
     public void retiringTheFrontCabinMatchesTheStoredConfig() {
         Profile inUse = profile();
         inUse.camera(CameraProfile.ROLE_CABIN_1).enabled = true;
         CameraManagerHolder.Shape effective = shape(inUse, false, SUR, FRONT);
 
-        Profile stored = profile();   // 前座舱的开关已经关掉
+        Profile stored = profile();
         CameraManagerHolder.Shape retired = effective.withoutFrontCabin(FRONT, stored);
         assertFalse(retired.cabinFront);
         assertEquals(shape(stored, false, SUR).pipelineKey(), retired.pipelineKey());

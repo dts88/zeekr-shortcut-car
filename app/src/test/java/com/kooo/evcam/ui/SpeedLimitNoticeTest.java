@@ -31,10 +31,6 @@ import org.robolectric.annotation.GraphicsMode;
 import java.io.File;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * 限速的提示（ui-spec §十五，项目所有者 2026-11-28）：装上这个版本后第一次在主界面时弹一次。
- * 该不该弹、点了什么算弹过；白天 / 夜间 / 英文 / 马来文 / 阿拉伯文各存一张。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

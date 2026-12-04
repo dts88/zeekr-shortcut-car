@@ -20,35 +20,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 图片分组模型
- * 将同一时间戳拍摄的多路图片组合在一起（前/后/左/右）
- * 文件命名格式：yyyyMMdd_HHmmss_{position}.jpg
- */
 public class PhotoGroup {
 
-    /** 摄像头位置常量 */
-    /**
-     * 这四个是<b>对外的槽位名</b>，见 {@link com.kooo.evcam.camera.CameraSlots}。
-     *
-     * <p>改名之前的文件写的是 front / back / left，解析时会被归一到这里，
-     * 所以新旧文件落进同一组，不会把一次拍摄拆成两份。</p>
-     */
     public static final String POSITION_FRONT = com.kooo.evcam.camera.CameraSlots.SURROUND;
     public static final String POSITION_BACK = com.kooo.evcam.camera.CameraSlots.CABIN_FRONT;
     public static final String POSITION_LEFT = com.kooo.evcam.camera.CameraSlots.CABIN_REAR;
     public static final String POSITION_RIGHT = com.kooo.evcam.camera.CameraSlots.KEY_FOURTH;
 
-    /** 时间戳前缀，如 "20260131_1254" */
     private final String timestampPrefix;
 
-    /** 拍摄时间（解析自文件名） */
     private final Date captureTime;
 
-    /** 各位置的图片文件 */
     private final Map<String, File> photoFiles;
 
-    /** 总文件大小（所有位置之和） */
     private long totalSize;
 
     public PhotoGroup(String timestampPrefix) {
@@ -58,9 +42,6 @@ public class PhotoGroup {
         this.captureTime = parseTimestamp(timestampPrefix);
     }
 
-    /**
-     * 添加图片文件到分组
-     */
     public void addFile(File file) {
         String position = extractPosition(file.getName());
         if (position != null) {
@@ -69,9 +50,6 @@ public class PhotoGroup {
         }
     }
 
-    /**
-     * 从文件名提取时间戳前缀
-     */
     public static String extractTimestampPrefix(String fileName) {
         String nameWithoutExt = fileName;
         int dotIndex = fileName.lastIndexOf('.');
@@ -86,13 +64,6 @@ public class PhotoGroup {
         return nameWithoutExt;
     }
 
-    /**
-     * 从文件名提取摄像头位置，并<b>归一到对外的槽位名</b>。
-     *
-     * <p>改名之前的文件写的是 front / back / left，这里把它们归一成
-     * surround / cabinfront / cabinrear —— 新旧文件因此落进同一组，
-     * 同一次拍摄不会被拆成两份。见 {@link com.kooo.evcam.camera.CameraSlots}。</p>
-     */
     public static String extractPosition(String fileName) {
         String nameWithoutExt = fileName;
         int dotIndex = fileName.lastIndexOf('.');
@@ -115,8 +86,6 @@ public class PhotoGroup {
             return new Date(0);
         }
     }
-
-    // Getters
 
     public String getTimestampPrefix() {
         return timestampPrefix;
@@ -176,7 +145,6 @@ public class PhotoGroup {
         return photoFiles.containsKey(position);
     }
 
-    /** 这一组的文件名（锁定影像按文件名记）。 */
     public List<String> fileNames() {
         List<String> names = new ArrayList<>();
         for (File file : photoFiles.values()) {
@@ -185,7 +153,6 @@ public class PhotoGroup {
         return names;
     }
 
-    /** 有没有锁定的（{@code locked} 是锁定的文件名）。 */
     public boolean isLocked(Set<String> locked) {
         for (File file : photoFiles.values()) {
             if (locked.contains(file.getName())) {
@@ -195,12 +162,10 @@ public class PhotoGroup {
         return false;
     }
 
-    /** 这一组的文件（拷一份：回放里删在后台线程上，见 PhotoPlaybackActivity#deleteSelected）。 */
     public List<File> files() {
         return new ArrayList<>(photoFiles.values());
     }
 
-    /** 删掉了的从组里拿掉（删在后台线程上，组在主线程上改）。留下的（锁定的、没删掉的）还在。 */
     public void dropDeleted(Set<String> deletedNames) {
         Iterator<Map.Entry<String, File>> it = photoFiles.entrySet().iterator();
         while (it.hasNext()) {

@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  统一骨架的尺寸。四个区（标题区、列表栏、内容区、动作栏）加一条状态条，
-  所有界面都按这几个数排。
-
-  list_width / corner_radius 已按极氪车机系统（Zeekr OS 2.1）的设置界面取值：
-  左侧导航约占屏宽 16%，卡片圆角约 10dp。
--->
 <resources>
     <dimen name="title_bar_height">64dp</dimen>
     <dimen name="status_bar_height">48dp</dimen>
@@ -16,40 +9,19 @@
 
     <dimen name="record_button_height">132dp</dimen>
     <dimen name="record_ring_size">68dp</dimen>
-    <!--
-      动作栏各块的高度照实车的应用区域排（1600 × 848 dp，动作栏里能用的高 800 dp）：标题 56、录制键 132（熄屏提示是它里面的
-      第三行）、拍照 84、回放 92、「开关」36、四块开关 136、设置 84，合起来 620（MainScreenShotsTest 看着）
-    -->
     <dimen name="rail_tile_height">80dp</dimen>
-    <!--
-      录制键旁「开启哨兵模式」那个键的宽：三种语言一样宽，照最宽的那一种定（项目所有者 2026-11-14；原来照各自的字，
-      中文约 53dp、英文和马来文约 70dp）。字的宽加两边各 10dp 不能超过它，MainScreenShotsTest 看着
-    -->
     <dimen name="sentry_key_width">72dp</dimen>
     <dimen name="rail_small_height">72dp</dimen>
     <dimen name="rail_switch_height">64dp</dimen>
-    <!-- 初始设置（fragment_setup）右边内容那一列的宽度：和设置页的一列差不多宽，字不会拉成一长行 -->
     <dimen name="setup_content_width">920dp</dimen>
     <dimen name="icon_button_size">48dp</dimen>
-    <!--
-      回到前台的提示那条横幅的高（ui-spec §十九）：和 ① 标题区同高，正好把菜单键、画面角标整个盖住。
-      单独起名：它不是标题区，里面跟着语言的方向（TitleBarDirectionTest 把写 title_bar_height 的都当标题区查）
-    -->
     <dimen name="return_notice_height">@dimen/title_bar_height</dimen>
-    <!-- 车辆信号页每一行旁边的信息条图标（ui.InfoBarCellView）：高固定，宽按那一格的比例 -->
     <dimen name="info_cell_icon_height">44dp</dimen>
     <dimen name="info_cell_icon_radius">6dp</dimen>
     <dimen name="info_cell_icon_gap">6dp</dimen>
-    <!--
-      设置行（pref_row*）的名字从同一条竖线开始（ui-spec §三「文字对齐」，项目所有者 2026-10-23）：
-      开关在行首的行 = 行内边距 + 开关 + 间距，名字在它后面；没有开关的行在开关的位置留出同样宽的空位，
-      名字从 pref_text_start 开始 —— 它就是前三个数的和（20 + 60 + 18），SettingsRowAlignmentTest 核对。
-      开关的宽：滑块 30dp（pref_switch_thumb），SwitchCompat 量出来是两个滑块宽，最小宽也照它写。
-    -->
     <dimen name="pref_row_padding_start">20dp</dimen>
     <dimen name="pref_switch_width">60dp</dimen>
     <dimen name="pref_switch_gap">18dp</dimen>
     <dimen name="pref_text_start">98dp</dimen>
-    <!-- 地点与自动化展开以后那几行的标签宽（名称、当、而且、就，同一个宽度；ui-spec §十六） -->
     <dimen name="pref_clause_label_width">120dp</dimen>
 </resources>

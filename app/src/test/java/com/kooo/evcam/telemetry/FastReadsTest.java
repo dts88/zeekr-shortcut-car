@@ -16,12 +16,6 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.EnumSet;
 
-/**
- * 快读（2026-10-21，模拟声浪）：谁要哪几个浮点读得更勤，合起来按最短的间隔读所有人要的信号。
- *
- * <p>算错的表现：声浪的油门晚 200 ms 才动（没快读上）；或者没人要了还在 20 ms 一遍地读车机服务（没停）；
- * 或者把订阅着的离散信号也拉进快读（白读）。</p>
- */
 public class FastReadsTest {
 
     @Test

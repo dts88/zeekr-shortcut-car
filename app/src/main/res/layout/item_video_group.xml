@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  图片回看列表里的一组照片：左边四宫格缩略图，右边时间和大小。
-  文字由适配器按当前语言填，这里只放预览用的 tools:text；
-  缩略图框的深色底是垫在照片下面的，不跟日夜变。
--->
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -22,14 +17,12 @@
         android:orientation="horizontal"
         android:padding="8dp">
 
-        <!-- 缩略图（四宫格预览）：照相机位摆，和预览区一样，从右往左的语言里也不镜像（ui-spec §十七） -->
         <FrameLayout
             android:layoutDirection="ltr"
             android:layout_width="100dp"
             android:layout_height="62dp"
             android:background="#000000">
 
-            <!-- 2x2 网格缩略图 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -101,7 +94,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 张数标签（压在缩略图上） -->
             <TextView
                 android:id="@+id/video_count_badge"
                 android:layout_width="wrap_content"
@@ -115,7 +107,6 @@
                 tools:text="4张" />
         </FrameLayout>
 
-        <!-- 信息 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -152,7 +143,6 @@
                 tools:text="69.94 MB" />
         </LinearLayout>
 
-        <!-- 选中指示器（多选模式用） -->
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/check_indicator"
             android:layout_width="wrap_content"

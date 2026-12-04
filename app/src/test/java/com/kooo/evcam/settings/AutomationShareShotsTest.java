@@ -58,10 +58,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 分享码（ui-spec §十八「分享码」）：展开的一条最后一行「分享码」、「分享这条自动化」框（二维码扫出来是网站的网址 + 码）、
- * 不能分享的那一行；「添加自动化」→「输入分享码」：边打边分组、预览、给编号选地点、码不对、地点不够。白天 / 英文 / 夜间 / 阿拉伯文。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -69,16 +65,13 @@ public class AutomationShareShotsTest {
 
     private static final Place HOME = Place.of("home", "家", 10d, 20d, 600);
     private static final Place WORK = Place.of("work", "公司", 10.05d, 20.02d, 350);
-    /** 到达地点，挡位是 P → 尾门开启上限 80%（共用用例里的第一条）。 */
     private static final String TAILGATE = "1A1G0C580963";
-    /** 上车，在地点甲或乙，不在地点丙 → 陡坡缓降开启、外循环（用到三个地点）。 */
     private static final String THREE_PLACES = "1EP12X3C2141292";
 
     static List<Rule> rules() {
         Rule tailgate = new Rule("s1", "", true, Trigger.arrive("home"),
                 Collections.singletonList(Condition.gearIs("P")),
                 Collections.singletonList(Change.of(Setting.TAILGATE_LIMIT, "80")), false);
-        // 两个不一样的「在…」：不能分享
         Rule twice = new Rule("s2", "", true, Trigger.getIn(),
                 Arrays.asList(Condition.inPlaces(Collections.singletonList("home")),
                         Condition.inPlaces(Arrays.asList("home", "work"))),
@@ -106,7 +99,6 @@ public class AutomationShareShotsTest {
         shoot(Shots.DAY_AR, "day-ar", false);
     }
 
-    /** 「分享到 zeekr.autos」换成假的、当场跑（不真发）；测完放回去。 */
     @org.junit.Before
     public void fakeTheSite() {
         AutomationShare.background = Runnable::run;
@@ -136,7 +128,6 @@ public class AutomationShareShotsTest {
                 shell.getChildFragmentManager().findFragmentById(R.id.settings_detail);
         assertNotNull(section);
 
-        // 展开尾门那条：最后一行是分享码，4 个一组
         click(section.findPreference("automation_rule_s1"));
         ClauseItemPreference share = section.findPreference("automation_rule_s1/share");
         assertNotNull(share);
@@ -148,14 +139,12 @@ public class AutomationShareShotsTest {
         Shots.settle();
         save(activity, "settings-share-" + tag + "-row");
 
-        // 点它：二维码扫出来是网站的网址 + 码，下面是码
         click(share);
         AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
         Bitmap qr = qrIn(dialog.getWindow().getDecorView());
         assertNotNull("二维码", qr);
         assertEquals(AutomationShare.LINK + TAILGATE, scan(qr));
         assertTrue(texts(dialog.getWindow().getDecorView()).contains(ShareCode.display(TAILGATE)));
-        // 「分享到 zeekr.autos」：按之前先说清发什么、多少流量（项目所有者 2026-11-28）
         assertTrue(texts(dialog.getWindow().getDecorView()).contains(
                 activity.getString(R.string.auto_share_site_note, TAILGATE.length())));
         android.widget.Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
@@ -165,7 +154,6 @@ public class AutomationShareShotsTest {
                 dialog.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
         save(dialog, "settings-share-" + tag + "-dialog");
 
-        // 按下去：只发这串码；成了写热度、按钮变「已分享」点不动，框不关
         String[] sent = new String[1];
         AutomationShare.poster = code -> {
             sent[0] = code;
@@ -184,7 +172,6 @@ public class AutomationShareShotsTest {
         }
         dialog.dismiss();
 
-        // 再打开：这台车分享过，按钮一开始就是「已分享」、点不动
         click(share);
         AlertDialog again = (AlertDialog) ShadowDialog.getLatestDialog();
         assertEquals(activity.getString(R.string.auto_share_site_done),
@@ -192,7 +179,6 @@ public class AutomationShareShotsTest {
         assertFalse(again.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
         again.dismiss();
 
-        // 两个「在…」的那条：写为什么、灰着
         click(section.findPreference("automation_rule_s2"));
         ClauseItemPreference refused = section.findPreference("automation_rule_s2/share");
         assertFalse(refused.isEnabled());
@@ -201,7 +187,6 @@ public class AutomationShareShotsTest {
         Shots.settle();
         save(activity, "settings-share-" + tag + "-refused");
 
-        // 添加自动化 → 最后一项「输入分享码」
         AlertDialog input = openImport(section, tag, all);
         EditText field = first(input.getWindow().getDecorView(), EditText.class);
         assertNotNull(field);
@@ -210,7 +195,6 @@ public class AutomationShareShotsTest {
             save(input, "settings-share-" + tag + "-import-empty");
         }
 
-        // 照显示的样子、小写、连字符打：自动 4 个一组，码对了下面是这一条，地点 1 还没选
         type(field, "1a1g-0c58 0963");
         assertEquals(ShareCode.display(TAILGATE), field.getText().toString());
         List<String> shown = texts(input.getWindow().getDecorView());
@@ -220,7 +204,6 @@ public class AutomationShareShotsTest {
         assertTrue(input.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
         save(input, "settings-share-" + tag + "-import");
 
-        // 点「添加」：地点 1 没选，弹选地点的框；选「公司」，这一条就写「到达公司」
         input.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         Shots.settle();
         AlertDialog pick = (AlertDialog) ShadowDialog.getLatestDialog();
@@ -234,7 +217,6 @@ public class AutomationShareShotsTest {
         assertTrue(shown.toString(), shown.contains(activity.getString(R.string.auto_trigger_arrive, "公司")));
         save(input, "settings-share-" + tag + "-import-picked");
 
-        // 添加：加在最后、开着、地点是公司，码不变
         input.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         Shots.settle();
         assertFalse(input.isShowing());
@@ -251,7 +233,6 @@ public class AutomationShareShotsTest {
             return;
         }
 
-        // 码不对：打的时候不说，点「添加」才说
         input = openImport(section, tag, false);
         field = first(input.getWindow().getDecorView(), EditText.class);
         type(field, "1EC12568");
@@ -262,7 +243,6 @@ public class AutomationShareShotsTest {
         assertTrue(texts(input.getWindow().getDecorView()).contains(activity.getString(R.string.auto_import_wrong)));
         save(input, "settings-share-" + tag + "-import-wrong");
 
-        // 用到三个地点，自己只有两个：说先去添加，「添加」点不了
         type(field, THREE_PLACES);
         assertTrue(texts(input.getWindow().getDecorView()).contains(activity.getResources()
                 .getQuantityString(R.plurals.auto_import_places_missing, 3, 3)));
@@ -288,14 +268,12 @@ public class AutomationShareShotsTest {
         return input;
     }
 
-    /** 像打字一样：光标停在最后。 */
     private static void type(EditText field, String text) {
         field.setText(text);
         field.setSelection(field.getText().length());
         Shots.settle();
     }
 
-    /** 二维码里是什么（ZXing 自己的解码器读一遍）。 */
     private static String scan(Bitmap bitmap) throws Exception {
         int w = bitmap.getWidth();
         int h = bitmap.getHeight();
@@ -305,7 +283,6 @@ public class AutomationShareShotsTest {
                 .getText();
     }
 
-    /** 框里画着的那张图（标题的图标那一格也是 ImageView，但是空的）。 */
     private static Bitmap qrIn(View root) {
         if (root instanceof ImageView && ((ImageView) root).getDrawable() instanceof BitmapDrawable) {
             return ((BitmapDrawable) ((ImageView) root).getDrawable()).getBitmap();
@@ -338,7 +315,6 @@ public class AutomationShareShotsTest {
         return null;
     }
 
-    /** 看得见的字（框里的每一行）。 */
     private static List<String> texts(View root) {
         List<String> out = new ArrayList<>();
         collect(root, out);

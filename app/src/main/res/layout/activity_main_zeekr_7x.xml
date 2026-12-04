@@ -1,15 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  极氪 7X 合成流布局。统一骨架：① 标题区 · ③ 内容区 · ④ 动作栏 · ⑤ 状态条。
-
-  与其他车型最大的不同：车机只给一路四联合成流，所以这里只有一个
-  普通 TextureView，四宫格由父容器 FourLaneContainer 重画子视图实现。
-  id 仍沿用 texture_front，这样上游相机管线不用改。
-  四个角标是容器的兄弟节点，浮在上层，不参与容器的重画逻辑。
-
-  动作栏在 layout_action_rail.xml，几份主界面布局共用；按钮 id 一个没改。
-  左舵 / 右舵只把动作栏挪到另一侧（MainActivity.applyActionRailSide），其余区不动。
--->
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -37,7 +26,6 @@
                 android:background="@drawable/bg_surface_card"
                 android:orientation="vertical">
 
-                <!-- ③ 内容区 + ④ 动作栏 -->
                 <LinearLayout
                     android:id="@+id/main_row"
                     android:layout_width="match_parent"
@@ -45,14 +33,6 @@
                     android:layout_weight="1"
                     android:orientation="horizontal"
                     android:padding="@dimen/gutter">
-                    <!--
-                      ③ 内容区。整块是一个 FrameLayout：画面铺满，菜单键、录制角标和
-                      ⑤ 状态条都浮在它上面。
-
-                      标题栏没有了 —— 那一条 64dp 里只有一个菜单键、一个应用名和一个
-                      配置名，三样东西各自都有更该待的地方，而这块屏幕上真正稀缺的是
-                      画面的高度。
-                    -->
                     <FrameLayout
                         android:id="@+id/preview_stage"
                         android:layout_width="0dp"
@@ -70,13 +50,6 @@
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_preview_frame">
 
-                                <!--
-                                  FourLaneContainer 里只放一个普通的 AutoFitTextureView，
-                                  它是相机唯一的消费者、完全不被改造；容器只负责把这个子视图
-                                  重复画进四个格子。这套结构在实车上验证过
-                                  （另一条路——用 GL 自建 SurfaceTexture 顶替生产者——据公开资料会崩溃）。
-                                  角标是容器的兄弟节点，浮在上层。
-                                -->
                                 <com.kooo.evcam.zeekr.FourLaneContainer
                                     android:id="@+id/composite_container"
                                     android:layout_width="match_parent"
@@ -88,7 +61,6 @@
                                         android:layout_height="match_parent" />
                                 </com.kooo.evcam.zeekr.FourLaneContainer>
 
-                                <!-- 四个角标：跟着各自那一格走（MainActivity.positionLaneLabels） -->
                                 <TextView
                                     android:id="@+id/label_front"
                                     android:layout_width="wrap_content"
@@ -151,11 +123,6 @@
                             </FrameLayout>
                         </LinearLayout>
 
-                        <!--
-                          菜单键。其他界面的 ① 里它是「左 10dp、在 64dp 里垂直居中」
-                          （即上 8dp），这里照抄同一组数，只是量的起点从卡片边变成
-                          画面边 —— 卡片的左上角在左舵时是动作栏，不能放它。
-                        -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_menu"
                             style="@style/Widget.Cam.IconButton"
@@ -167,7 +134,6 @@
                             android:contentDescription="@string/cd_menu"
                             app:icon="@drawable/ic_menu" />
 
-                        <!-- 录制角标：原来在标题栏右侧，现在在画面右上角 -->
                         <TextView
                             android:id="@+id/tv_recording_stats"
                             android:layout_width="wrap_content"
@@ -188,10 +154,6 @@
                             android:textAppearance="@style/TextAppearance.Cam.Body"
                             android:visibility="gone" />
 
-                        <!--
-                          ⑤ 状态条压在画面底边上（见 docs/ui-spec.md）。它在这一层，
-                          所以横跨整个画面区，而不是只盖住环视那一格。
-                        -->
                         <include
                             layout="@layout/layout_status_bar"
                             android:layout_width="match_parent"
@@ -207,7 +169,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 调试信息覆盖层 -->
         <TextView
             android:id="@+id/tv_debug_overlay"
             android:layout_width="wrap_content"

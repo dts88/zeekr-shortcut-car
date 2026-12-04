@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  主界面动作栏上的一块开关（ui/QuickSwitches，ui-spec §十三）：上面名字，下面一行现在的状态，右上角一个点
-  （开着是能量色，关着是最弱一级文字色，代码里染）。整块能点，按下有涟漪。
--->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="@dimen/rail_switch_height"

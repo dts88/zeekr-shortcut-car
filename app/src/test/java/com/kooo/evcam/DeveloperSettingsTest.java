@@ -28,38 +28,17 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 关闭开发者选项后，「其中的功能停止生效」（项目所有者 2026-10-05）。
- *
- * <p>规则只有一条，在 {@code AppConfig.DEVELOPER_KEYS}：开发者选项关着时，归它管的设置按没存过算，
- * 读到的是默认值 —— 也就是普通用户的值；存着的不动。这里钉两件事：</p>
- *
- * <ul>
- *   <li>开发者选项分区（{@code preferences.xml} 的 {@code screen_developer}）的<b>每一行</b>都在下面
- *       {@link #ROWS} 里写明它存在哪个键（只是动作、不存设置的写空）。分区里新加一行而这里没写，测试失败 ——
- *       提醒把它的键加进 {@code DEVELOPER_KEYS}，不然关掉开发者选项后它照样生效；</li>
- *   <li>写明的每一个键，关着开发者选项时按没存过算、开着时照常读；普通设置不受影响。</li>
- * </ul>
- *
- * <p>各项默认值就是关着时该用的值（关、自动、U 盘），这一点写在 {@code DEVELOPER_KEYS} 的注释里，靠人看。</p>
- */
 public class DeveloperSettingsTest {
 
-    /** 开发者选项分区里每一行 → 它存的键。 */
     private static final Map<String, List<String>> ROWS = new LinkedHashMap<>();
-    /** 别的分区里只有开发者才选得了的值：存储位置（内置存储）、拍照使用 JPEG 输出（关）。 */
     private static final Map<String, List<String>> OUTSIDE = new LinkedHashMap<>();
-    /** 只是动作或说明，不存设置。 */
     private static final List<String> NONE = Collections.emptyList();
 
     static {
         ROWS.put("pref_recording_mode", Arrays.asList("recording_mode"));
         ROWS.put("pref_force_h264", Arrays.asList("force_h264_encoding"));
-        // 应用水印固定开着、点不动，不存设置（2026-10-23 从录制页挪来）
         ROWS.put("pref_watermark_brand", NONE);
-        // 车辆状态（2026-10-23 从界面页挪来）
         ROWS.put("pref_vehicle_status", Arrays.asList("vehicle_status_panel"));
-        // 画面调节的参数只在开着时用到，不按没存过算（理由见 DEVELOPER_KEYS）；「恢复默认值」2026-10-23 起是这一行行尾的按钮
         ROWS.put("pref_image_adjust", Arrays.asList("image_adjust_enabled"));
         ROWS.put("pref_camera_mapping", Arrays.asList("zeekr_camera_override_front",
                 "zeekr_camera_override_back", "zeekr_camera_override_left"));
@@ -68,15 +47,12 @@ public class DeveloperSettingsTest {
         ROWS.put("pref_gpu_fisheye_preview", Arrays.asList("gpu_fisheye_preview"));
         ROWS.put("pref_gpu_fisheye_video", Arrays.asList("gpu_fisheye_video"));
         ROWS.put("pref_camera_holder_suspects", Arrays.asList("camera_holder_suspects"));
-        // 盲区画面标定：三根拖动条 2026-10-23 合成一行（一个框里拖）
         ROWS.put("pref_side_view_calibration", Arrays.asList("side_view_back", "side_view_up", "side_view_fov"));
-        // 录像回放分条的后备做法（项目所有者 2026-11-14）：默认照文件名和文件时间，开着时逐个打开读时长
         ROWS.put("pref_playback_read_durations", Arrays.asList("playback_read_durations"));
         ROWS.put("pref_repair_mp4", NONE);
         ROWS.put("pref_archive", NONE);
         ROWS.put("pref_developer_note", NONE);
 
-        // 4.0：拍照使用 JPEG 输出从录制页挪进来；「声音」一组两行（项目所有者 2026-11-12：对所有人固定，另一种只在这里选）
         ROWS.put("pref_photo_via_jpeg", Arrays.asList("photo_via_jpeg"));
         ROWS.put("pref_footage_audio_source", Arrays.asList("footage_audio_source"));
         ROWS.put("pref_drive_sound_exterior_route", Arrays.asList("drive_sound_exterior_route"));
@@ -84,10 +60,6 @@ public class DeveloperSettingsTest {
         OUTSIDE.put("pref_storage_location", Arrays.asList("storage_location"));
     }
 
-    /**
-     * 普通设置：关着开发者选项也照常读。录制声音、模拟声浪 2026-10-24 从开发者选项挪出来；其中麦克风来源、车外线路
-     * 4.0 起归开发者选项（见上面 ROWS），不在这里；听感、转速变化方式、变速箱 4.0.0 也收进去过，4.1.1 放回来。
-     */
     private static final List<String> ORDINARY = Arrays.asList(
             "screen_off_keep_recording", "auto_start_recording", "footage_lock",
             "footage_audio", "drive_sound", "drive_sound_volume",
@@ -98,7 +70,6 @@ public class DeveloperSettingsTest {
             "exposure_compensation", "awb_mode", "car_model", "side_view_enabled", "side_view_min_speed",
             "side_view_mode", "side_view_place_height", "side_view_place_edge",
             "side_view_place_top",
-            // 悬浮按钮显示限速：2026-11-28 加在开发者选项，同日移到「按键」
             "speed_limit_on_button");
 
     private static final Pattern KEY = Pattern.compile("android:key=\"([^\"]+)\"");
@@ -141,10 +112,6 @@ public class DeveloperSettingsTest {
         }
     }
 
-    /**
-     * {@code screen_developer} 里各行的 key，连同嵌在里面的下一层页面（模拟声浪）里的行：
-     * 数着 PreferenceScreen 的开、关标签，读到分区自己的结束标签为止。
-     */
     private static Set<String> developerSectionRows() throws IOException {
         Set<String> rows = new LinkedHashSet<>();
         File module = findModuleRoot();
@@ -153,7 +120,6 @@ public class DeveloperSettingsTest {
         }
         String xml = new String(Files.readAllBytes(
                 new File(module, "src/main/res/xml/preferences.xml").toPath()), StandardCharsets.UTF_8);
-        // 注释掉的行不算分区里的行（停用的功能注释着等恢复，比如熄屏录制 2026-11-02）
         xml = xml.replaceAll("(?s)<!--.*?-->", "");
         int start = xml.indexOf("android:key=\"screen_developer\"");
         int end = start < 0 ? -1 : sectionEnd(xml, start);
@@ -169,7 +135,6 @@ public class DeveloperSettingsTest {
         return rows;
     }
 
-    /** 分区的结束标签：嵌在里面的 PreferenceScreen 开一个、关一个，不算分区结束。没找到是 -1。 */
     private static int sectionEnd(String xml, int start) {
         int depth = 1;
         int at = start;
@@ -192,7 +157,6 @@ public class DeveloperSettingsTest {
         }
     }
 
-    /** 从工作目录往上找，直到看见 {@code src/main/res/xml/preferences.xml}。 */
     private static File findModuleRoot() {
         File dir = new File(System.getProperty("user.dir", "."));
         for (int i = 0; i < 4 && dir != null; i++) {

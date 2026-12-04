@@ -22,14 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 在车机的所有 Camera2 设备里，找出真正提供四联合成流的那一个。
- *
- * <p>App Lab 里摄像头的编号并不固定，写死 {@code cameraIds[0]} 很容易开到一个
- * 普通摄像头或者虚拟设备。这里改为<b>按能力查找</b>：遍历每个相机声明的输出尺寸，
- * 谁声明了合成流尺寸就用谁。找不到就如实返回空结果，让界面提示用户，
- * 而不是随便挑一个然后黑屏。</p>
- */
 public final class ZeekrCameraLocator {
 
     private static final String TAG = "ZeekrCameraLocator";
@@ -37,15 +29,10 @@ public final class ZeekrCameraLocator {
     private ZeekrCameraLocator() {
     }
 
-    /** 查找结果。 */
     public static final class Result {
-        /** 提供合成流的相机 id；未找到时为 null。 */
         public final String cameraId;
-        /** 选中的合成流尺寸；未找到时为 null。 */
         public final Size size;
-        /** 该相机声明的全部合成流候选尺寸，供设置页手动切换。 */
         public final List<Size> candidates;
-        /** 诊断信息，直接显示给用户。 */
         public final String diagnostics;
 
         Result(String cameraId, Size size, List<Size> candidates, String diagnostics) {
@@ -60,12 +47,6 @@ public final class ZeekrCameraLocator {
         }
     }
 
-    /**
-     * 遍历所有相机，找出提供合成流的那一个。
-     *
-     * <p>优先返回声明了<b>已知实测尺寸</b>的相机；都没有的话，退而选择声明了
-     * 长条尺寸的相机。全都没有则返回未找到。</p>
-     */
     public static Result locate(CameraManager cameraManager) {
         if (cameraManager == null) {
             return new Result(null, null, new ArrayList<Size>(), "CameraManager 为空");
@@ -100,8 +81,6 @@ public final class ZeekrCameraLocator {
 
                 if (ZeekrCompositeProfile.isKnownSize(chosen)) {
                     log.append("命中已知实测尺寸，使用相机 ").append(id);
-                    // 登记「哪一路是合成流」：3840x2160 这种尺寸座舱也有，
-                    // 光看尺寸判断不了要不要拆，得知道是哪一路给的
                     StreamLayoutTable.setCompositeCameraId(id);
                     return new Result(id, chosen, candidates, log.toString());
                 }
@@ -128,12 +107,6 @@ public final class ZeekrCameraLocator {
         return new Result(null, null, new ArrayList<Size>(), log.toString());
     }
 
-    /**
-     * 取一个相机声明的全部输出尺寸。
-     *
-     * <p>合并 PRIVATE 与 SurfaceTexture 两条清单：不同车机 HAL 把合成流挂在其中
-     * 一条上的情况都出现过，合并后再去重可以少漏一种。</p>
-     */
     private static Size[] declaredSizes(CameraManager cameraManager, String cameraId) {
         try {
             CameraCharacteristics characteristics =
@@ -148,7 +121,6 @@ public final class ZeekrCameraLocator {
             addAll(merged, map.getOutputSizes(SurfaceTexture.class));
             return merged.toArray(new Size[0]);
         } catch (CameraAccessException | RuntimeException e) {
-            // RuntimeException 已覆盖 IllegalArgumentException（无效 cameraId）
             AppLog.w(TAG, "读取相机 " + cameraId + " 能力失败: " + e.getMessage());
             return null;
         }

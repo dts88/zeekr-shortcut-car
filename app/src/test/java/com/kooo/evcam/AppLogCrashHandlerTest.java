@@ -12,10 +12,6 @@ import static org.junit.Assert.assertSame;
 
 import org.junit.Test;
 
-/**
- * 崩溃处理器进程里只装一次（{@link AppLog#installCrashHandler}）。以前主界面每创建一次就再装一层：装过两层以后「原来的处理器」
- * 指向我们自己那一层，崩溃时自己叫自己，到不了系统的处理器 —— 进程崩了却结束不了。
- */
 public class AppLogCrashHandlerTest {
 
     @Test

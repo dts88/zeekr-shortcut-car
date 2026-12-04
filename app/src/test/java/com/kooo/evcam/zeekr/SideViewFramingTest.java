@@ -12,7 +12,6 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-/** {@link SideViewFraming}。来源：wysie 的 PR #19（GPL-3.0）。 */
 public class SideViewFramingTest {
     private static SideViewFraming frame(float fov, float back, float up, int lane, float aspect) {
         SideViewFraming frame = new SideViewFraming();
@@ -22,7 +21,6 @@ public class SideViewFramingTest {
 
     @Test
     public void eightyDegreesBackNoLongerCollapsesTilesOntoTheImageEdge() {
-        // 逐点夹住时，视野 90° / 往后 80° / 往上 15° 有 19 格（共 100 格）挤成了线
         float[][] legacy = new float[121][2];
         for (int r = 0; r <= 10; r++) {
             for (int c = 0; c <= 10; c++) {
@@ -147,7 +145,6 @@ public class SideViewFramingTest {
                 float[] b = points[r * (n + 1) + c + 1];
                 float[] d = points[(r + 1) * (n + 1) + c];
                 float[] e = points[(r + 1) * (n + 1) + c + 1];
-                // 四个三角形面积都为正：没有挤成一点的角、没有折过去的格，四点变换不会退化，转到最大角度也一样
                 assertTrue(area(a, b, e) > 1e-10);
                 assertTrue(area(b, e, d) > 1e-10);
                 assertTrue(area(e, d, a) > 1e-10);
