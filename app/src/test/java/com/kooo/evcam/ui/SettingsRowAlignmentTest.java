@@ -22,18 +22,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 设置行的名字从同一条竖线开始（ui-spec §三「文字对齐」，项目所有者 2026-10-23）。
- *
- * <p>开关在行首的行：行内边距 + 开关 + 间距，名字在后面；没有开关的行在开关的位置留出同样宽的空位，
- * 名字从 {@code pref_text_start} 开始（分组小标题不跟着挪，贴着卡片边）。这里钉住三件事：</p>
- *
- * <ul>
- *   <li>{@code pref_text_start} 就是那三个数的和 —— 改了其中一个忘了改和，没开关的行就错开了；</li>
- *   <li>开关真的是 {@code pref_switch_width} 那么宽：SwitchCompat 量出来是两个滑块宽，最小宽也照它写；</li>
- *   <li>每一种设置行都照它排：新加一种行忘了留空位、或者有人把 20dp 写回去，这里就红。</li>
- * </ul>
- */
 public class SettingsRowAlignmentTest {
 
     private static final String FRAME = "android:id=\"@android:id/widget_frame\"";
@@ -59,7 +47,6 @@ public class SettingsRowAlignmentTest {
         assertTrue("开关的最小宽要用 pref_switch_width",
                 widget.contains("app:switchMinWidth=\"@dimen/pref_switch_width\""));
 
-        // SwitchCompat 的宽 = max(最小宽, 两个滑块宽)：滑块宽了，开关就比那一格宽，名字又错开
         String thumb = CoreLayouts.read(new File(res, "drawable/pref_switch_thumb.xml").toPath());
         int thumbWidth = dpAttr(thumb, "android:left") + dpAttr(thumb, "android:right")
                 + dpAttr(thumb, "android:width");
@@ -99,7 +86,6 @@ public class SettingsRowAlignmentTest {
         assertTrue("这些设置行的名字和别的行没对齐（ui-spec §三「文字对齐」）: " + offenders, offenders.isEmpty());
     }
 
-    /** 开关在行首的行：要么根上是行内边距、开关那一格是开关宽加间距，要么那一格自己带着边距和间距（开关加下一层）。 */
     private static String leadingSwitchProblem(String root, String frame) {
         String rootPadding = attr(root, "android:paddingStart");
         if (rootPadding != null) {

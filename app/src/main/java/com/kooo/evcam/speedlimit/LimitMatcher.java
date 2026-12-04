@@ -10,18 +10,6 @@ package com.kooo.evcam.speedlimit;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * 车在哪条路上、那条路限多少（项目本地文档 speed-limits/spec.md §五）。
- *
- * <ul>
- *   <li>定位精度差于 {@link #MAX_ACCURACY_M} 不匹配；只找 {@link #REACH_M} 以内的路段。</li>
- *   <li>车速到 {@link #MIN_HEADING_KMH} 而且定位给了方向时看方向：和路段方向差 60° 以内是顺向，和反方向差 60° 以内是逆向，
- *       单行只认它那一个方向；得分 = 距离 + 每度 0.25 m，取最小。横着过（60°–120°）不算。</li>
- *   <li>没方向（慢、停着）：取最近的；双向路两个方向限速不一样就算不知道。</li>
- * </ul>
- *
- * <p>不知道的路也算匹配到（结果的 {@link Match#limit} 是 0）：这样车不会被贴到旁边有限速的那条路上。</p>
- */
 public final class LimitMatcher {
 
     public static final double REACH_M = 35.0;
@@ -34,7 +22,6 @@ public final class LimitMatcher {
     private LimitMatcher() {
     }
 
-    /** 匹配到的那条路的限速：0 不知道，1–250 牌子上的数（{@link #mph} 时是英里），255 不限速。 */
     public static final class Match {
         public final int limit;
         public final boolean mph;
@@ -44,7 +31,6 @@ public final class LimitMatcher {
             this.mph = mph && limit >= 1 && limit <= LimitRoad.MAX_LIMIT;
         }
 
-        /** 按钮上能写的数：牌子上的数才写，不知道、不限速不写。 */
         public boolean shown() {
             return limit >= 1 && limit <= LimitRoad.MAX_LIMIT;
         }
@@ -65,14 +51,6 @@ public final class LimitMatcher {
         }
     }
 
-    /**
-     * 一次定位匹配一次。
-     *
-     * @param accuracy 精度（米），没有 null
-     * @param bearing  行进方向（度，正北 0、顺时针），没有 null
-     * @param speedKmh 车速，没有 null
-     * @return 35 m 内没有路（或者精度太差）返回 null
-     */
     public static Match match(LimitAtlas atlas, double lat, double lon, Float accuracy, Float bearing, Float speedKmh)
             throws IOException {
         if (accuracy != null && accuracy > MAX_ACCURACY_M) {
@@ -86,7 +64,6 @@ public final class LimitMatcher {
         int y0 = Tiles.clamp(fy - reach);
         int y1 = Tiles.clamp(fy + reach);
         boolean heading = bearing != null && speedKmh != null && speedKmh >= MIN_HEADING_KMH;
-        // 以这个点为原点的平面（米）：35 m 之内用不着更准的算法
         double kx = Math.cos(Math.toRadians(lat)) * M_PER_DEG / 100000.0;
         double ky = M_PER_DEG / 100000.0;
         double latE5 = lat * 100000.0;
@@ -142,7 +119,6 @@ public final class LimitMatcher {
         return best;
     }
 
-    /** 原点到线段 ab 的距离。 */
     static double distanceToOrigin(double ax, double ay, double bx, double by) {
         double dx = bx - ax;
         double dy = by - ay;
@@ -151,16 +127,11 @@ public final class LimitMatcher {
         return Math.hypot(ax + t * dx, ay + t * dy);
     }
 
-    /** 两个方向差多少度（0–180）。 */
     static double turn(double a, double b) {
         double d = Math.abs(((a - b) % 360.0 + 360.0) % 360.0);
         return d > 180.0 ? 360.0 - d : d;
     }
 
-    /**
-     * 按钮上显示哪一个：连着 {@link #SWITCH_AFTER} 次匹配到同一个才换上，连着 {@link #CLEAR_AFTER} 次没匹配到才收回，
-     * 免得在两条路之间来回跳。
-     */
     public static final class Tracker {
         static final int SWITCH_AFTER = 2;
         static final int CLEAR_AFTER = 3;
@@ -170,7 +141,6 @@ public final class LimitMatcher {
         private int pendingCount;
         private int misses;
 
-        /** 记下这一次的结果（null = 没匹配到），返回该显示的。 */
         public Match update(Match match) {
             if (match == null) {
                 pending = null;
@@ -200,7 +170,6 @@ public final class LimitMatcher {
             return shown;
         }
 
-        /** 定位没了、数据换了：从头来。 */
         public void reset() {
             shown = null;
             pending = null;

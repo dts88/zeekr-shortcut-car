@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  初始设置（setup/SetupFragment，ui-spec §十五）：统一骨架的 ① 标题区 · ② 列表栏 · ③ 内容区。
-
-  ① 写「初始设置」，右边「跳过设置」；② 是七步的名字（item_setup_step，代码里摆）；
-  ③ 是这一步的标题、一句说明和要选的东西，右下角「上一步」「下一步」。
-  ③ 里要选的东西有两种放法：自己摆的（setup_body，语言、驾驶座位置这些）和设置里的行（setup_rows，第五、六步），一次只有一种看得见。
-  换步时左右推的是 setup_block 这一整块，按钮那一排不动。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -16,7 +8,6 @@
     android:focusable="true"
     android:orientation="vertical">
 
-    <!-- ① 标题区不镜像：标题在左、「跳过」在右（ui-spec §十七） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/title_bar_height"
@@ -62,7 +53,6 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <!-- ② 七步 -->
         <LinearLayout
             android:id="@+id/setup_steps"
             android:layout_width="@dimen/list_width"
@@ -70,7 +60,6 @@
             android:orientation="vertical"
             android:paddingTop="12dp" />
 
-        <!-- ③ 这一步 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"

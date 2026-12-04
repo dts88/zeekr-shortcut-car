@@ -11,20 +11,11 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * GPU 逐像素校正（{@link FisheyeGlPipe}）的着色器必须和 {@link FisheyeProjection#sourcePoint}
- * 算同一件事 —— 否则同一组设置，预览、视频回看和图片回看看到的是三种样子。
- *
- * <p>JVM 上跑不了着色器，所以这里放一份<b>逐行照抄着色器</b>的 Java 版（{@link #shader}），
- * 只用着色器拿得到的那几个数（{@link FisheyeProjection#shaderProjectionCode}、
- * {@link FisheyeProjection#shaderParameter}），和 sourcePoint 逐点比。改着色器时这份要一起改。</p>
- */
 public class FisheyeGlPipeTest {
 
     private static final float TOLERANCE = 0.0005f;
     private static final double HALF_PI = 1.5707963268;
 
-    /** 照抄 FRAGMENT_SHADER 里的 corrected()。 */
     private static float[] shader(float x, float y, int projection, float param) {
         double px;
         double py;
@@ -99,12 +90,10 @@ public class FisheyeGlPipeTest {
         assertEquals(0, FisheyeProjection.shaderProjectionCode(FisheyeProjection.PROJECTION_RECTILINEAR));
         assertEquals(1, FisheyeProjection.shaderProjectionCode(FisheyeProjection.PROJECTION_CYLINDRICAL));
         assertEquals(2, FisheyeProjection.shaderProjectionCode(FisheyeProjection.PROJECTION_STEREOGRAPHIC));
-        // 认不出来的值走直线，和 sourcePoint 一样
         assertEquals(0, FisheyeProjection.shaderProjectionCode(null));
         assertEquals(0, FisheyeProjection.shaderProjectionCode("whatever"));
     }
 
-    /** 视野先按投影夹：直线投影 170° 生效的是 140°。 */
     @Test
     public void theParameterUsesTheClampedFieldOfView() {
         assertEquals((float) Math.tan(Math.toRadians(70)),
@@ -118,7 +107,6 @@ public class FisheyeGlPipeTest {
                 TOLERANCE);
     }
 
-    /** 录好的环视视频是 2×2：四格铺满、互不重叠。 */
     @Test
     public void theVideoGridCoversTheFrame() {
         float[] grid = FisheyeGlPipe.GRID_2X2;

@@ -15,12 +15,6 @@ import org.junit.Test;
 
 import java.util.Locale;
 
-/**
- * {@link Languages#tagsFor} 的单元测试。
- *
- * <p>要钉住的是「跟随系统」必须映射成<b>空</b>：填一个具体语言就等于永远锁死，
- * 那不叫跟随。</p>
- */
 public class LanguagesTest {
 
     @Test
@@ -36,20 +30,12 @@ public class LanguagesTest {
         assertEquals("ar-u-nu-latn", Languages.tagsFor(Languages.ARABIC));
     }
 
-    /**
-     * 界面数字一律 0–9（ui-text-style §4）：阿拉伯语本来写 ٠–٩，带上 nu-latn 才是 0–9。
-     * 第一句先确认不带它时真的不是 0–9，这条测试才钉得住东西。
-     */
     @Test
     public void arabicWritesDigits0to9() {
         assertNotEquals("2026", String.format(Locale.forLanguageTag("ar-EG"), "%d", 2026));
         assertEquals("2026", String.format(Locale.forLanguageTag(Languages.tagsFor(Languages.ARABIC)), "%d", 2026));
     }
 
-    /**
-     * 跟随系统：系统写 0–9 的照旧不指定（真正跟随）；阿拉伯语的车机用它自己的语言，数字 0–9。
-     * 选了语言的不看系统。
-     */
     @Test
     public void followingAnArabicSystemStillWritesDigits0to9() {
         assertEquals("", Languages.tagsFor(Languages.AUTO, Locale.US));
@@ -62,10 +48,6 @@ public class LanguagesTest {
         assertEquals("ar-u-nu-latn", Languages.tagsFor(Languages.ARABIC, Locale.US));
     }
 
-    /**
-     * 跟随系统而系统语言没有翻译：用英文，不落到默认资源的中文（项目所有者 2026-11-19）。
-     * 有翻译的照旧（中文、马来文写 0–9，是空）；选了语言的不看系统。截图空壳只套数字那一条。
-     */
     @Test
     public void followingAnUntranslatedSystemUsesEnglish() {
         assertEquals("en", Languages.tagsFor(Languages.AUTO, Locale.FRANCE));
@@ -77,7 +59,6 @@ public class LanguagesTest {
         assertEquals("", Languages.digits0to9(Locale.forLanguageTag("he-IL")));
     }
 
-    /** 存坏了的值不该锁到某个语言上，回到跟随系统才是安全的落点。 */
     @Test
     public void unknownValuesFallBackToFollowingTheSystem() {
         assertTrue(Languages.tagsFor("fr").isEmpty());
@@ -85,7 +66,6 @@ public class LanguagesTest {
         assertTrue(Languages.tagsFor(null).isEmpty());
     }
 
-    /** 这几个值就是设置项里的那几档，两边必须对得上。 */
     @Test
     public void theModesAreExactlyTheOnesInTheSetting() {
         String[] values = SettingsRegistry.LANGUAGE.values();

@@ -19,10 +19,6 @@ import com.kooo.evcam.R;
 
 import java.util.function.IntConsumer;
 
-/**
- * 展开以后的一行分段、行尾一个按钮（ui-spec §十六「地点」的半径：分段 200 / 400 / 600 / 1000 m，行尾「自定义」）。
- * 一段都不亮（选中的是 -1）表示现在的值不在分段里，说明写是多少。段怎么摆照 {@link Segments}；卡片照 {@link CardItemPreference}。
- */
 public class SegmentedItemPreference extends CardItemPreference {
 
     private CharSequence[] labels = new CharSequence[0];
@@ -37,7 +33,6 @@ public class SegmentedItemPreference extends CardItemPreference {
         setSelectable(false);
     }
 
-    /** 几段的字、现在选中第几段（不在分段里 -1）、点了另一段做什么。 */
     void setSegments(CharSequence[] labels, int chosen, IntConsumer onPick) {
         this.labels = labels;
         this.chosen = chosen;
@@ -49,7 +44,6 @@ public class SegmentedItemPreference extends CardItemPreference {
         return chosen;
     }
 
-    /** 行尾的按钮。 */
     void setAction(CharSequence label, Runnable action) {
         this.actionLabel = label;
         this.action = action;
@@ -59,7 +53,6 @@ public class SegmentedItemPreference extends CardItemPreference {
     @Override
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
-        // 点不动的行 androidx 会把名字染成说明的颜色：这一行点不动只是因为要点的是那几段
         if (holder.findViewById(android.R.id.title) instanceof TextView) {
             ((TextView) holder.findViewById(android.R.id.title)).setTextColor(
                     androidx.core.content.ContextCompat.getColorStateList(getContext(), R.color.pref_title));

@@ -39,34 +39,22 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
-/**
- * 地点与自动化页上「自动化」那一组（ui-spec §十六）：每一条一行 —— 开关管这一条开不开，点这一行展开、收起，行尾「删除」；
- * 展开以后从上往下读是一句话：名称、当、而且（每个条件一行）、添加条件、就（每个动作一行）、添加动作、结束时恢复
- * （只给人在车上时会结束的触发，ui-spec §十八）。最后是「添加自动化」，弹常用的几条和「空白」。
- *
- * <p>存在设置里（{@code AppConfig#getAutomationRules}，{@link RuleStore} 的 JSON）：改一下存一下，跑规则的那一个
- * （{@code automation.Automations}）听着它。设置备份导入了、别处改了，照存着的重画。</p>
- */
 final class AutomationRows {
 
     static final String CATEGORY_KEY = "cat_automation";
     static final String ADD_KEY = "pref_automation_add";
     private static final String ROW_PREFIX = "automation_rule_";
-    /** 「添加自动化」那一行排在最后（各条照列表先后排在它前面）。 */
     private static final int ADD_ORDER = 1_000_000;
 
     private final SettingsPreferenceFragment fragment;
     private final PreferenceCategory category;
     private final Set<String> expanded = new HashSet<>();
     private final Map<String, Rows> rows = new LinkedHashMap<>();
-    /** 照着画的那一份 JSON：自己存的、别处改的都从这里比。 */
     private String drawn;
     private AppConfig config;
     private SharedPreferences.OnSharedPreferenceChangeListener storeListener;
-    /** 地点改了（改名、删了）：规则里写的地点名跟着变。 */
     private SharedPreferences.OnSharedPreferenceChangeListener placesListener;
 
-    /** 一条自动化的几行。 */
     private static final class Rows {
         SwitchActionPreference row;
         final List<Preference> items = new ArrayList<>();
@@ -108,8 +96,6 @@ final class AutomationRows {
         config = null;
     }
 
-    // ================================================================= 读、存
-
     private List<Rule> load() {
         Context context = fragment.getContext();
         return context == null ? new ArrayList<>() : new ArrayList<>(RuleStore.parse(new AppConfig(context).getAutomationRules()));
@@ -126,7 +112,6 @@ final class AutomationRows {
         rebuild(rules);
     }
 
-    /** 改一条（照 id 找）。 */
     private void update(String id, UnaryOperator<Rule> change) {
         List<Rule> rules = load();
         for (int i = 0; i < rules.size(); i++) {
@@ -147,8 +132,6 @@ final class AutomationRows {
             rebuild();
         }
     }
-
-    // ================================================================= 画
 
     private void rebuild() {
         Context context = fragment.getContext();
@@ -249,7 +232,6 @@ final class AutomationRows {
             ClauseItemPreference row = clause(c, base + "/then" + i, order++, i == 0 ? R.string.auto_label_then : 0,
                     AutomationTexts.change(c, ch));
             if (ch.setting == Setting.TAILGATE_LIMIT) {
-                // 车主 2026-11-24：调整时车厢后部会传来两声短促的提示音，表示尾门开启上限已调整
                 row.setSummary(R.string.auto_tailgate_beep);
             }
             row.setOnPreferenceClickListener(p -> {
@@ -273,7 +255,6 @@ final class AutomationRows {
         });
         rs.items.add(addChange);
 
-        // 只有不恢复的动作（尾门开启上限）时没有这一行
         if (AutomationTexts.ends(r.trigger) && anyRestorable(r)) {
             CardItemPreference restore = new CardItemPreference(c);
             restore.setKey(base + "/restore");
@@ -282,13 +263,11 @@ final class AutomationRows {
             restore.setSummary(AutomationTexts.restoreSummary(c, r));
             restore.setSwitch(on -> update(r.id, x -> with(x, x.trigger, x.conditions, x.changes, on)));
             restore.setChecked(r.restores());
-            // 关掉安全功能的那一条必须恢复：开着、变灰
             restore.setEnabled(!AutomationTexts.hasSafetyOff(r));
             category.addPreference(restore);
             rs.items.add(restore);
         }
 
-        // 分享码（ui-spec §十八「分享码」）：这一条的码，点了弹二维码；不能分享的写为什么、灰着
         ClauseItemPreference share = clause(c, base + "/share", order++, R.string.auto_share_label,
                 AutomationShare.rowText(c, r));
         if (AutomationShare.code(r) != null) {
@@ -345,8 +324,6 @@ final class AutomationRows {
         }
         show(id, rs);
     }
-
-    // ================================================================= 改
 
     private static Rule with(Rule r, Trigger trigger, List<Condition> conditions, List<Change> changes, boolean restore) {
         return new Rule(r.id, r.name, r.enabled, trigger, conditions, changes,
@@ -415,9 +392,6 @@ final class AutomationRows {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    // ================================================================= 添加
-
-    /** 「添加自动化」：常用的几条、「空白」和「输入分享码」。新的一条加在最后、展开着、开着。 */
     private void addRule() {
         Context c = fragment.getContext();
         if (c == null) {
@@ -449,7 +423,6 @@ final class AutomationRows {
                 AutomationPickers.pickChange(c, null, Trigger.getIn(), ch -> append(new Rule(newId(), "", true,
                         Trigger.getIn(), Collections.emptyList(), Collections.singletonList(ch), false)), null);
             } else if (which == 2) {
-                // 停在常用地点以外：挂入 P 挡，而且不在任何一个地点，就开启哨兵模式（ui-spec §十八）
                 List<String> ids = new ArrayList<>();
                 for (Place p : places) {
                     ids.add(p.id);
@@ -458,7 +431,6 @@ final class AutomationRows {
                         Collections.singletonList(Condition.notInPlaces(ids)),
                         Collections.singletonList(Change.of(Setting.SENTRY, "on")), false));
             } else if (which == 3) {
-                // 按地点设尾门开启上限（issue 155）：挂入 P 挡，而且在选中的地点，就把尾门开启上限设为选的值
                 AutomationPickers.pickPlaceIds(c, places, true, Collections.emptyList(),
                         ids -> AutomationPickers.pickRange(c, Setting.TAILGATE_LIMIT, null,
                                 ch -> append(new Rule(newId(), "", true, Trigger.gear("P"),
@@ -469,7 +441,6 @@ final class AutomationRows {
                         ch -> append(new Rule(newId(), "", true, t, Collections.emptyList(),
                                 Collections.singletonList(ch), false)), null));
             } else {
-                // 输入分享码（ui-spec §十八「分享码」）：地点换成自己的，同样加在最后、展开着、开着
                 AutomationShare.showImport(c, AutomationRows::newId, this::append);
             }
         });
@@ -486,7 +457,6 @@ final class AutomationRows {
         return UUID.randomUUID().toString().substring(0, 8);
     }
 
-    /** 开着的有几条（左栏那一行写「已开启 N 项」）。 */
     static int enabledCount(AppConfig config) {
         int n = 0;
         for (Rule r : RuleStore.parse(config.getAutomationRules())) {

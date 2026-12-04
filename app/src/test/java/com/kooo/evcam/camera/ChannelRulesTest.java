@@ -43,28 +43,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 通道调度的规则（channel-logic §一、§二，项目所有者 2026-10-10 确认；§7 六问 2026-10-11 答「按建议」）。
- *
- * <p>确认文档的每一句在这里都有一条测试对着。判错的代价是实车上的：环视比座舱晚关完，下一次打开它一帧不出
- * （2026-10-09）；交接的中途动通道，就是自己顶自己（2026-10-08 那七次）；被拿着的一路去试开，在前台可能把原厂功能挤掉
- * （2026-10-10）。现场回放取自 {@code diag_15_bb.txt}（10-10）和 09-27 的冲突。</p>
- *
- * <p>相机那一侧由这里的几个小方法照 SingleCamera 的样子扮演：开好、配好、出第一帧、关完，都是测试说了算。</p>
- */
 public class ChannelRulesTest {
 
     private static final long T0 = 1_000_000L;
     private static final String SUR = CameraSlots.KEY_SURROUND;
     private static final String REAR = CameraSlots.KEY_CABIN_REAR;
     private static final String FRONT = CameraSlots.KEY_CABIN_FRONT;
-    /** 设备错误 4（ERROR_CAMERA_DEVICE）：不属于「被占用」一类。 */
     private static final int DEVICE_ERROR = CameraDevice.StateCallback.ERROR_CAMERA_DEVICE;
 
     private final Lane surround = new Lane(SUR, "2");
     private final Lane rear = new Lane(REAR, "1");
     private final Lane front = new Lane(FRONT, "0");
-    /** 故意不按次序给：规则自己按开的次序排。 */
     private final World w = new World(Arrays.asList(front, rear, surround));
 
     private final Out pvS = new Out(Kind.PREVIEW, "preview-2");
@@ -75,9 +64,7 @@ public class ChannelRulesTest {
     private final Out recF = new Out(Kind.RECORD, "recorder-0");
     private final Out mirror = new Out(Kind.MIRROR, "mirror");
 
-    /** 最近这一轮记账报的事。 */
     private List<Event> events = new ArrayList<>();
-    /** 照做了的每一步。 */
     private final List<Decision> done = new ArrayList<>();
 
     @Before
@@ -87,18 +74,14 @@ public class ChannelRulesTest {
         w.foregroundService = true;
         w.cameraUsable = true;
         w.heardAnything = true;
-        // 「熄屏持续录制」默认开着（项目所有者 2026-10-27 的熄屏规矩里环视留不留要它）
         w.keepWhenDark = true;
     }
 
-    /** 熄屏时环视留着：哨兵模式布防、通道刚算黑那一下已经判过（{@link ChannelRules#judgeSurroundInDark}）。 */
     private void keptInDark() {
         w.sentry = 2;
         w.lastSentry = 2;
         w.surroundInDark = ChannelRules.SurroundInDark.KEPT;
     }
-
-    // ================================================================= 该开
 
     @Test
     public void previewWantsEveryLaneOnlyWhileTheScreenIsOn() {
@@ -133,10 +116,6 @@ public class ChannelRulesTest {
         assertEquals(set(recR), ChannelRules.wantedOutputs(w, rear));
     }
 
-    /**
-     * 配置里没启用环视（只开座舱）：环视照样建着。登记表 §一 里主界面预览、拍照要的是「启用的全部」，不要它；
-     * 后视镜要的是环视，照样要（项目所有者 2026-10-16）。
-     */
     @Test
     public void aSurroundThatIsNotEnabledOpensForTheMirrorOnly() {
         Lane sur = new Lane(SUR, "2");
@@ -156,10 +135,6 @@ public class ChannelRulesTest {
         assertEquals("会话里只带后视镜", set(mirror), ChannelRules.wantedOutputs(cabinsOnly, sur));
     }
 
-    /**
-     * 盲区画面和超级镜子同一条规矩（项目所有者 2026-10-16）：要环视，配置里没开环视也要；座舱不为它开；
-     * 只要它自己那块画布。没登记 SIDE_VIEW 时声明着的画布不算要（留着的输出，等下一次本来要动时再摘）。
-     */
     @Test
     public void theSideViewWantsTheSurroundLikeTheMirror() {
         Out side = new Out(Kind.SIDE, "side");
@@ -181,10 +156,6 @@ public class ChannelRulesTest {
         assertEquals("和超级镜子各要各的", set(mirror, side), ChannelRules.wantedOutputs(cabinsOnly, sur));
     }
 
-    /**
-     * HUD 上的盲区画面（2026-10-21）：另一样输出，跟中控屏那块同一个登记方、同一条规矩 —— 只在环视上、SIDE_VIEW 登记着才要；
-     * 两块可以同时要。通道算黑、没在开车时（2026-10-27）留着的环视也只要录像输出，盲区画面不算；在开车时照旧要。
-     */
     @Test
     public void theHudCanvasFollowsTheSideViewHolder() {
         Out side = new Out(Kind.SIDE, "side");
@@ -216,10 +187,6 @@ public class ChannelRulesTest {
         assertEquals("在开车时环视不按熄屏放开", set(hud, side), ChannelRules.wantedOutputs(w, sur));
     }
 
-    /**
-     * 超级镜子「后视 + 后座舱」（项目所有者 2026-10-19）：登记着 MIRROR 时后座舱和环视一样有人要，只带超级镜子那块画布；
-     * 配置里没启用后座舱也一样（管线照它建了这一路），主界面预览、拍照照旧不要它；熄屏照旧放开；前座舱不为它开。
-     */
     @Test
     public void theMirrorWantsTheRearCabinOnlyInTheRearCabinViews() {
         Out cabinMirror = new Out(Kind.MIRROR, "mirror-cabin");
@@ -251,7 +218,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.wantedOutputs(surroundOnly, cab).isEmpty());
     }
 
-    /** 没说启用了哪几路：管线里的全部都算启用（以前的样子）。 */
     @Test
     public void everyLaneIsEnabledWhenNoneAreNamed() {
         assertEquals(new LinkedHashSet<>(Arrays.asList(SUR, REAR, FRONT)), w.enabled);
@@ -280,11 +246,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.wantedBy(w, front).isEmpty());
     }
 
-    /**
-     * 熄屏放开相机（项目所有者 2026-10-12 D2，设计 v3.1 C4；2026-10-27）：只看屏幕、开车、哨兵模式和设置，和谁登记着无关 ——
-     * 预览、录像、拍照、后视镜一律不要座舱；环视没留着时一样放开，留着时只有录像算；在开车时环视照各自的规矩（和以前一样）。
-     * 自定义车型上环视以外的每一路都一样放开。
-     */
     @Test
     public void inChannelDarkOnlyAKeptSurroundIsWantedAndOnlyByRecording() {
         assertFalse("亮着、谁都没登记：不算放开", ChannelRules.releasedByDark(w, rear));
@@ -332,10 +293,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /**
-     * 通道眼里的熄屏（项目所有者 2026-10-13「黑满 30 秒再放」）：屏幕黑满 30 秒（和「保持 30 秒」同一个数）、或者车机要睡
-     * （黑着时安卓也熄屏了）才算黑；黑了不到 30 秒照亮着算。起点不明按满 30 秒算。还要多久才算黑，调度照它到点醒。
-     */
     @Test
     public void theChannelCallsItDarkOnlyAfterThirtySecondsOrWhenTheHeadUnitSleeps() {
         assertFalse("亮着", ChannelRules.darkForChannel(false, -1, false));
@@ -356,11 +313,6 @@ public class ChannelRulesTest {
         assertEquals("车机要睡", -1, ChannelRules.untilDarkForChannel(true, 5_000, true));
     }
 
-    /**
-     * 屏幕真黑了、还不到 30 秒（{@link World#screenDark}，通道照亮着算）：开着的座舱照旧，关着的不在黑屏里开、算熄屏放开 ——
-     * 「30 秒内一步不动」（项目所有者 2026-10-13）。这时来的录像只开环视（和 2.11.2 一样）；黑满 30 秒时没有座舱可放，
-     * 什么都不动；亮了座舱照常一路一路开。
-     */
     @Test
     public void aClosedCabinIsNotOpenedWhileTheScreenIsDarkButNotYetThirtySeconds() {
         w.screenDark = true;
@@ -384,7 +336,7 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), done.get(0).keys);
         assertTrue(rear.device == Device.CLOSED && front.device == Device.CLOSED);
 
-        w.sentry = 2;   // 哨兵模式布防：环视留着（项目所有者 2026-10-27）
+        w.sentry = 2;
         w.screenOn = false;
         assertEquals("黑满 30 秒：没有座舱可放，什么都不动", Move.IDLE, run().move);
         assertEquals(1, done.size());
@@ -397,10 +349,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(FRONT), done.get(2).keys);
     }
 
-    /**
-     * 录像留着一路的录像输出（录制器）：RECORDING 登记着、这一路在计划里 —— 熄屏放开的座舱也留着（停放过夜，亮屏同一个录制器
-     * 接回）；停了录、不在计划里就不留（设计 v3.1 C13）。
-     */
     @Test
     public void recordingKeepsTheRecordOutputOfEveryPlannedLaneEvenInTheDark() {
         assertFalse(ChannelRules.keepsRecordOutput(w, rear));
@@ -414,10 +362,8 @@ public class ChannelRulesTest {
         assertFalse("停了录不留", ChannelRules.keepsRecordOutput(w, rear));
     }
 
-    /** 拍照（§一）：没开的路按次序开、带出帧口；已经开着的路什么都不改；拍完出帧口也不摘。 */
     @Test
     public void photoOpensClosedLanesWithTheSinkAndLeavesOpenOnesAlone() {
-        // 主界面最小化：环视开着，预览画布还活着，PREVIEW 没登记 —— 留着的活输出
         streaming(surround, pvS);
         claim(Holder.PHOTO);
         assertEquals(Move.IDLE, run().move);
@@ -434,8 +380,6 @@ public class ChannelRulesTest {
         assertEquals("拍完：开着的路不动，出帧口不摘", 2, done.size());
         assertEquals(set(Out.SINK), rear.session);
     }
-
-    // ================================================================= 保持（§7.1：每一路各自算）
 
     @Test
     public void holdsAnUnwantedLaneThirtySecondsWithTheScreenOnAndTheForegroundService() {
@@ -485,11 +429,6 @@ public class ChannelRulesTest {
         assertEquals(Why.UNWANTED, d.why);
     }
 
-    /**
-     * 熄屏时 PREVIEW 不算、不保持（§7.5，项目所有者 2026-10-11）：开发者「熄屏录制（阻止休眠）」开着时主界面熄屏不退后台，
-     * PREVIEW 还登记着，没在录也照登记表按次序关。环视关的原因是熄屏，座舱是熄屏放开（设计 v3.1 C14：环视熄屏时关不写成
-     * 「座舱放开」）。
-     */
     @Test
     public void screenOffClosesWhenNotRecordingEvenWithTheDevWakeLock() {
         claim(Holder.PREVIEW);
@@ -544,11 +483,6 @@ public class ChannelRulesTest {
         assertTrue(done.isEmpty());
     }
 
-    /**
-     * §7.1 每一路各自算（项目所有者 2026-10-11）：只开超级镜子、主界面最小化时，两路座舱各自保持 30 秒，
-     * 30 秒内回到主界面通道零变动；超过 30 秒两路座舱关，环视留给后视镜 —— 2.11.6 起（项目所有者 2026-10-15）先单独关环视，
-     * 座舱关完它照常开回来给后视镜（关座舱前先关环视）。
-     */
     @Test
     public void eachLaneHoldsOnItsOwn() {
         claim(Holder.PREVIEW);
@@ -591,9 +525,6 @@ public class ChannelRulesTest {
         assertEquals("留着的预览不带回来", set(mirror), d.outputs);
     }
 
-    // ================================================================= 顺序
-
-    /** 手上那一步没做完（含等第一帧）：别的路一步都不动。 */
     @Test
     public void theStepInHandBlocksEverythingIncludingTheWaitForTheFirstFrame() {
         claim(Holder.PREVIEW);
@@ -614,10 +545,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
     }
 
-    /**
-     * 别人的在途（一路 isBusy、一路正被接手）也挡住一切，各最多 60 秒。第 2 步起没有「另一个实例在关」：进程里只有一个调度，
-     * 换下去的那一份的关在账本上（{@link Lane#closingSince}），照「有一次关没返回」那一条等。
-     */
     @Test
     public void othersInFlightBlockEverythingForAtMostSixtySeconds() {
         claim(Holder.PREVIEW);
@@ -654,7 +581,6 @@ public class ChannelRulesTest {
         assertEquals(set(recR), d.outputs);
     }
 
-    /** §二.2：环视单独先关，关完了座舱才一起关（2026-10-09：环视比座舱晚关完，下一次打开它一帧不出）。 */
     @Test
     public void theSurroundClosesAloneThenTheCabinsTogether() {
         w.foregroundService = false;
@@ -673,10 +599,6 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.CLOSE_CABINS_MAX_MS, d.maxMs);
     }
 
-    /**
-     * 环视关卡住了：10 秒到点不再等它，接着关座舱。相机层还报着它在关（closingSince）也一样 —— 我们按次序关的那一步照 §二.2 的封顶，
-     * 「在关一个设备就是在途」（2.11.4 第 1c 项）不管它（{@link #aCameraStillClosingItsOldDeviceIsInFlightAfterItsStepTimesOut}）。
-     */
     @Test
     public void aStuckSurroundCloseStopsHoldingTheCabinsAfterTenSeconds() {
         w.foregroundService = false;
@@ -704,14 +626,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    // ================================================================= 关座舱前先关环视（项目所有者 2026-10-15 定，2.11.6）
-
-    /**
-     * 10-14 21:52:20（A7）的形状：三路在录、主界面在后台（前台服务是主界面在前时起的：能用相机），屏幕黑满 30 秒放开座舱。
-     * 以前座舱在开着的环视旁边关，环视停在前座舱关完那一帧前后、救了 42 秒；现在先单独关环视（10 秒封顶），座舱等它关完再一起关
-     * （熄屏：座舱放开），座舱关完「开」那一步照常把环视开回来、带着它停放着的录像输出。三步都是这里出的普通一步；
-     * 登记表一样没变（谁要它都没变：录像要它），救援梯子一次都没算。
-     */
     @Test
     public void replay1014_aDarkReleaseClosesTheSurroundFirstThenTheCabinsThenOpensItAgain() {
         claim(Holder.RECORDING);
@@ -722,8 +636,8 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         Set<Holder> holders = EnumSet.copyOf(w.holders);
 
-        w.sentry = 2;         // 哨兵模式布防：环视留着（项目所有者 2026-10-27）
-        w.screenOn = false;   // 黑满 30 秒
+        w.sentry = 2;
+        w.screenOn = false;
         Decision d = round();
         assertEquals("环视留着", ChannelRules.SurroundInDark.KEPT, w.surroundInDark);
         assertEquals(Move.CLOSE, d.move);
@@ -768,11 +682,6 @@ public class ChannelRulesTest {
         assertTrue("座舱照旧熄屏放开", ChannelRules.releasedByDark(w, rear) && rear.device == Device.CLOSED);
     }
 
-    /**
-     * 同一个形状，哨兵模式关着（项目所有者 2026-10-27）：环视没留着，和座舱同一轮放开 —— 环视先单独关（原因「熄屏」，不是
-     * 「关座舱前先关环视」），关完座舱一起关（熄屏：座舱放开），什么都不开回来。不会先关环视、开回来给录像、紧接着又关。
-     * 录制器都停放着（录像还登记着），三路都不算在起来。
-     */
     @Test
     public void replay1014NotKept_theSurroundClosesFirstThenTheCabinsAndNothingReopens() {
         claim(Holder.RECORDING);
@@ -784,7 +693,7 @@ public class ChannelRulesTest {
         Set<Holder> holders = EnumSet.copyOf(w.holders);
 
         w.sentry = 0;
-        w.screenOn = false;   // 黑满 30 秒
+        w.screenOn = false;
         Decision d = round();
         assertEquals(ChannelRules.SurroundInDark.RELEASED, w.surroundInDark);
         assertEquals(Event.Cause.DARK_ONSET, event(Event.Type.SURROUND_IN_DARK).cause);
@@ -812,11 +721,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /**
-     * 10-15 07:42:42（车主的测试 A 第 2 次）的形状：三路录过一段、停了录（录像输出留在会话里），超级镜子开着、主界面最小化 ——
-     * 两路座舱各自保持 30 秒，环视留给后视镜。以前到点座舱在环视旁边关，环视在开始关后 60 ms 停了、救了约 45 秒；现在先单独关环视，
-     * 座舱保持到点一起关，环视照常开回来给后视镜 —— 只带后视镜：停录后留着的录像输出、最小化后留着的预览都跟着那一关走了。
-     */
     @Test
     public void replay1015_aHoldExpiryBesideTheMirrorClosesTheSurroundFirst() {
         claim(Holder.PREVIEW);
@@ -825,7 +729,7 @@ public class ChannelRulesTest {
         streaming(rear, pvR, recR);
         streaming(front, pvF, recF);
         assertEquals(Move.IDLE, round().move);
-        drop(Holder.PREVIEW);   // 07:42:12 最小化：只剩后视镜要环视
+        drop(Holder.PREVIEW);
         assertEquals(Move.IDLE, round().move);
         assertEquals(Arrays.asList(REAR, FRONT), event(Event.Type.HOLD_STARTED).keys);
 
@@ -853,9 +757,6 @@ public class ChannelRulesTest {
         assertEquals(set(mirror), surround.session);
     }
 
-    /**
-     * 此刻用不了相机（主界面不在前、前台服务是后台起的）：环视关了开不回来 —— 照旧，座舱在开着的环视旁边关（项目所有者 2026-10-15 定的例外）。
-     */
     @Test
     public void theCabinsCloseBesideTheSurroundWhileTheCameraCannotBeUsed() {
         claim(Holder.RECORDING);
@@ -865,7 +766,7 @@ public class ChannelRulesTest {
         streaming(front, recF);
         assertEquals(Move.IDLE, round().move);
         w.cameraUsable = false;
-        w.sentry = 2;   // 哨兵模式布防：环视留着
+        w.sentry = 2;
         w.screenOn = false;
         Decision d = round();
         assertEquals(Move.CLOSE, d.move);
@@ -877,7 +778,6 @@ public class ChannelRulesTest {
         assertEquals(set(recS), surround.session);
     }
 
-    /** 开相机报过「用不了」、要等主界面回到前台的（{@link World#unusableSince}）也算此刻用不了：保持到点的座舱照旧在环视旁边关。 */
     @Test
     public void theCabinsCloseBesideTheSurroundWhileAnOpenReportedTheCameraUnusable() {
         claim(Holder.PREVIEW);
@@ -896,10 +796,6 @@ public class ChannelRulesTest {
         assertEquals(Why.HOLD_OVER, d.why);
     }
 
-    /**
-     * 环视自己只在保持（没人要、还不到 30 秒）而座舱先到点：先单独关它（关座舱前先关环视），它的保持跟着结束 —— 保持要开着，
-     * 关了就不再开回来。环视自己也不该开了（没人要、没有前台服务不保持）：照旧它先单独关（原因照它自己的），座舱再关，谁都不开回来。
-     */
     @Test
     public void anUnwantedSurroundClosesFirstAndIsNotOpenedAgain() {
         claim(Holder.PREVIEW);
@@ -911,7 +807,7 @@ public class ChannelRulesTest {
         drop(Holder.PREVIEW);
         assertEquals(Move.IDLE, round().move);
         at(10_000);
-        drop(Holder.MIRROR);   // 后视镜 10 秒后才收起：环视的保持晚 10 秒到点
+        drop(Holder.MIRROR);
         assertEquals(Move.IDLE, round().move);
         assertTrue(ChannelRules.holding(w, surround));
         at(ChannelRules.HOLD_MS);
@@ -931,7 +827,6 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         assertEquals(0, count(Move.OPEN));
 
-        // 没人要、也不保持（前台服务不在）：环视先单独关，原因是它自己的，座舱再关，谁都不开回来
         w.foregroundService = false;
         claim(Holder.PREVIEW);
         streamingAll();
@@ -949,10 +844,6 @@ public class ChannelRulesTest {
         assertEquals(0, count(Move.OPEN));
     }
 
-    /**
-     * 不是这里出的关不走「先关环视」（项目所有者 2026-10-15）：救援重开一路座舱（相机层先关它的旧设备）、一路座舱丢了（报错之后那一次关）
-     * 都不动环视。
-     */
     @Test
     public void rescueAndLossClosesOfACabinLeaveTheSurroundAlone() {
         claim(Holder.RECORDING);
@@ -962,7 +853,7 @@ public class ChannelRulesTest {
         rear.declared.add(recR);
         rear.device = Device.OPEN;
         rear.deviceSince = w.now;
-        configured(rear, set(recR));   // 配好了，一帧不出
+        configured(rear, set(recR));
         rear.progressAgeMs = CameraLiveness.STUCK_MS;
         Decision d = round();
         assertEquals(Move.RESCUE, d.move);
@@ -989,10 +880,6 @@ public class ChannelRulesTest {
         assertEquals(0, count(Move.CLOSE));
     }
 
-    /**
-     * 环视自己在救援梯子上（开着、8 秒没进展、救过一次没好）：计划里的关座舱照旧在它旁边关 —— 关了它，就只能由救援按梯子的节奏重开
-     * （还要白算次数），不是「开」那一步照常开回来；它此刻本来也没在出画面。
-     */
     @Test
     public void aSurroundOnTheRescueLadderIsNotClosedFirst() {
         claim(Holder.RECORDING);
@@ -1001,9 +888,9 @@ public class ChannelRulesTest {
         streaming(rear, recR);
         streaming(front, recF);
         surround.progressAgeMs = CameraLiveness.STUCK_MS + 4_000;
-        CameraLiveness.step(surround.ladder, true, Long.MAX_VALUE, T0 - 4_000);   // 救过一次
+        CameraLiveness.step(surround.ladder, true, Long.MAX_VALUE, T0 - 4_000);
         assertTrue(ChannelRules.rescuing(surround));
-        keptInDark();   // 哨兵模式布防：环视留着
+        keptInDark();
         w.screenOn = false;
         Decision d = round();
         assertEquals(Move.CLOSE, d.move);
@@ -1011,7 +898,6 @@ public class ChannelRulesTest {
         assertEquals(Why.DARK_RELEASE, d.why);
     }
 
-    /** 环视那一步 10 秒到点没关完（相机服务卡住）：座舱照旧不再等它、一起关；环视关完了，开那一步再把它开回来，不算救援。 */
     @Test
     public void aStuckSurroundFirstCloseStillLetsTheCabinsGoAndTheSurroundComesBackOnceClosed() {
         claim(Holder.RECORDING);
@@ -1020,7 +906,7 @@ public class ChannelRulesTest {
         streaming(rear, recR);
         streaming(front, recF);
         assertEquals(Move.IDLE, round().move);
-        w.sentry = 2;   // 哨兵模式布防：环视留着
+        w.sentry = 2;
         w.screenOn = false;
         Decision d = round();
         assertEquals(Why.SURROUND_FIRST, d.why);
@@ -1046,7 +932,6 @@ public class ChannelRulesTest {
         assertEquals(0, surround.ladder.attempts());
     }
 
-    /** 环视关的时候人回到了主界面（座舱又有人要了）：座舱不关，环视照常开回来 —— 不多关一次。 */
     @Test
     public void cabinsWantedAgainWhileTheSurroundClosesStayOpenAndTheSurroundComesBack() {
         claim(Holder.PREVIEW);
@@ -1062,7 +947,7 @@ public class ChannelRulesTest {
         assertEquals(Why.SURROUND_FIRST, d.why);
         startOnly(d);
         at(ChannelRules.HOLD_MS + 100);
-        claim(Holder.PREVIEW);   // 回到主界面
+        claim(Holder.PREVIEW);
         closed(surround);
         serviceSays(surround, true, true);
         d = round();
@@ -1074,7 +959,6 @@ public class ChannelRulesTest {
         assertEquals("座舱一次都没关", 0, count(Move.CLOSE, rear) + count(Move.CLOSE, front));
     }
 
-    /** §二.3：环视 → 后座舱 → 前座舱，上一路出第一帧、或者满 15 秒，才开下一路；满 15 秒的由救援接手、算第 1 次。 */
     @Test
     public void opensSurroundThenRearThenFrontOneAtATime() {
         claim(Holder.PREVIEW);
@@ -1096,7 +980,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
         startOnly(d);
 
-        // 后座舱一直没回音，相机层还挂着那一下打开
         at(1_100 + ChannelRules.STEP_MAX_MS - 1);
         assertWait(Why.STEP, REAR, round());
         at(1_100 + ChannelRules.STEP_MAX_MS);
@@ -1142,8 +1025,6 @@ public class ChannelRulesTest {
         assertEquals(set(recS), d.outputs);
     }
 
-    // ================================================================= 安静（§二.6）
-
     @Test
     public void quietHoldsBackOpening() {
         claim(Holder.PREVIEW);
@@ -1164,7 +1045,6 @@ public class ChannelRulesTest {
         streaming(rear, Out.SINK);
         streaming(front, pvF);
         rear.declared.add(pvR);
-        // 环视的画布被系统收走了（撤回了声明，会话里的那一个死了）
         surround.dead.add(pvS);
         surround.declared.remove(pvS);
 
@@ -1201,7 +1081,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(FRONT), d.keys);
     }
 
-    /** 我们自己开、关时相机服务报的那几声不挡安静；我们稳稳开着时它报的「空闲」算别人的（交接时的乱报）。 */
     @Test
     public void ourOwnOpenAndCloseDoNotCountAgainstQuiet() {
         claim(Holder.PREVIEW);
@@ -1222,13 +1101,6 @@ public class ChannelRulesTest {
         assertEquals(Move.OPEN, d.pending);
     }
 
-    // ================================================================= 减输出能拖就拖（§二.4）
-
-    /**
-     * 不要了的活输出留在会话里，不为它改会话：主界面最小化、录像照录，预览画布还活着、没人要了 —— 一步都不动。熄屏以后两路座舱
-     * 熄屏放开（项目所有者 2026-10-12 D2）：2.11.6 起先单独关环视（关座舱前先关环视），座舱一起关，环视开回来接着录 ——
-     * 留着的预览是「下一次本来要动、或者关相机时一起摘」的那一种，跟着这一关走了，开回来只带要的录像输出；会话一次都没为它改过。
-     */
     @Test
     public void aLiveOutputNobodyWantsStaysInTheSession() {
         claim(Holder.PREVIEW);
@@ -1242,7 +1114,7 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         assertTrue(done.isEmpty());
 
-        w.sentry = 2;   // 哨兵模式布防：环视留着（项目所有者 2026-10-27）
+        w.sentry = 2;
         w.screenOn = false;
         Decision d = round();
         assertEquals(Move.CLOSE, d.move);
@@ -1267,10 +1139,6 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.OutState.WANTED, ChannelRules.outState(w, surround, recS));
     }
 
-    /**
-     * 录着三路熄屏：环视先单独关（关座舱前先关环视，2.11.6），座舱一起关，环视开回来接着录；亮屏：座舱按开的次序一路一路回来
-     * （后座舱 → 前座舱），带着各自停放着的录制器的录像输出开 —— 不多改一次输出。
-     */
     @Test
     public void theCabinsLeaveAtDarkAndComeBackOneAtATimeWithTheirRecordersWhenLit() {
         claim(Holder.RECORDING);
@@ -1280,7 +1148,7 @@ public class ChannelRulesTest {
         streaming(front, recF);
         assertEquals(Move.IDLE, round().move);
 
-        w.sentry = 2;   // 哨兵模式布防：环视留着（项目所有者 2026-10-27）
+        w.sentry = 2;
         w.screenOn = false;
         Decision d = round();
         assertEquals(Collections.singletonList(SUR), d.keys);
@@ -1291,8 +1159,6 @@ public class ChannelRulesTest {
         assertEquals(Arrays.asList(REAR, FRONT), d.keys);
         assertEquals(Why.DARK_RELEASE, d.why);
         perform(d);
-        // 相机服务照例为我们这一关说一句「空闲」（我们引起的）。不说的话，开着时那一句「被占用（我们开着）」过了
-        // OWN_WORD_GRACE_MS 就只能算别人拿着（recognize），两路座舱被记成 TAKEN，亮屏也不开
         serviceSays(rear, true, true);
         serviceSays(front, true, true);
         d = round();
@@ -1327,14 +1193,10 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.OPEN, surround));
     }
 
-    /**
-     * 熄屏时开的录：座舱的录制器熄屏时不建（设计 v3.1 C4），亮屏才建 —— 开它之前等录像输出的 2 秒从它又要录像输出的那一轮算，
-     * 不是从开录那一刻（那早过了 2 秒，开了还得再改一次输出）。
-     */
     @Test
     public void theRecordOutputWaitCountsFromWhenTheLaneIsWantedAgain() {
         w.screenOn = false;
-        keptInDark();   // 哨兵模式布防：环视留着，接着录
+        keptInDark();
         claim(Holder.RECORDING);
         planAll();
         streaming(surround, recS);
@@ -1357,7 +1219,6 @@ public class ChannelRulesTest {
         assertEquals("录制器建好了：带着它开", set(recR), d.outputs);
     }
 
-    /** §7 解读 4：死输出排在开前面摘 —— 有一路待开、同时环视的预览死了，先摘环视的死预览。 */
     @Test
     public void deadOutputsAreRemovedBeforeOpening() {
         claim(Holder.PREVIEW);
@@ -1392,10 +1253,8 @@ public class ChannelRulesTest {
         assertEquals(set(Out.SINK), d.removed);
     }
 
-    /** 保持中的路被迫改输出（画布被收走）：留着的录像输出就是它的出帧口，照留，不换成出帧口。 */
     @Test
     public void aHeldLaneForcedToChangeKeepsItsRecordOutputInsteadOfTheSink() {
-        // 停了录像、主界面在后台：环视在保持，会话里带着停放的录像输出和预览
         streaming(surround, pvS, recS);
         surround.declared.remove(pvS);
         assertEquals(Move.IDLE, round().move);
@@ -1417,7 +1276,6 @@ public class ChannelRulesTest {
         streaming(rear, recR);
         streaming(front, recF);
         assertEquals(Move.IDLE, round().move);
-        // 停录：录制器停放，录像输出留在会话里
         drop(Holder.RECORDING);
         assertEquals(Move.IDLE, round().move);
         at(10_000);
@@ -1434,10 +1292,6 @@ public class ChannelRulesTest {
         assertEquals(2, done.size());
     }
 
-    /**
-     * §7.6（项目所有者 2026-10-11）：主界面重建（换日夜模式、换语言）时预览画面由我们留着 —— 撤回声明，SurfaceTexture 不放；
-     * 新界面接回同一个 SurfaceTexture，就是同一个输出。停录 → 重建 → 30 秒内再开录：通道零变动，录制器沿用。
-     */
     @Test
     public void aRecreatedMainScreenThatReattachesThePreviewChangesNothing() {
         claim(Holder.PREVIEW);
@@ -1470,10 +1324,6 @@ public class ChannelRulesTest {
         assertEquals("录制器沿用", set(pvS, recS), surround.session);
     }
 
-    /**
-     * 画布真被系统收走（没留住），新画布和再开录在调度的同一轮里到：每一路只有一次改输出 —— 摘死的预览、加新的，
-     * 录像输出（停放的录制器）照留，录制器沿用。
-     */
     @Test
     public void aCollectedCanvasAndANewOneCostOneApplyPerLaneAndKeepTheRecorder() {
         claim(Holder.PREVIEW);
@@ -1507,8 +1357,6 @@ public class ChannelRulesTest {
         assertTrue(rear.session.contains(recR));
         assertTrue(front.session.contains(recF));
     }
-
-    // ================================================================= 录像输出
 
     @Test
     public void aColdStartWithRecordingOpensEveryLaneWithItsRecordOutput() {
@@ -1560,9 +1408,6 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.APPLY));
     }
 
-    // ================================================================= 能用相机
-
-    /** 前台服务是后台起的：不开、不重开、不计次数；主界面回到前台以后照常。 */
     @Test
     public void aServiceStartedInTheBackgroundNeitherReopensNorCounts() {
         claim(Holder.MIRROR);
@@ -1591,12 +1436,6 @@ public class ChannelRulesTest {
         assertEquals(1, d.attempt);
     }
 
-    // ================================================================= 开失败、被拿走（§二.7）
-
-    /**
-     * 冷启动时车机还拿着相机 1（相机服务的缓存里没有它）：直接判 TAKEN，零次试开；
-     * 它回来、说空闲了，安静满 3 秒，只开一次。
-     */
     @Test
     public void aMissingCameraAtColdStartIsTakenWithoutTryingAndOpensOnceWhenFree() {
         claim(Holder.PREVIEW);
@@ -1627,13 +1466,9 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.OPEN, rear));
     }
 
-    /**
-     * 主动认只认别人的：相机服务说「被占用（我们开着）」、而我们刚关完它（0.5 秒以内，为这一关说的「空闲」还在路上），不算被拿走；
-     * 关完 0.5 秒还被占着，只能是别人 —— 那个「我们开着」只记说的那一刻（审查 2026-10-11）。
-     */
     @Test
     public void recognizesOnlyWhatOthersHold() {
-        rear.deviceSince = w.now - 100;   // 我们刚关完它
+        rear.deviceSince = w.now - 100;
         serviceSays(rear, false, true);
         serviceSays(front, false, false);
         w.lastOthersChangeAt = 0;
@@ -1653,12 +1488,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), event(Event.Type.RECOGNIZED).keys);
     }
 
-    /**
-     * 管线在同一个进程里重建（配置里开关了一路、换车型、退出后马上又开）：新的一份从没碰过这一路，读到的「被占用（我们开着）」
-     * 是旧的那一份开的时候记下的。旧的那一份那一轮还没结束（账本：被一轮占着）—— 算我们的，不开它、别的路照开；那一轮结束了，
-     * 账本记下我们关完的那一刻（{@link Lane#ourCloseAt}），之后 0.5 秒以内还算我们的（为这一关说的「空闲」可能还在路上）；
-     * 过了还被占着（原厂 360 拿着环视）—— 别人拿着，一次也不试开（§二.7，审查 2026-10-11；第 2 步：以前看「另一份管线还在关」那扇窗）。
-     */
     @Test
     public void anOldOursWordIsOursOnlyWhileItsRoundLivesAndJustAfterItsClose() {
         claim(Holder.PREVIEW);
@@ -1672,7 +1501,7 @@ public class ChannelRulesTest {
 
         at(1_000);
         surround.held = false;
-        surround.ourCloseAt = w.now;   // 旧的那一份那一轮关完、结束了
+        surround.ourCloseAt = w.now;
         round();
         assertNull("刚关完：还算我们的", surround.mark);
         at(1_000 + ChannelRules.OWN_WORD_GRACE_MS - 1);
@@ -1686,20 +1515,16 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.askDue(w));
     }
 
-    /**
-     * 排着的那一份管线每一轮只做认、放两步（{@link ChannelRules#settleMarks}，第 2 步审查 2026-10-30）：被别的程序拿着的、不在的认出来，
-     * 空出来的放开 —— 环视留不留不判、前座舱不去掉、登记表的变化不收，这几样留给换上以后它自己那一轮（{@link ChannelRules#settle}）。
-     */
     @Test
     public void aPendingPipelineOnlyRecognizesAndReleases() {
         claim(Holder.RECORDING);
         planAll();
         w.frontCabinOneShot = true;
         w.surroundInDark = ChannelRules.SurroundInDark.LIT;
-        w.screenOn = false;   // 通道刚算黑：settle 会判环视留不留、去掉前座舱
+        w.screenOn = false;
         w.sentry = 2;
-        serviceSays(rear, false, false);   // 车机拿着后座舱
-        front.absent = true;   // 前座舱不在
+        serviceSays(rear, false, false);
+        front.absent = true;
         List<Event> marks = ChannelRules.settleMarks(w);
         assertEquals(CameraTaken.Verdict.TAKEN, rear.mark);
         assertEquals(CameraTaken.Verdict.TAKEN, front.mark);
@@ -1714,23 +1539,19 @@ public class ChannelRulesTest {
         assertEquals("不判、不记保持", 0, rear.unwantedSince);
 
         at(1_000);
-        serviceSays(rear, true, false);   // 车机放开了后座舱
+        serviceSays(rear, true, false);
         marks = ChannelRules.settleMarks(w);
         assertNull(rear.mark);
         assertEquals(1, marks.size());
         assertEquals(Event.Type.RELEASED, marks.get(0).type);
         assertEquals(CameraTaken.Verdict.TAKEN, front.mark);
 
-        events = ChannelRules.settle(w);   // 换上以后它自己那一轮：那几样照判
+        events = ChannelRules.settle(w);
         assertEquals(ChannelRules.SurroundInDark.KEPT, w.surroundInDark);
         assertTrue(w.frontCabinRetired);
         assertTrue(w.changed.isEmpty());
     }
 
-    /**
-     * 这一份管线要换下去（管线重建，{@link World#retireSince}）：和退出一样只关、按次序关 —— 手上那一步做完，环视单独先关，
-     * 座舱再一起关；关的原因是「管线重建」；不开、不改、不救、不问；退出、车机要睡时原因照写它们自己的。
-     */
     @Test
     public void aRetiringPipelineClosesInOrderForARebuild() {
         claim(Holder.PREVIEW);
@@ -1758,7 +1579,6 @@ public class ChannelRulesTest {
         assertEquals("退出时照写退出", Why.EXIT, round().why);
     }
 
-    /** 1 是 TAKEN 时开 2，报 MAX_CAMERAS_IN_USE：判 BLOCKED、不计次数；1 放开了，两路一起放开，先开环视再开后座舱。 */
     @Test
     public void maxCamerasWhileAnotherIsTakenIsBlockedAndNotCounted() {
         claim(Holder.PREVIEW);
@@ -1799,7 +1619,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
     }
 
-    /** 开失败报错误 4：普通故障 —— 第一次开就算第 1 次，之后 12 秒一次，3 次歇 60 秒，3 轮停手。 */
     @Test
     public void error4RetriesEveryTwelveSecondsAndStopsAfterThreeRounds() {
         claim(Holder.MIRROR);
@@ -1833,10 +1652,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.excludedFromPhoto(w, surround));
     }
 
-    /**
-     * 报错误 3 / CAMERA_DISABLED（现在用不了相机），主界面不在前（前台服务是主界面在前时起的）：不计次数，等主界面回到前台。
-     * 主界面回到前台、又退到后台以后开的那一次再报，照样等。
-     */
     @Test
     public void cameraDisabledIsNotCountedAndWaitsForTheMainScreen() {
         w.mainForeground = false;
@@ -1871,11 +1686,6 @@ public class ChannelRulesTest {
         assertEquals(0, surround.ladder.attempts());
     }
 
-    /**
-     * 开的时候报「用不了相机」，而主界面从开之前到判的时候一直在前（隐私开关、策略禁用那种）：没什么可等，按普通故障走梯子 ——
-     * 算第 1 次，12 秒后重开（审查 2026-10-11：以前记下「用不了」、只等主界面「回到前台」那一下，主界面一直在前，就一直不开、
-     * 也不上梯子）。
-     */
     @Test
     public void cameraDisabledWithTheMainScreenInFrontAllAlongGoesOnTheLadder() {
         w.mainForeground = true;
@@ -1904,10 +1714,6 @@ public class ChannelRulesTest {
         assertEquals(2, d.attempt);
     }
 
-    /**
-     * 丢了、报「用不了相机」（错误 3，后台），关的那几秒里主界面回到了前台：判的时候要等的已经等到了 —— 不计次数、不记「用不了」，
-     * 当场重新开（审查 2026-10-11：以前记下「用不了」，可主界面「回到前台」那一下已经过去了，一直不开）。
-     */
     @Test
     public void aLossJudgedUnusableAfterTheMainScreenCameBackIsNotWaitedFor() {
         w.mainForeground = false;
@@ -1936,12 +1742,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    /**
-     * 开那一步满 15 秒没出画面、这一轮那一次 openCamera 一直没回音：算救援第 1 次，之后不救 —— 这时重开相机层只会合并掉，梯子白算一次
-     * （审查 2026-10-11）。开没返回照「关没返回」同一条（项目所有者 2026-10-29 Q1）：相机层的在途过了 60 秒（busySince 归 0，只管别的路
-     * 等多久）也不救、不计次数，10 分钟以后也一样；满 60 秒录像那一侧不再算它在起来。它回音了（开好了）就照常。
-     * 以前在途封顶一到就重开，算第 2 次（相机层作废那一轮、换一条相机线程开，2026-10-29 删）。
-     */
     @Test
     public void anOpeningLaneWhoseOpenNeverAnswersIsNeverRescued() {
         claim(Holder.MIRROR);
@@ -1966,14 +1766,13 @@ public class ChannelRulesTest {
         assertEquals("不计次数", 1, surround.ladder.attempts());
         assertFalse(surround.ladder.gaveUp());
 
-        opened(surround, set(mirror));   // 它终于回音了
+        opened(surround, set(mirror));
         frame(surround);
         assertEquals(Move.IDLE, round().move);
         assertTrue(ChannelRules.streaming(surround));
         assertFalse(ChannelRules.heldByClose(w, surround));
     }
 
-    /** 一个卡死的关最多占住通道 60 秒，之后按当时的状态判（大纲 §6 风险 5）。 */
     @Test
     public void aStuckLossStopsBlockingAfterSixtySecondsAndIsJudgedThen() {
         claim(Holder.PREVIEW);
@@ -1992,9 +1791,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(FRONT), d.keys);
     }
 
-    // ================================================================= 车机要睡、退出
-
-    /** 车机要睡：手上那一步最多再等 1 秒，然后按次序关（环视单独先关）；亮屏、这项事实清掉以后照常开。 */
     @Test
     public void headUnitSleepWaitsAtMostOneSecondThenClosesInOrder() {
         claim(Holder.PREVIEW);
@@ -2034,7 +1830,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    /** 退出：等手上那一步做完（没有 1 秒的宽限），再按次序关。 */
     @Test
     public void exitWaitsForTheStepInHandThenCloses() {
         claim(Holder.PREVIEW);
@@ -2074,8 +1869,6 @@ public class ChannelRulesTest {
         assertEquals(Why.EXIT, d.why);
     }
 
-    // ================================================================= 救援（§二.5）
-
     @Test
     public void rescuesTheSurroundFirst() {
         claim(Holder.PREVIEW);
@@ -2088,7 +1881,6 @@ public class ChannelRulesTest {
         assertEquals(Why.NO_PROGRESS, d.why);
     }
 
-    /** 第一次救、本会话出过画面才重建会话（便宜）；重建没用，12 秒后第 2 次就重开。 */
     @Test
     public void theFirstRescueRebuildsOnlyIfTheSessionHadStreamed() {
         claim(Holder.MIRROR);
@@ -2110,7 +1902,6 @@ public class ChannelRulesTest {
         assertEquals(2, d.attempt);
     }
 
-    /** 配好了却一帧都没出过：第一次救就重开（重建没有东西可排空，2026-10-08 实测环视一次 4–13 秒还报错）。 */
     @Test
     public void aSessionThatNeverStreamedIsReopenedAtTheFirstRescue() {
         claim(Holder.MIRROR);
@@ -2124,7 +1915,6 @@ public class ChannelRulesTest {
         assertEquals(Rescue.REOPEN, d.rescue);
         assertEquals(1, d.attempt);
 
-        // 缺了要的输出也一样：不改输出，第一次救就重开、带上它（2.11.4 第 1d 项）
         claim(Holder.RECORDING);
         w.recordPlan.add(SUR);
         surround.declared.add(recS);
@@ -2136,14 +1926,6 @@ public class ChannelRulesTest {
         assertEquals(0, count(Move.APPLY));
     }
 
-    // ================================================================= 本会话没出过画面的不改输出（2.11.4 第 1d 项）
-
-    /**
-     * 10-13 20:10 的回放（项目所有者 2026-10-14 批准：本会话没出过画面的，不改输出、不摘死输出；由救援重开时带上现在要的输出）：
-     * 后座舱只为录像开（主界面在后台），配好了、一帧不出；这 15 秒里主界面回到前台，要预览了。到点先开排在后面的前座舱，
-     * 再救后座舱：第 2 次、重开、带着预览和录像 —— 不在一帧不出的会话上改输出（那一下卡在 waitUntilIdle 4.8 秒、报错 4、
-     * 再关 6.2 秒，2.11.2 实测；10-12 20:04 环视、哨兵关着时也一样）。
-     */
     @Test
     public void replay1013_aSessionThatNeverFramedIsReopenedWithTheOutputsWantedNowNotReconfigured() {
         claim(Holder.RECORDING);
@@ -2157,14 +1939,14 @@ public class ChannelRulesTest {
         assertEquals(set(recR), d.outputs);
         startOnly(d);
         at(100);
-        opened(rear, d.outputs);   // 配好了，一帧不出
+        opened(rear, d.outputs);
         at(6_700);
-        claim(Holder.PREVIEW);     // 主界面回到前台：两路座舱要预览（环视的画布这里不声明，免得它也改一次输出）
+        claim(Holder.PREVIEW);
         rear.declared.add(pvR);
         front.declared.add(pvF);
         assertWait(Why.STEP, REAR, round());
 
-        rear.progressAgeMs = ChannelRules.STEP_MAX_MS - 100;   // 配好以来一点进展都没有
+        rear.progressAgeMs = ChannelRules.STEP_MAX_MS - 100;
         at(ChannelRules.STEP_MAX_MS);
         d = round();
         assertEquals("先往下走：排在后面的前座舱先开", Move.OPEN, d.move);
@@ -2182,7 +1964,6 @@ public class ChannelRulesTest {
         assertEquals("一帧不出的会话不改输出", 0, count(Move.APPLY));
     }
 
-    /** 本会话没出过画面的那一路，会话里的死输出也不摘：留给救援的重开丢掉（重开只带活着的、要的）。别的路照常。 */
     @Test
     public void aDeadOutputOnASessionThatNeverFramedIsLeftForTheReopenToDrop() {
         claim(Holder.PREVIEW);
@@ -2193,10 +1974,9 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
         startOnly(d);
         at(100);
-        opened(rear, d.outputs);   // 配好了，一帧不出
+        opened(rear, d.outputs);
         rear.progressAgeMs = ChannelRules.STEP_MAX_MS - 100;
         at(ChannelRules.STEP_MAX_MS);
-        // 主界面换了一块画布：旧的那一块被系统收走（会话里那个死了），新的声明了
         rear.dead.add(pvR);
         rear.declared.remove(pvR);
         Out pvR2 = new Out(Kind.PREVIEW, "preview-1b");
@@ -2208,7 +1988,6 @@ public class ChannelRulesTest {
         assertEquals(0, count(Move.APPLY));
     }
 
-    /** 第一帧晚到了（开那一步已经到点）：本会话出过画面了，缺的输出照常由改输出加上，不重开。 */
     @Test
     public void aLateFirstFrameMakesTheSessionReconfigurableAgain() {
         claim(Holder.PREVIEW);
@@ -2216,7 +1995,7 @@ public class ChannelRulesTest {
         streaming(front, pvF);
         rear.device = Device.OPEN;
         rear.deviceSince = w.now;
-        configured(rear, set(Out.SINK));   // 只为拍照开着的那种：带出帧口，配好了，还没出过画面
+        configured(rear, set(Out.SINK));
         rear.declared.add(pvR);
         assertEquals("没出过画面：不改输出，也还不到救的时候", Move.IDLE, round().move);
         at(3_000);
@@ -2229,14 +2008,6 @@ public class ChannelRulesTest {
         assertEquals(set(Out.SINK), d.removed);
     }
 
-    // ================================================================= 在关的设备是在途（2.11.4 第 1c 项）
-
-    /**
-     * 救援的重开（第 2b 步：先下达关）15 秒到点、旧设备还在关（重开的关那一半）：照样是在途，别的路一步都不动（项目所有者 2026-10-14 批准：
-     * 在关旧设备的相机是在途，不管它属于哪一步，到点也不放过，封顶 60 秒 —— 和丢了之后的那一次关同一条规矩）。10-13 19:55:29
-     * 那一次关了 14.0 秒，离到点只差 1 秒；2.10.x 的强制重开关到过 21.4 秒。这一步到点了，开的那一半不再下达；关完了这一路关着，
-     * 交给平常的规矩：排着的前座舱照开的次序先开，后座舱照救援梯子再救。
-     */
     @Test
     public void aCameraStillClosingItsOldDeviceIsInFlightAfterItsStepTimesOut() {
         claim(Holder.RECORDING);
@@ -2246,7 +2017,7 @@ public class ChannelRulesTest {
         rear.declared.add(recR);
         rear.device = Device.OPEN;
         rear.deviceSince = w.now;
-        configured(rear, set(recR));   // 配好了，一帧不出
+        configured(rear, set(recR));
         rear.progressAgeMs = CameraLiveness.STUCK_MS;
         Decision d = round();
         assertEquals(Move.RESCUE, d.move);
@@ -2256,7 +2027,6 @@ public class ChannelRulesTest {
         assertEquals(Device.CLOSING, rear.device);
         assertTrue(rear.reopenClose);
 
-        // 这期间前座舱也要了：它排着
         w.recordPlan.add(FRONT);
         front.declared.add(recF);
         assertWait(Why.STEP, REAR, round());
@@ -2269,7 +2039,6 @@ public class ChannelRulesTest {
         assertWait(Why.BUSY, REAR, round());
         assertEquals("旧设备还在关：前座舱不开", 1, done.size());
 
-        // 旧设备关完了（20.0 秒）：这一步早结束了，开的那一半不再下达 —— 排着的前座舱照开的次序先开
         at(20_000);
         closed(rear);
         d = round();
@@ -2284,19 +2053,13 @@ public class ChannelRulesTest {
         assertEquals(2, d.attempt);
     }
 
-    /**
-     * 在关的设备一直关不完（上一轮晚到的设备在就地关、卡住了：那一轮一直不结束，账本上后座舱被它占着）：别的路最多等 60 秒（在途封顶），
-     * 之后照常动 —— 前座舱 60 秒时开；后座舱那一轮结束之前不开、不救、不计次数，10 分钟以后也一样（项目所有者 2026-10-28、10-29：
-     * 我们上一次关它还没返回，谁都不开它，不设时限）。60 秒以内录像那一侧照旧算它在起来，满 60 秒不再算（{@link ChannelRules#cannotOpen}）。
-     * 那一轮结束了照常开。以前 60 秒一到后座舱和别的路一起照常开（一台相机两个句柄）。
-     */
     @Test
     public void anOldDeviceThatNeverFinishesClosingHoldsOnlyItsOwnLane() {
         claim(Holder.PREVIEW);
         streaming(surround, pvS);
         front.declared.add(pvF);
         rear.declared.add(pvR);
-        rear.held = true;   // 晚到的设备在就地关（上一轮的相机线程上）：那一轮还没结束
+        rear.held = true;
         rear.outstandingSince = w.now;
         rear.closingSince = w.now;
         assertWait(Why.BUSY, REAR, round());
@@ -2322,7 +2085,7 @@ public class ChannelRulesTest {
         assertFalse("没人要了：不算在等它", ChannelRules.heldByClose(w, rear));
         claim(Holder.PREVIEW);
 
-        rear.held = false;   // 那一轮结束了
+        rear.held = false;
         rear.outstandingSince = 0;
         rear.closingSince = 0;
         d = round();
@@ -2331,11 +2094,6 @@ public class ChannelRulesTest {
         assertFalse(ChannelRules.cannotOpen(w, rear));
     }
 
-    /**
-     * 同 {@link #aCameraStillClosingItsOldDeviceIsInFlightAfterItsStepTimesOut}，旧设备那一次关（重开的关那一半）一直没返回（项目所有者 2026-10-28）：
-     * 别的路等满 60 秒照常动（前座舱开）；后座舱被它自己那一轮占着，返回之前不再救、不计次数（3 分钟以后也一样）；
-     * 关返回了，后座舱照救援梯子再救（关着的一路照开那样开），开好出了画面。
-     */
     @Test
     public void aCameraWhoseOldDeviceNeverFinishesClosingHoldsOnlyItself() {
         claim(Holder.RECORDING);
@@ -2345,13 +2103,13 @@ public class ChannelRulesTest {
         rear.declared.add(recR);
         rear.device = Device.OPEN;
         rear.deviceSince = w.now;
-        configured(rear, set(recR));   // 配好了，一帧不出
+        configured(rear, set(recR));
         rear.progressAgeMs = CameraLiveness.STUCK_MS;
         Decision d = round();
         assertEquals(Move.RESCUE, d.move);
         assertEquals(Rescue.REOPEN, d.rescue);
         int attempts = rear.ladder.attempts();
-        startOnly(d);   // 关的那一半：这一轮摘下了、在关（账本），返回之前谁都不开它
+        startOnly(d);
         w.recordPlan.add(FRONT);
         front.declared.add(recF);
 
@@ -2366,7 +2124,7 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.heldByClose(w, rear));
         assertTrue("关了、还没结束的那一轮：被它占着", ChannelRules.camHeld(rear));
 
-        rear.busySince = 0;   // 相机层那一下关的在途也过了 60 秒（只管别的路等多久）
+        rear.busySince = 0;
         rear.progressAgeMs = 3 * 60_000;
         at(3 * 60_000);
         assertEquals(Move.IDLE, run().move);
@@ -2374,7 +2132,6 @@ public class ChannelRulesTest {
         assertEquals("不计次数", attempts, rear.ladder.attempts());
         assertFalse(rear.ladder.gaveUp());
 
-        // 关返回了：后座舱关着，照救援梯子再救（关着的一路照开那样开），开好出了画面
         closed(rear);
         d = round();
         assertEquals(Move.RESCUE, d.move);
@@ -2387,9 +2144,6 @@ public class ChannelRulesTest {
         assertFalse(ChannelRules.heldByClose(w, rear));
     }
 
-    // ================================================================= 救援重开分两半（第 2b 步，项目所有者 2026-10-29）
-
-    /** 后座舱开着、配好了一帧不出、8 秒没进展：第一次救就重开（这一路手上有设备）。返回规则出的那一步，还没照做。 */
     private Decision stuckRearReopen() {
         claim(Holder.PREVIEW);
         streaming(surround, pvS);
@@ -2397,7 +2151,7 @@ public class ChannelRulesTest {
         rear.declared.add(pvR);
         rear.device = Device.OPEN;
         rear.deviceSince = w.now;
-        configured(rear, set(pvR));   // 配好了，一帧不出
+        configured(rear, set(pvR));
         rear.progressAgeMs = CameraLiveness.STUCK_MS;
         Decision d = round();
         assertEquals(Move.RESCUE, d.move);
@@ -2406,11 +2160,6 @@ public class ChannelRulesTest {
         return d;
     }
 
-    /**
-     * 手上有设备的一路，重开分两半：这一步先下达关（这一路记成在关）；关完的那一声到了、账本上那一轮还没结束 —— 不开；那一轮结束了，
-     * 离下达关还不到 300 ms 就等到那一刻（关得比 300 ms 快）；然后同一步里下达开，带着这一步的输出，只这一次。这一步的开始照旧，
-     * 出了第一帧才算完。
-     */
     @Test
     public void aReopenClosesFirstThenOpensInTheSameStepOnceTheRoundEndedAndTheGapPassed() {
         Decision d = stuckRearReopen();
@@ -2423,10 +2172,10 @@ public class ChannelRulesTest {
         assertWait(Why.STEP, REAR, round());
 
         at(100);
-        rear.device = Device.CLOSED;   // 关完的那一声到了，账本上那一轮还没结束（还有一台在关）
+        rear.device = Device.CLOSED;
         rear.deviceSince = w.now;
         assertWait(Why.STEP, REAR, round());
-        closed(rear);                  // 那一轮结束了
+        closed(rear);
         Decision wait = round();
         assertWait(Why.STEP, REAR, wait);
         assertEquals("关完了，等到离下达关满 300 ms", ChannelRules.REOPEN_GAP_MS - 100, wait.ms);
@@ -2457,7 +2206,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.streaming(rear));
     }
 
-    /** 关得比 300 ms 慢（5 秒）：关完、那一轮结束的这一轮就下达开 —— 和以前相机层「关完旧的，满 300 ms 才开新的」同一个时刻。 */
     @Test
     public void aSlowCloseHalfIsFollowedByTheOpenHalfAtOnce() {
         Decision d = stuckRearReopen();
@@ -2474,10 +2222,6 @@ public class ChannelRulesTest {
         assertEquals("封顶照旧从下达关算", Outcome.TIMED_OUT, ChannelRules.outcome(w));
     }
 
-    /**
-     * 关的那一半关完、开的那一半下达之前，该开的样子不在了：开的那一半不再下达，这一步当场结束（不等到点、不等那 300 ms），这一路关着，
-     * 交给平常的规矩 —— 退出、管线换下去、车机要睡、用不了相机、屏幕不知道黑没黑、没人要了、黑着没在开车的座舱。
-     */
     @Test
     public void theOpenHalfIsDroppedOnExit() {
         assertOpenHalfDropped(() -> w.exitSince = w.now, Why.EXIT);
@@ -2526,13 +2270,12 @@ public class ChannelRulesTest {
         assertTrue("关着的座舱在黑屏里放开，不开", ChannelRules.releasedByDark(w, rear));
     }
 
-    /** R8 那一道不管在开车时：黑着、在开车，开的那一半照下；两半之间那一下关着也不算熄屏放开。 */
     @Test
     public void whileDrivingTheOpenHalfOfADarkCabinIsStillIssued() {
         Decision d = stuckRearReopen();
         startOnly(d);
         w.driving = true;
-        w.screenDark = true;   // 黑了还不到 30 秒
+        w.screenDark = true;
         at(100);
         closed(rear);
         assertFalse("两半之间：还在我们的一步里", ChannelRules.releasedByDark(w, rear));
@@ -2542,13 +2285,8 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.Half.OPEN, open.half);
     }
 
-    /** 最近一次 {@link #assertOpenHalfDropped} 里，这一步结束之后规则出的那一步。 */
     private Decision lastDecision;
 
-    /**
-     * 关的那一半 50 ms 就关完了，{@code change} 之后：开的那一半不再下达（{@code why}），这一步当场结束，这一路关着，梯子上那一次照旧算过
-     * （没人要了的照旧归零）。记下这一步结束之后的那一步（{@link #lastDecision}）。
-     */
     private void assertOpenHalfDropped(Runnable change, Why why) {
         Decision d = stuckRearReopen();
         startOnly(d);
@@ -2564,7 +2302,6 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.RESCUE, rear));
     }
 
-    /** 开的那一半开不起来：算救援里的重开开不起来（{@code Origin.REOPEN}），救的时候算过次数，不再算。 */
     @Test
     public void anOpenHalfThatFailsIsAReopenFailure() {
         Decision d = stuckRearReopen();
@@ -2585,7 +2322,6 @@ public class ChannelRulesTest {
         assertEquals("救的时候算过了", attempts, rear.ladder.attempts());
     }
 
-    /** 关着的一路（丢了、判成普通故障）的重开不分两半：照开那样下达一轮，这一路记成在开。 */
     @Test
     public void aReopenOfAClosedLaneIsAPlainOpen() {
         claim(Holder.PREVIEW);
@@ -2607,17 +2343,13 @@ public class ChannelRulesTest {
         assertFalse(rear.reopenClose);
     }
 
-    /**
-     * 两半之间那一下（关完了、开的那一半还没下达）相机服务说的话算我们的：主线程卡了一下、离关完早过了 500 ms，那一句「被占用」也不认成别人拿着，
-     * 不在列表里也不认 —— 和以前整个重开都记成在开一样；开的那一半照下，开不起来再判。
-     */
     @Test
     public void aWordInTheGapBetweenTheHalvesStaysOurs() {
         Decision d = stuckRearReopen();
         startOnly(d);
         at(100);
         closed(rear);
-        serviceSays(rear, false, true);   // 「被占用」：说的时候这一路在两半之间（调度说在途 —— 分类算我们的，不挡安静）
+        serviceSays(rear, false, true);
         rear.absent = true;
         at(900);
         Decision open = round();
@@ -2633,17 +2365,13 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.Failure.Origin.REOPEN, event(Event.Type.JUDGED).failure.origin);
     }
 
-    /**
-     * 相机服务说「空闲」放不开被一轮占着的那一台（项目所有者 2026-10-28；同一个进程里问相机服务只是读本进程的缓存，我们还开着的相机也被报过空闲）：
-     * 管线重建后的新一份里后座舱关着，旧的那一份那一轮关它一直没返回 —— 相机服务说它空闲了，安静满 3 秒也不开；那一轮结束了才开。
-     */
     @Test
     public void aFreeWordDoesNotReleaseAHeldCamera() {
         claim(Holder.PREVIEW);
         streaming(surround, pvS);
         streaming(front, pvF);
         rear.declared.add(pvR);
-        rear.held = true;   // 旧的那一份关它，已经关了 60 秒
+        rear.held = true;
         rear.outstandingSince = w.now - ChannelRules.IN_FLIGHT_MAX_MS;
         rear.closingSince = rear.outstandingSince;
         serviceSays(rear, true, false);
@@ -2662,10 +2390,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
     }
 
-    /**
-     * 关着等救的一路（丢了、判成普通故障），这一台被一轮占着（另一份管线的那一轮一直没结束）：不救、不计次数，梯子不往前走 ——
-     * 10 分钟里不会歇 60 秒、不会停手；那一轮结束了照常救，第一次救就是第 1 次（项目所有者 2026-10-28、10-29）。
-     */
     @Test
     public void aHeldLaneIsNeitherRescuedNorCounted() {
         claim(Holder.PREVIEW);
@@ -2673,7 +2397,7 @@ public class ChannelRulesTest {
         ChannelRules.lossStarted(w, rear, CameraTaken.Reason.ofDeviceError(DEVICE_ERROR));
         at(1_000);
         ChannelRules.lossClosed(w, rear);
-        rear.held = true;   // 那一轮结束了，可这一台上又有一轮没结束（另一份管线的）
+        rear.held = true;
         rear.outstandingSince = w.now;
         rear.closingSince = w.now;
         serviceSays(rear, true, true);
@@ -2699,15 +2423,10 @@ public class ChannelRulesTest {
         assertEquals(1, d.attempt);
     }
 
-    /**
-     * 关着的一路，相机服务说「被占用（我们引起的）」，而这一台被一轮占着（任何一份管线的）：那一句还算我们的，不认成别人拿着 ——
-     * 那一轮结束之前我们的连接可能还挂在相机服务里（项目所有者 2026-10-28；以前旧的那一份关卡住超过 60 秒，新的一份就把它认成别人拿着）。
-     * 结束了还被占着，才是别人。
-     */
     @Test
     public void aBusyWordWhileTheCameraIsHeldIsStillOurs() {
-        rear.deviceSince = w.now - 120_000;    // 早就关着（新的一份管线从没动过它）
-        rear.held = true;                       // 旧的那一份关它，两分钟了还没返回
+        rear.deviceSince = w.now - 120_000;
+        rear.held = true;
         rear.outstandingSince = w.now - 120_000;
         rear.closingSince = rear.outstandingSince;
         serviceSays(rear, false, true);
@@ -2724,10 +2443,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), event(Event.Type.RECOGNIZED).keys);
     }
 
-    /**
-     * 开着的一路卡住了（8 秒没进展），账本上它这一台的那一轮却不是它手上那一轮（被占着：不该有的样子，SingleCamera 里同一台相机不会同时有两轮）：
-     * 只许重建会话（不开新句柄），不重开 —— 重建过了还没救回来的，不再动它，不计次数（第 1 步「轮次 + 账本」）。
-     */
     @Test
     public void anOpenHeldLaneIsOnlyRebuiltNeverReopened() {
         claim(Holder.PREVIEW);
@@ -2740,18 +2455,13 @@ public class ChannelRulesTest {
         assertEquals("本会话出过画面：第一次救重建会话，不开新句柄", Rescue.REBUILD, d.rescue);
         perform(d);
         assertEquals(Move.IDLE, round().move);
-        rear.firstFrameAt = 0;   // 重建了还是一帧不出
+        rear.firstFrameAt = 0;
         rear.progressAgeMs = CameraLiveness.STUCK_MS + CameraLiveness.RETRY_GAP_MS;
         at(CameraLiveness.RETRY_GAP_MS);
         assertEquals("不重开", Move.IDLE, run().move);
         assertEquals(1, count(Move.RESCUE, rear));
     }
 
-    /**
-     * 这一路手上那一轮的 openCamera 一直没回音：开那一步 15 秒到点照旧先往下走（别的路照常开，它算救援第 1 次）；它自己不救、不计次数 ——
-     * 相机层的在途过了 60 秒（busySince 归 0，只管别的路等多久）也一样（{@link Lane#outstandingSince}：开没返回照「关没返回」同一条，
-     * 项目所有者 2026-10-29 Q1）；满 60 秒录像那一侧不再算它在起来。这一路手上那一轮不算被占着。
-     */
     @Test
     public void anOwnOpenStillOutstandingIsNeverRescuedAndTheOthersGoOn() {
         claim(Holder.PREVIEW);
@@ -2771,7 +2481,7 @@ public class ChannelRulesTest {
         perform(d);
 
         at(ChannelRules.IN_FLIGHT_MAX_MS + 10_000);
-        rear.busySince = 0;   // 相机层的在途过了 60 秒
+        rear.busySince = 0;
         rear.progressAgeMs = ChannelRules.IN_FLIGHT_MAX_MS + 10_000;
         assertEquals(Move.IDLE, run().move);
         assertEquals("不救", 0, count(Move.RESCUE, rear));
@@ -2789,7 +2499,6 @@ public class ChannelRulesTest {
         assertEquals(0, surround.ladder.attempts());
     }
 
-    /** 登记表变了，停手的那一路从头救（项目所有者 2026-10-10）。 */
     @Test
     public void aRegisterChangeLiftsAStop() {
         claim(Holder.MIRROR);
@@ -2811,10 +2520,6 @@ public class ChannelRulesTest {
         assertEquals(1, d.attempt);
     }
 
-    /**
-     * 只给「谁要它」变了的那一路解除停手（2026-10-20 审查，车主批）：盲区画面只要环视，它登记、放开不解除停手的座舱；
-     * 主界面重新登记预览，要它的座舱解除。停了再开录并成一轮也算变了。
-     */
     @Test
     public void onlyAChangeAmongItsOwnWantersLiftsAStop() {
         claim(Holder.PREVIEW);
@@ -2834,7 +2539,7 @@ public class ChannelRulesTest {
         assertEquals(Condition.GAVE_UP, ChannelRules.condition(rear));
 
         drop(Holder.PREVIEW);
-        claim(Holder.PREVIEW);   // 放开又登记，并成一轮
+        claim(Holder.PREVIEW);
         round();
         Event lifted = event(Event.Type.STOP_LIFTED);
         assertNotNull("要它的预览变过：解除", lifted);
@@ -2842,7 +2547,6 @@ public class ChannelRulesTest {
         assertEquals(Event.Cause.NEEDS_CHANGED, lifted.cause);
     }
 
-    /** §7.4（项目所有者 2026-10-11）：停手之后，相机服务报它「空闲」、或者亮屏，也解除停手、从头救。 */
     @Test
     public void theServiceSayingFreeOrTheScreenComingOnLiftsAStop() {
         claim(Holder.MIRROR);
@@ -2874,12 +2578,6 @@ public class ChannelRulesTest {
         assertEquals(1, d.attempt);
     }
 
-    // ================================================================= 现场回放（diag_15_bb.txt，10-10；09-27 的冲突）
-
-    /**
-     * (a) 10-10 07:22（:149-166）：录着三路、主界面最小化，车机拿走后座舱相机 1。关它的 5.4 秒里相机 0 和 2 一步都不动；
-     * 关完判 TAKEN；07:31:22 报「1 空闲」之后至少等 3 秒，相机 1 单独开。
-     */
     @Test
     public void replayA_rearCabinTakenWhileRecording() {
         claim(Holder.RECORDING);
@@ -2926,7 +2624,6 @@ public class ChannelRulesTest {
         assertEquals(set(recR), d.outputs);
     }
 
-    /** (b) 10-10 07:51:16（:209-211）：「1 空闲」比关返回早 5 ms 到 —— 关完再判，它就是最后一句：普通故障，按救援的节奏重开。 */
     @Test
     public void replayB_freeSaidJustBeforeTheCloseReturnsIsOrdinary() {
         claim(Holder.PREVIEW);
@@ -2950,10 +2647,6 @@ public class ChannelRulesTest {
         assertEquals(1, d.attempt);
     }
 
-    /**
-     * (c) 10-10 08:56:57–08:57:13（:302-323）：我们开着相机 2 时相机服务报了一句「2 空闲」（乱报），之后 2 出错误 4 ——
-     * 最后一句是空闲、错误 4 不属于「被占用」一类：普通故障，按救援的节奏重开（不因为 1 被拿着就判 BLOCKED）。
-     */
     @Test
     public void replayC_error4AfterASpuriousFreeIsOrdinary() {
         claim(Holder.RECORDING);
@@ -2989,7 +2682,6 @@ public class ChannelRulesTest {
         assertEquals(Rescue.REOPEN, d.rescue);
     }
 
-    /** (d) 10-10 09:00:18（:329-330）：1 放开和一句假的「2 空闲」同时到 → 安静满 3 秒后，1 单独开。 */
     @Test
     public void replayD_aReleaseTogetherWithASpuriousFreeOpensTheRearAloneAfterQuiet() {
         claim(Holder.RECORDING);
@@ -3020,10 +2712,6 @@ public class ChannelRulesTest {
         assertEquals("只开了 1", 1, count(Move.OPEN));
     }
 
-    /**
-     * (e) 09-27 的冲突：别的程序拿走相机 1，相机服务几毫秒内把我们的相机 2 断开（1 和 2 同时只能开一路）。
-     * 等两路都关完一起判、先判 TAKEN：1 TAKEN，2 BLOCKED，一次也不试开；两路都空出来以后，先开环视，再开后座舱。
-     */
     @Test
     public void replayE_aHandoverConflictBlocksTheSurroundUntilBothAreFree() {
         claim(Holder.PREVIEW);
@@ -3077,8 +2765,6 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.OPEN, rear));
     }
 
-    // ================================================================= 问（只问，不开）
-
     @Test
     public void asksEveryThirtySecondsOnlyWhileATakenLaneIsWanted() {
         claim(Holder.PREVIEW);
@@ -3114,8 +2800,6 @@ public class ChannelRulesTest {
         at(50_000);
         assertFalse(ChannelRules.askDue(w));
     }
-
-    // ================================================================= 一步做完没有
 
     @Test
     public void anOpenIsDoneOnItsFirstFrameAndFailedOnAnOpenFailure() {
@@ -3159,7 +2843,6 @@ public class ChannelRulesTest {
         assertEquals(Outcome.DONE, ChannelRules.outcome(w));
     }
 
-    /** 改输出卡在配会话里（相机层一直没回来）：到点不再改第二次，没进展满 8 秒由救援接手。 */
     @Test
     public void aStuckApplyIsNotRepeatedAndTheRescueTakesOver() {
         claim(Holder.PREVIEW);
@@ -3179,8 +2862,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
         assertEquals(1, count(Move.APPLY));
     }
-
-    // ================================================================= 状态、身份、常量
 
     @Test
     public void conditionAndPhotoExclusion() {
@@ -3207,11 +2888,6 @@ public class ChannelRulesTest {
         assertFalse(ChannelRules.excludedFromPhoto(w, surround));
     }
 
-    /**
-     * 拍照不等卡住的那一台（2026-10-29）：它这一台那一轮满 60 秒还有开或关没返回，那一下返回之前它不会开，也不会被救到停手 ——
-     * 不拍、不白等 10 秒。拍照刚登记、还没人要它的那一下也算（{@link ChannelRules#roundStuck} 不看谁要）；60 秒以内照等；
-     * 那一轮结束了照拍。
-     */
     @Test
     public void aPhotoDoesNotWaitForALaneWhoseRoundIsStuck() {
         rear.held = true;
@@ -3225,16 +2901,12 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.excludedFromPhoto(w, rear));
         assertEquals("不会被救到停手", Condition.BRINGING_UP, ChannelRules.condition(rear));
 
-        rear.held = false;   // 那一轮结束了
+        rear.held = false;
         rear.outstandingSince = 0;
         rear.closingSince = 0;
         assertFalse(ChannelRules.excludedFromPhoto(w, rear));
     }
 
-    /**
-     * 熄屏拍照（设计 v3.1 C4；项目所有者 2026-10-27）：通道算黑、没在开车时不为拍照开相机 —— 不在出画面的一路都不拍、不白等 10 秒、
-     * 不算在该拍的里面，一路都没有就当场收尾；在出画面的照拍（一般是留着的环视）。在开车时和以前一样：座舱熄屏放开，只开环视。
-     */
     @Test
     public void aDarkPhotoOpensNothingAndUsesOnlyAStreamingSurround() {
         w.screenOn = false;
@@ -3249,7 +2921,7 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, run().move);
         assertTrue(done.isEmpty());
 
-        w.driving = true;   // 在开车：和以前一样，只开环视
+        w.driving = true;
         assertFalse(ChannelRules.excludedFromPhoto(w, surround));
         assertTrue(ChannelRules.excludedFromPhoto(w, rear));
         assertEquals(Move.IDLE, run().move);
@@ -3264,14 +2936,10 @@ public class ChannelRulesTest {
         assertFalse("还在出画面的照拍", ChannelRules.excludedFromPhoto(w, rear));
     }
 
-    /**
-     * 大纲 §0 的名词：会话里的输出算要的、留着的、死的 —— 诊断报告、卡顿现场、关相机那一行（「带走留着的输出」）照它分。
-     * 只是分类：留着的不为它改会话（上面「减输出能拖就拖」那几条）。
-     */
     @Test
     public void sessionOutputsAreWantedKeptOrDead() {
         claim(Holder.PREVIEW);
-        streaming(surround, pvS, recS);   // 停录后留着的录像输出（录制器停放着，还声明着）
+        streaming(surround, pvS, recS);
         assertEquals(ChannelRules.OutState.WANTED, ChannelRules.outState(w, surround, pvS));
         assertEquals("没人要了、消费者还活着：留着", ChannelRules.OutState.KEPT, ChannelRules.outState(w, surround, recS));
         claim(Holder.RECORDING);
@@ -3285,7 +2953,6 @@ public class ChannelRulesTest {
         assertEquals("出帧口在会话里就算要的", ChannelRules.OutState.WANTED, ChannelRules.outState(w, rear, Out.SINK));
     }
 
-    /** 输出按消费者认（§7.6）：同一块画布再声明一次还是同一个输出，换了画布才是另一个。 */
     @Test
     public void outputsAreIdentifiedByTheirConsumer() {
         Object canvas = new Object();
@@ -3306,7 +2973,6 @@ public class ChannelRulesTest {
         assertEquals(Arrays.asList(SUR, REAR, FRONT), keys);
     }
 
-    /** 大纲 §2 1a 的常量表；退出、唤醒锁的上限由常量算出来。 */
     @Test
     public void constantsFollowTheTable() {
         assertEquals(2_000L, ChannelRules.TICK_MS);
@@ -3333,19 +2999,11 @@ public class ChannelRulesTest {
         assertEquals(3, CameraLiveness.MAX_CYCLES);
     }
 
-    // ================================================================= 熄屏放开相机（项目所有者 2026-10-27）
-
-    /**
-     * 环视这一段熄屏留不留（{@link ChannelRules#judgeSurroundInDark}）的整张表：照亮着算、通道刚算黑那一下（R1、R3）、
-     * 之后读到关（R5）、变成开或布防（R4）、读不到不变（R3）、车机要睡（R6，屏幕不知道也照判、上一次读数不动）、
-     * 屏幕不知道时不判（R10）、在开车照亮着算。
-     */
     @Test
     public void surroundInDarkFollowsItsTable() {
         final ChannelRules.SurroundInDark LIT = ChannelRules.SurroundInDark.LIT;
         final ChannelRules.SurroundInDark KEPT = ChannelRules.SurroundInDark.KEPT;
         final ChannelRules.SurroundInDark RELEASED = ChannelRules.SurroundInDark.RELEASED;
-        //     名字                       原来      亮着   安卓熄屏 知道   开车   哨兵 上一次 → 之后      上一次  事件
         row("亮着：照亮着算，记下读数", LIT, true, false, true, false, 0, null, LIT, 0, null);
         row("亮着：读不到不动上一次", LIT, true, false, true, false, null, 2, LIT, 2, null);
         row("通道刚算黑，布防：留着", LIT, false, false, true, false, 2, 0, KEPT, 2, Event.Cause.DARK_ONSET);
@@ -3385,7 +3043,7 @@ public class ChannelRulesTest {
         w.driving = driving;
         w.sentry = sentry;
         w.lastSentry = last;
-        w.surroundCause = Event.Cause.SENTRY_ON;   // 上一轮留下的：每一轮重算
+        w.surroundCause = Event.Cause.SENTRY_ON;
         List<Event> out = new ArrayList<>();
         ChannelRules.judgeSurroundInDark(w, out);
         assertEquals(name, want, w.surroundInDark);
@@ -3395,7 +3053,6 @@ public class ChannelRulesTest {
         assertEquals(name + "：发给录像协调器的原因和那一行同一个", wantCause, w.surroundCause);
     }
 
-    /** 没有环视那一路（管线重建、各路还没交）：不报那一行，原因照记 —— 通道的决定连同原因照样发给录像协调器。 */
     @Test
     public void theSurroundCauseIsKeptWithoutASurroundLane() {
         World bare = new World(new ArrayList<>());
@@ -3412,10 +3069,6 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.SurroundInDark.KEPT, ChannelRules.surroundVerdict(bare));
     }
 
-    /**
-     * 通道对环视的熄屏决定（{@link ChannelRules#surroundVerdict}，发给录像协调器）：通道没算黑、或者在开车 → LIT；
-     * 算黑、没在开车 → 留着（含「熄屏持续录制」开着）是 KEPT，不然 RELEASED。环视「熄屏放开」就是 RELEASED 那一个 —— 每一种组合都一样。
-     */
     @Test
     public void theSurroundVerdictIsTheReleaseDecisionNamed() {
         for (boolean lit : new boolean[]{true, false}) {
@@ -3440,10 +3093,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /**
-     * R1：通道刚算黑那一下，环视留着要三样 ——「熄屏持续录制」开着、哨兵模式开或布防、录像要它；少一样就和座舱同一轮放开
-     * （录像不要它时留着也不开，开了录再开）。八种组合。
-     */
     @Test
     public void theSurroundIsKeptAtThirtySecondsOnlyWithSettingSentryAndRecording() {
         for (boolean keep : new boolean[]{true, false}) {
@@ -3472,15 +3121,14 @@ public class ChannelRulesTest {
         }
     }
 
-    /** R2：黑了不到 30 秒哨兵模式变了，什么都不动，等 30 秒那一下照那时的读数判 —— 两个方向都一样。 */
     @Test
     public void aSentryChangeInTheFirstThirtySecondsWaitsForTheDecision() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         streaming(surround, recS);
         w.sentry = 2;
         assertEquals(Move.IDLE, round().move);
-        w.screenDark = true;   // 屏幕真黑了，通道还照亮着算
+        w.screenDark = true;
         w.sentry = 0;
         assertEquals("黑了不到 30 秒：不判、不动", Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.LIT, w.surroundInDark);
@@ -3497,7 +3145,7 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         w.screenDark = true;
         assertEquals(Move.IDLE, round().move);
-        w.sentry = 2;   // 黑了 10 秒远程打开哨兵模式
+        w.sentry = 2;
         assertEquals(Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.LIT, w.surroundInDark);
         w.screenOn = false;
@@ -3506,18 +3154,17 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.wanted(w, surround));
     }
 
-    /** R3：通道刚算黑时哨兵模式读不到算没开 —— 放开；留着之后读不到不算关，环视一直录。 */
     @Test
     public void anUnreadableSentryAtThirtySecondsReleases_butNeverClosesAKeptSurround() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         streaming(surround, recS);
         w.sentry = 2;
         assertEquals(Move.IDLE, round().move);
         w.screenOn = false;
         assertEquals(Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.KEPT, w.surroundInDark);
-        w.sentry = null;   // 10-24 15:43:58：哨兵模式读不到 60 秒
+        w.sentry = null;
         at(60_000);
         assertEquals("留着的不算关", Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.KEPT, w.surroundInDark);
@@ -3527,7 +3174,7 @@ public class ChannelRulesTest {
         w.screenOn = true;
         at(120_000);
         assertEquals(Move.IDLE, round().move);
-        w.screenOn = false;   // 又黑满 30 秒，这时读不到
+        w.screenOn = false;
         Decision d = round();
         assertEquals("读不到算没开：放开", ChannelRules.SurroundInDark.RELEASED, w.surroundInDark);
         assertEquals("上一次读数记成关：之后布防算变成开", Integer.valueOf(0), w.lastSentry);
@@ -3536,10 +3183,6 @@ public class ChannelRulesTest {
         assertEquals(Why.SCREEN_OFF, d.why);
     }
 
-    /**
-     * 10-24 的两次（熄屏后 64 秒、267 秒远程打开哨兵模式，读数从关直接跳到布防）：30 秒那一下哨兵关，三路同一轮放开、什么都不开回来；
-     * 读到布防，环视带着停放着的录制器的录像输出单独开起来，座舱一步不动。
-     */
     @Test
     public void replay1024_sentryOffStraightToArmedOpensTheSurroundWithItsParkedRecorder() {
         claim(Holder.RECORDING);
@@ -3573,7 +3216,6 @@ public class ChannelRulesTest {
         assertEquals(1, count(Move.OPEN));
     }
 
-    /** R4：哨兵模式变成开，「熄屏持续录制」关着、或者录像不要环视（只有超级镜子、拍照登记着），环视不开。 */
     @Test
     public void aSentryRiseOpensNothingWithoutTheSettingOrRecording() {
         surround.declared.add(recS);
@@ -3584,7 +3226,7 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         w.keepWhenDark = false;
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         w.sentry = 2;
         assertEquals("熄屏持续录制关着：不开", Move.IDLE, round().move);
         assertEquals(Event.Cause.SENTRY_ON, event(Event.Type.SURROUND_IN_DARK).cause);
@@ -3599,7 +3241,6 @@ public class ChannelRulesTest {
         assertTrue(done.isEmpty());
     }
 
-    /** R4 是此刻的事：哨兵模式先变成开、录像几秒后才登记（10-14 那一次 U 盘 4.5 秒后能用），录像一登记环视就开。 */
     @Test
     public void aSentryRiseBeforeRecordingIsClaimedOpensWhenItIs() {
         surround.declared.add(recS);
@@ -3611,18 +3252,17 @@ public class ChannelRulesTest {
         assertEquals("还没在录：不开", Move.IDLE, round().move);
         at(4_500);
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         Decision d = round();
         assertEquals(Move.OPEN, d.move);
         assertEquals(Collections.singletonList(SUR), d.keys);
         assertEquals(set(recS), d.outputs);
     }
 
-    /** R4：要开环视而用不了相机（后台起的前台服务）：照「能用相机」先不开、等，不另想办法。 */
     @Test
     public void aSentryRiseWhileTheCameraCannotBeUsedOnlyDefers() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         surround.declared.add(recS);
         w.sentry = 0;
         round();
@@ -3636,11 +3276,10 @@ public class ChannelRulesTest {
         assertTrue(done.isEmpty());
     }
 
-    /** R5：30 秒之后读到哨兵模式关，留着的环视当场放开（熄屏，10 秒封顶），录制器停放着。 */
     @Test
     public void sentryOffAfterThirtySecondsReleasesTheSurroundAtOnce() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         streaming(surround, recS);
         w.sentry = 2;
         round();
@@ -3657,13 +3296,10 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.keepsRecordOutput(w, surround));
     }
 
-    /**
-     * R6：车机要睡（黑着时安卓熄屏、没在开车）环视放开，哨兵模式布防着也一样；醒来哨兵模式还布防着不算变成开，相机不开。
-     */
     @Test
     public void androidOffReleasesTheSurroundAndAWakeWithSentryStillOnBringsNothing() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         streaming(surround, recS);
         w.sentry = 2;
         round();
@@ -3679,20 +3315,16 @@ public class ChannelRulesTest {
         serviceSays(surround, true, true);
 
         at(3_600_000);
-        w.androidOff = false;   // 醒了（自己醒、远程开空调），屏幕还黑着
+        w.androidOff = false;
         assertEquals("哨兵模式还布防着：不是变成开", Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.RELEASED, w.surroundInDark);
         assertEquals(1, done.size());
     }
 
-    /**
-     * R6 + R3：亮着时一次都没读到过哨兵模式，安卓直接熄屏 —— 那一下也算 30 秒那一下，上一次读数记成关；睡着时哨兵模式被打开，
-     * 醒来读到布防算变成开，环视开起来录。
-     */
     @Test
     public void aWakeWithSentryTurnedOnDuringTheSleepOpensTheSurround() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         surround.declared.add(recS);
         round();
         assertEquals(ChannelRules.SurroundInDark.LIT, w.surroundInDark);
@@ -3712,11 +3344,10 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    /** 进程在黑着时被拉起（保活、开机）：新世界从放开起，第一次读到的只当底 —— 不开相机，之后变成开才算。 */
     @Test
     public void aWorldStartingDarkKeepsNothingUntilASentryRise() {
         claim(Holder.RECORDING);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         surround.declared.add(recS);
         w.screenOn = false;
         w.screenDark = true;
@@ -3732,10 +3363,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    /**
-     * 通道算黑、没在开车：留着的环视只要录像输出 —— 预览、超级镜子、盲区画面的画布声明着、登记着也不算，会话不为它们改，
-     * 没在会话里的不加（不在黑屏里重建会话、多切一个文件）。
-     */
     @Test
     public void inChannelDarkOnlyTheRecordOutputIsWanted() {
         Out side = new Out(Kind.SIDE, "side");
@@ -3757,10 +3384,6 @@ public class ChannelRulesTest {
         assertEquals("亮屏又都要了", set(recS, pvS, mirror, side), ChannelRules.wantedOutputs(w, surround));
     }
 
-    /**
-     * R8：熄屏期间绝不开座舱 —— 谁登记着都一样：黑了不到 30 秒关着的不开、通道算黑时放开；黑了不到 30 秒开着的卡住了，
-     * 救援只做第一次的重建会话（不开设备），不重开；亮了才重开。
-     */
     @Test
     public void theCabinsNeverOpenWhileDarkForAnyHolder() {
         planAll();
@@ -3779,7 +3402,6 @@ public class ChannelRulesTest {
             assertFalse(ChannelRules.wanted(w, front));
         }
 
-        // 黑了不到 30 秒，开着的后座舱卡住了（预览开着它）
         w.holders.clear();
         w.screenOn = true;
         w.screenDark = false;
@@ -3796,7 +3418,7 @@ public class ChannelRulesTest {
         assertEquals("第一次：重建会话（不开设备）", Rescue.REBUILD, d.rescue);
         startOnly(d);
         at(500);
-        configured(rear, d.outputs);   // 配好了，一帧不出
+        configured(rear, d.outputs);
         at(ChannelRules.STEP_MAX_MS);
         rear.progressAgeMs = CameraLiveness.STUCK_MS + ChannelRules.STEP_MAX_MS;
         assertEquals("黑着：不重开", Move.IDLE, round().move);
@@ -3804,13 +3426,12 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
         assertEquals("只救了那一次", 1, count(Move.RESCUE));
 
-        w.screenDark = false;   // 亮了
+        w.screenDark = false;
         d = round();
         assertEquals(Move.RESCUE, d.move);
         assertEquals(Rescue.REOPEN, d.rescue);
     }
 
-    /** R8 救援那一道不管在开车时：开车时显示屏关了、开着的后座舱卡住，和以前一样，重建会话没用就重开。 */
     @Test
     public void whileDrivingAStalledCabinInTheDarkIsStillReopened() {
         claim(Holder.PREVIEW);
@@ -3819,7 +3440,7 @@ public class ChannelRulesTest {
         streaming(front, pvF);
         w.driving = true;
         assertEquals(Move.IDLE, round().move);
-        w.screenDark = true;   // 黑了还不到 30 秒
+        w.screenDark = true;
         rear.progressAgeMs = CameraLiveness.STUCK_MS;
         Decision d = round();
         assertEquals(Move.RESCUE, d.move);
@@ -3827,7 +3448,7 @@ public class ChannelRulesTest {
         assertEquals(Rescue.REBUILD, d.rescue);
         startOnly(d);
         at(500);
-        configured(rear, d.outputs);   // 配好了，一帧不出
+        configured(rear, d.outputs);
         at(ChannelRules.STEP_MAX_MS);
         rear.progressAgeMs = CameraLiveness.STUCK_MS + ChannelRules.STEP_MAX_MS;
         d = round();
@@ -3836,7 +3457,6 @@ public class ChannelRulesTest {
         assertEquals("在开车：照以前重开", Rescue.REOPEN, d.rescue);
     }
 
-    /** R8 救援那一道只管座舱：熄屏留着的环视卡住了，照常救 —— 重建会话没用就重开。 */
     @Test
     public void aKeptSurroundStalledInTheDarkIsStillReopened() {
         claim(Holder.RECORDING);
@@ -3853,7 +3473,7 @@ public class ChannelRulesTest {
         assertEquals(Rescue.REBUILD, d.rescue);
         startOnly(d);
         at(500);
-        configured(surround, d.outputs);   // 配好了，一帧不出
+        configured(surround, d.outputs);
         at(ChannelRules.STEP_MAX_MS);
         surround.progressAgeMs = CameraLiveness.STUCK_MS + ChannelRules.STEP_MAX_MS;
         d = round();
@@ -3862,19 +3482,15 @@ public class ChannelRulesTest {
         assertEquals("环视不归这一道：重开", Rescue.REOPEN, d.rescue);
     }
 
-    /**
-     * R10：屏幕不知道黑没黑时谁登记着都不开、不重开（等 SCREEN_UNKNOWN，不写「先不开」）；改输出、第一次重建会话同一轮照做，
-     * 都没有才等。知道了照常开。
-     */
     @Test
     public void noCameraOpensOrReopensWhileTheScreenIsUnknownButApplyAndFirstRebuildsGoOn() {
         claim(Holder.PREVIEW);
         claim(Holder.MIRROR);
         declarePreviews();
         streaming(surround, pvS);
-        surround.declared.add(mirror);   // 后视镜的画布声明着、会话里还没有：要改输出
+        surround.declared.add(mirror);
         streaming(front, pvF);
-        front.progressAgeMs = CameraLiveness.STUCK_MS;   // 前座舱卡住了：出过画面，第一次救是重建会话
+        front.progressAgeMs = CameraLiveness.STUCK_MS;
         w.screenKnown = false;
         Decision d = round();
         assertEquals("改输出照做", Move.APPLY, d.move);
@@ -3886,7 +3502,7 @@ public class ChannelRulesTest {
         assertEquals(Rescue.REBUILD, d.rescue);
         startOnly(d);
         at(500);
-        configured(front, d.outputs);   // 一帧不出
+        configured(front, d.outputs);
         at(ChannelRules.STEP_MAX_MS + CameraLiveness.RETRY_GAP_MS);
         front.progressAgeMs = CameraLiveness.STUCK_MS + ChannelRules.STEP_MAX_MS;
         d = round();
@@ -3902,7 +3518,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(REAR), d.keys);
     }
 
-    /** R10：屏幕不知道时不先关环视 —— 关了它，「开」那一步也开不回来；保持到点的座舱照旧在它旁边关。 */
     @Test
     public void theSurroundIsNotClosedFirstWhileTheScreenIsUnknown() {
         claim(Holder.PREVIEW);
@@ -3921,10 +3536,6 @@ public class ChannelRulesTest {
         assertEquals(Why.HOLD_OVER, d.why);
     }
 
-    /**
-     * 环视被一轮占着（不该有的样子：开着的环视，账本上它这一台的那一轮却不是它手上那一轮）：关座舱前不先关它 ——「开」那一步那一轮结束之前不开它，
-     * 关了开不回来（第 1 步「轮次 + 账本」）。座舱照旧在它旁边关。
-     */
     @Test
     public void theSurroundIsNotClosedFirstWhileHeld() {
         claim(Holder.PREVIEW);
@@ -3944,22 +3555,18 @@ public class ChannelRulesTest {
         assertFalse("开着的环视不算在等它", ChannelRules.heldByClose(w, surround));
     }
 
-    /**
-     * 在开车：2026-10-27 的熄屏规矩一条都不用 —— 环视不按熄屏放开、不判、盲区画面照要、拍照照开，车机要睡那一行也不放开；
-     * 座舱照旧放开。不再开车时还算黑，就在那一刻判。
-     */
     @Test
     public void whileDrivingTheDarkLeavesTheSurroundAsTodayAndDecidesWhenDrivingEnds() {
         Out side = new Out(Kind.SIDE, "side");
         claim(Holder.RECORDING);
         claim(Holder.SIDE_VIEW);
-        w.recordPlan.add(SUR);   // 只录环视：座舱亮着时不为录像开
+        w.recordPlan.add(SUR);
         streaming(surround, recS, side);
-        w.sentry = 0;   // 开车时哨兵模式读关
+        w.sentry = 0;
         w.driving = true;
         assertEquals(Move.IDLE, round().move);
         w.screenDark = true;
-        w.screenOn = false;   // 开车时显示屏关了，通道算黑
+        w.screenOn = false;
         assertEquals(Move.IDLE, round().move);
         assertEquals(ChannelRules.SurroundInDark.LIT, w.surroundInDark);
         assertNull(event(Event.Type.SURROUND_IN_DARK));
@@ -3973,7 +3580,7 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.SurroundInDark.LIT, w.surroundInDark);
 
         w.androidOff = false;
-        w.driving = false;   // 停车了，屏幕还黑着
+        w.driving = false;
         Decision d = round();
         assertEquals(Event.Cause.DARK_ONSET, event(Event.Type.SURROUND_IN_DARK).cause);
         assertEquals(ChannelRules.SurroundInDark.RELEASED, w.surroundInDark);
@@ -3982,12 +3589,6 @@ public class ChannelRulesTest {
         assertEquals(Why.SCREEN_OFF, d.why);
     }
 
-    // ================================================================= 先停录、再释放（项目所有者 2026-11-02）
-
-    /**
-     * 要关的那一路还在写文件：先叫录像那一侧收尾（SEAL，不动相机、不算一步），等的时候别的都不动；封好了当轮照原样关 ——
-     * 关的那一步和只开预览时一样，原因照旧。关了以后收尾的账清掉。
-     */
     @Test
     public void aLaneStillWritingIsSealedBeforeItCloses() {
         claim(Holder.RECORDING);
@@ -3997,7 +3598,7 @@ public class ChannelRulesTest {
         assertEquals(Move.IDLE, round().move);
 
         at(1_000);
-        w.screenOn = false;   // 通道算黑、环视没留着（哨兵没开）：放开
+        w.screenOn = false;
         Decision d = round();
         assertEquals("先收尾，不关", Move.SEAL, d.move);
         assertEquals(Collections.singletonList(SUR), d.keys);
@@ -4013,7 +3614,7 @@ public class ChannelRulesTest {
         assertEquals(ChannelRules.SEAL_MAX_MS - 300, d.ms);
 
         at(1_500);
-        surround.writing = false;   // 文件封好了、录制器停放了
+        surround.writing = false;
         d = round();
         assertEquals("封好了：照原样关", Move.CLOSE, d.move);
         assertEquals(Collections.singletonList(SUR), d.keys);
@@ -4024,7 +3625,6 @@ public class ChannelRulesTest {
         assertNull(event(Event.Type.SEAL_CALLED_OFF));
     }
 
-    /** 到点（5 秒）还没封好：不再等，照常关（录制器自己接着收）。 */
     @Test
     public void aSealThatTakesTooLongStopsHoldingTheClose() {
         claim(Holder.RECORDING);
@@ -4043,7 +3643,6 @@ public class ChannelRulesTest {
         assertEquals(Collections.singletonList(SUR), d.keys);
     }
 
-    /** 没在写文件（只开预览、超级镜子，或者停了录、录制器停放着）：关照旧，不收尾、不等。 */
     @Test
     public void aLaneThatIsNotWritingClosesWithoutASeal() {
         claim(Holder.RECORDING);
@@ -4056,9 +3655,6 @@ public class ChannelRulesTest {
         assertEquals(0, surround.sealAskedAt);
     }
 
-    /**
-     * 收尾中又不关了（亮屏了）：收尾的账清掉、报一次「不关了」，相机一直开着、什么都不动 —— 录像那一侧照常加入（开一个新文件）。
-     */
     @Test
     public void aSealIsCalledOffWhenTheLaneIsWantedAgain() {
         claim(Holder.RECORDING);
@@ -4072,7 +3668,7 @@ public class ChannelRulesTest {
 
         at(400);
         surround.writing = false;
-        w.screenOn = true;   // 亮屏：环视又该开了
+        w.screenOn = true;
         d = round();
         Event off = event(Event.Type.SEAL_CALLED_OFF);
         assertNotNull("不关了，报一次", off);
@@ -4085,10 +3681,6 @@ public class ChannelRulesTest {
         assertEquals(0, count(Move.CLOSE));
     }
 
-    /**
-     * 关座舱前先关环视、环视在录：环视先收尾（原因照「关座舱前先关环视」写），封好再单独关；座舱接着照它们自己的原因先收尾，
-     * 等的是最晚封好的那一路，都封好了再一起关。
-     */
     @Test
     public void theSurroundClosedFirstForTheCabinsIsSealedFirstToo() {
         claim(Holder.RECORDING);
@@ -4100,7 +3692,7 @@ public class ChannelRulesTest {
         rear.writing = true;
         front.writing = true;
         keptInDark();
-        w.screenOn = false;   // 黑满 30 秒：座舱放开，环视留着（哨兵布防）
+        w.screenOn = false;
         Decision d = round();
         assertEquals(Move.SEAL, d.move);
         assertEquals(Collections.singletonList(SUR), d.keys);
@@ -4131,18 +3723,10 @@ public class ChannelRulesTest {
         assertEquals(Why.DARK_RELEASE, d.why);
     }
 
-    // ================================================================= 帮手：扮演相机层、登记表
-
     private void at(long ms) {
         w.now = T0 + ms;
     }
 
-    // ================================================================= 前座舱只用一次（暂时的规矩，2026-10-22 定、10-23 改成只管前座舱）
-
-    /**
-     * 通道眼里熄屏的那一刻，启用的前座舱去掉、报一次；之后亮屏，主界面预览、拍照、录像都不再要它（录像计划里还写着也不要）。
-     * 后座舱照一般的规矩：熄屏放开、亮屏又要它，录像输出留着。环视照旧。
-     */
     @Test
     public void withTheOneShotRuleOnlyTheFrontCabinIsRetiredWhenTheChannelGoesDark() {
         w.frontCabinOneShot = true;
@@ -4173,7 +3757,6 @@ public class ChannelRulesTest {
         assertFalse(ChannelRules.excludedFromPhoto(w, rear));
     }
 
-    /** 去掉前座舱之后，超级镜子要后座舱照旧。 */
     @Test
     public void theMirrorStillGetsTheRearCabinAfterTheFrontCabinIsRetired() {
         w.frontCabinOneShot = true;
@@ -4187,7 +3770,6 @@ public class ChannelRulesTest {
         assertFalse(ChannelRules.wanted(w, front));
     }
 
-    /** 这条规矩没开：熄屏照旧只是放开，两路座舱亮屏都回来。 */
     @Test
     public void withoutTheOneShotRuleTheCabinsComeBackWhenTheScreenTurnsOn() {
         claim(Holder.PREVIEW);
@@ -4200,7 +3782,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.wanted(w, front));
     }
 
-    /** 没启用前座舱（环视 + 后座舱）：没有可去掉的，不报；后座舱亮屏照旧回来。 */
     @Test
     public void nothingIsRetiredWhenTheFrontCabinIsNotEnabled() {
         World noFront = new World(Arrays.asList(front, rear, surround),
@@ -4216,7 +3797,6 @@ public class ChannelRulesTest {
         assertTrue(ChannelRules.wanted(noFront, rear));
     }
 
-    /** 最近这一轮报的「前座舱去掉了」，每一次是去掉的那一路。 */
     private List<List<String>> retiredEvents() {
         List<List<String>> out = new ArrayList<>();
         for (Event event : events) {
@@ -4253,14 +3833,12 @@ public class ChannelRulesTest {
         return new LinkedHashSet<>(Arrays.asList(outs));
     }
 
-    /** 一轮：手上那一步怎样了 → 记账 → 下一步（调度在主线程上的那一轮）。 */
     private Decision round() {
         ChannelRules.finish(w, ChannelRules.outcome(w));
         events = ChannelRules.settle(w);
         return ChannelRules.next(w);
     }
 
-    /** 一轮一轮照做（相机当场做完），直到空闲或者要等；返回最后那个答案。 */
     private Decision run() {
         for (int i = 0; i < 30; i++) {
             Decision d = round();
@@ -4273,14 +3851,10 @@ public class ChannelRulesTest {
         return null;
     }
 
-    /**
-     * 照做，相机当场做完：开好、配好并出第一帧，或者关完。分两半的重开（第 2b 步）两半都做：关当场关完，等到 300 ms
-     * 那一刻再轮一轮出开的那一半，开好出第一帧。
-     */
     private void perform(Decision d) {
         startOnly(d);
         if (d.move == Move.SEAL) {
-            return;   // 收尾不动相机：录像那一侧封文件
+            return;
         }
         for (String key : d.keys) {
             Lane lane = w.lane(key);
@@ -4302,11 +3876,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /**
-     * 照做，相机这边才开始（在开、在关、在配）。账本上那一轮照 SingleCamera 的样子填（调度每一轮照账本填的那几样）：开（含重开的开那一半、
-     * 关着的一路的重开）下达了，这一路手上那一轮有开没返回；关（含重开的关那一半）下达了，那一轮摘下了、在关（被它占着，有一次关没返回）。
-     * 重开的开那一半不是新的一步，不记进 {@link #done}。
-     */
     private void startOnly(Decision d) {
         assertTrue("只有一步才照做：" + d, d.move != Move.IDLE && d.move != Move.WAIT);
         ChannelRules.begin(w, d);
@@ -4314,7 +3883,7 @@ public class ChannelRulesTest {
             done.add(d);
         }
         if (d.move == Move.SEAL) {
-            return;   // 收尾不动相机，规则只记下叫了哪几路
+            return;
         }
         for (String key : d.keys) {
             Lane lane = w.lane(key);
@@ -4329,7 +3898,6 @@ public class ChannelRulesTest {
             } else if (d.move == Move.CLOSE || d.half == ChannelRules.Half.CLOSE) {
                 lane.device = Device.CLOSING;
                 lane.deviceSince = w.now;
-                // 照 SingleCamera.closeCamera：这一轮下达了关、摘下了 —— 一直有关没返回，直到它结束
                 if (lane.outstandingSince == 0) {
                     lane.outstandingSince = w.now;
                 }
@@ -4339,9 +3907,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /**
-     * 开不起来（照 SingleCamera：那一轮先结束、再报开不起来 —— 调度看到的时候账本上这一台已经空了，相机层手上也没有动作）。
-     */
     private void failedToOpen(Lane lane, CameraTaken.Reason reason) {
         lane.busySince = 0;
         lane.outstandingSince = 0;
@@ -4353,12 +3918,11 @@ public class ChannelRulesTest {
     private void opened(Lane lane, Set<Out> outputs) {
         lane.device = Device.OPEN;
         lane.deviceSince = w.now;
-        lane.outstandingSince = 0;   // 这一轮稳稳开着
+        lane.outstandingSince = 0;
         lane.closingSince = 0;
         configured(lane, outputs);
     }
 
-    /** 会话按这一组配好了（新会话：第一帧归零，不在新会话里的死输出跟着没了）。 */
     private void configured(Lane lane, Set<Out> outputs) {
         lane.session.clear();
         lane.session.addAll(outputs);
@@ -4380,7 +3944,6 @@ public class ChannelRulesTest {
         lane.device = Device.CLOSED;
         lane.deviceSince = w.now;
         lane.busySince = 0;
-        // 关完了、这一轮结束了：账本上这一台空了
         lane.closingSince = 0;
         lane.outstandingSince = 0;
         lane.held = false;
@@ -4391,7 +3954,6 @@ public class ChannelRulesTest {
         lane.progressAgeMs = 0;
     }
 
-    /** 一路早就开着、在出画面，会话里带着这几样（出帧口之外的都声明着）；开的时候相机服务说过「被占用（我们开着）」。 */
     private void streaming(Lane lane, Out... outs) {
         lane.device = Device.OPEN;
         lane.deviceSince = w.now - 60_000;
@@ -4416,7 +3978,6 @@ public class ChannelRulesTest {
         streaming(front, pvF);
     }
 
-    /** 相机服务报了一句；别人引起的挡「安静」。报了就说明它在。 */
     private void serviceSays(Lane lane, boolean free, boolean ours) {
         lane.serviceFree = free;
         lane.serviceWordOurs = ours;
@@ -4427,7 +3988,6 @@ public class ChannelRulesTest {
         }
     }
 
-    /** 把这一路的梯子推到彻底停手（梯子自己的钟，和 w.now 无关），记下停手的时刻。 */
     private void stopLadder(Lane lane) {
         lane.ladder.released();
         long t = 0;

@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置：统一骨架的 ① 标题区 · ② 列表栏 · ③ 内容区 · ⑤ 状态条（见 docs/ui-spec.md）。
-
-  ① 横跨两栏，因为「设置」是一屏，不是两屏。它的左键跟着深度变：
-  停在分区层是菜单（拉开抽屉），进了二级界面是返回（退一层）——
-  位置永远是这一个，规范第一条原则。
-
-  ② 左栏固定宽度（list_width，和车机系统设置的左栏同一比例）：分区名都很短，
-  给它一个稳定的宽度，右栏才不会因为换分区而变宽变窄。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -16,7 +6,6 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <!-- ① 标题区不镜像：菜单 / 返回键永远在左上，标题紧跟着（ui-spec §十七） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/title_bar_height"
@@ -79,7 +68,6 @@
         android:layout_height="1dp"
         android:background="@color/line" />
 
-    <!-- ⑤ 状态条：和主界面同一条 -->
     <include
         layout="@layout/layout_status_bar"
         android:layout_width="match_parent"

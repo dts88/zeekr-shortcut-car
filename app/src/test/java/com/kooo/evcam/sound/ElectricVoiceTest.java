@@ -14,11 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 「电动概念车」（试制）：峰值永远不超过 −3 dBFS、静音就是真的 0、同样的输入出同样的声音；主音跟着虚拟转速（2.6 阶）；几根音在各自的
- * 倍数上、中间是空的；扭矩越大高处的音越亮；底子一直到 8 kHz；回收时还有声；换挡「嗞」一声、断扭掉一下；左右宽。
- * 参考量出来的数在 docs/local/drive-sound-plan.md §13。
- */
 public class ElectricVoiceTest {
 
     private static final int RATE = 48_000;
@@ -87,8 +82,6 @@ public class ElectricVoiceTest {
         return 10 * Math.log10(e / (to - from) + 1e-30);
     }
 
-    // ================================================================= 不出事
-
     @Test
     public void neverAboveTheCeilingAndAlwaysFinite() {
         ElectricVoice voice = new ElectricVoice(RATE);
@@ -134,11 +127,8 @@ public class ElectricVoiceTest {
                 render(new ElectricVoice(RATE), params(3500f, 0.7f), 0.3f), 0f);
     }
 
-    // ================================================================= 音
-
     @Test
     public void theMainFollowsTheVirtualRpm() {
-        // 参考全油门挂挡加速：主音 155–275 Hz、升挡掉回 0.7–0.8 倍 —— 和虚拟转速成正比，6000 rpm（全油门升挡点）约 260 Hz
         for (float rpm : new float[] {900f, 3000f, 6000f}) {
             ElectricVoice v = new ElectricVoice(RATE);
             render(v, params(rpm, 0.5f), 0.5f);
@@ -149,7 +139,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void theTonesSitOnTheirRatiosWithGapsBetween() {
-        // 参考：下面八度、主音、2、4 倍，和一根 7.45 倍（全油门时都在主音 6 dB 以内）；中间没有线
         float[] x = render(new ElectricVoice(RATE), params(4000f, 1f), 2f);
         int n = 16384;
         int from = RATE;
@@ -167,7 +156,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void torqueBrightensTheHighTones() {
-        // 参考：全油门时 4 倍只比主音低 1–2 dB、7.45 倍低 6 dB；轻踩时低 12–17 dB
         int n = 16384;
         int from = RATE;
         double f = ElectricVoice.MAIN_ORDER * 4000 / 60.0;
@@ -182,7 +170,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void theFloorReachesUpTo8kHzAndGrowsWithTorque() {
-        // 参考：1–3 kHz 只比 300–1000 Hz 低 3–5 dB，3–8 kHz 低 8–16 dB
         int n = 8192;
         int from = RATE;
         float[] full = render(new ElectricVoice(RATE), params(5000f, 1f), 2f);
@@ -196,7 +183,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void regenKeepsItAlive() {
-        // 松油门、刹车时电机在发电：音还在，比完全没有扭矩时响
         VoiceParams regen = params(3000f, 0f);
         regen.overrun = 1f;
         float[] a = render(new ElectricVoice(RATE), regen, 1f);
@@ -207,7 +193,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void anUpshiftZapsAndDips() {
-        // 「嗞」不碰随机数：同样的输入、只差一次换挡，两份一减就是那一声；它很短，0.15 s 后没了
         ElectricVoice plain = new ElectricVoice(RATE);
         ElectricVoice shifted = new ElectricVoice(RATE);
         VoiceParams p = params(5000f, 1f);
@@ -228,9 +213,7 @@ public class ElectricVoiceTest {
             }
         }
         assertTrue("有一声", early > 1e-4);
-        // 限幅器的增益跟着那一声动了一点点，之后只剩它的余波
         assertTrue("0.15 s 后没了: " + late / early, late < 1e-3 * early);
-        // 断扭：电平掉 5–6 dB
         ElectricVoice v = new ElectricVoice(RATE);
         float[] before = render(v, p, 1f);
         VoiceParams c = params(5000f, 1f);
@@ -242,7 +225,6 @@ public class ElectricVoiceTest {
 
     @Test
     public void theStereoIsWide() {
-        // 参考左右的相关只有 0.3–0.5
         float[] lr = renderStereo(new ElectricVoice(RATE), params(5000f, 1f), 2f);
         double ll = 0;
         double rr = 0;

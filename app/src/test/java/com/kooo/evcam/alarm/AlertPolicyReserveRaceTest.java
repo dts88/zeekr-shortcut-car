@@ -18,21 +18,6 @@ import org.junit.Test;
 
 import com.kooo.evcam.alarm.policy.AlertPolicy;
 
-/**
- * 两条线程同时占位（{@link AlertPolicy#reserve}）：只许一条拿到 ALLOW（D-03、F-00.04）。
- *
- * <p>以前判断与记账分两步，编码器的 GL 线程和主线程能在对方记下之前各判一次 ALLOW，
- * 同一件事就发重了。现在占位在判断里一次做完，方法统一加锁。
- * 这条测试用两条普通的线程，不用 Robolectric。</p>
- *
- * Two threads reserving at the same time ({@link AlertPolicy#reserve}): only one may get ALLOW
- * (D-03, F-00.04).
- *
- * <p>The decision and the bookkeeping used to be two steps, so the encoder's GL thread and the
- * main thread could each decide ALLOW before the other recorded it, and the same event was sent
- * twice. The reservation now happens inside the decision in one go, and the methods are all
- * locked. This test uses two plain threads, no Robolectric.</p>
- */
 public class AlertPolicyReserveRaceTest {
 
     @Test

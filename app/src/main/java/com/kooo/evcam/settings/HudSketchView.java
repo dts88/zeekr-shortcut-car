@@ -20,16 +20,8 @@ import androidx.core.content.ContextCompat;
 import com.kooo.evcam.R;
 import com.kooo.evcam.zeekr.HudPicture;
 
-/**
- * HUD 的示意（ui-spec §十六「位置与大小」）：一块 3 : 1 的深色（HUD 那块屏是 1440 × 480），里面画着左、右两个盲区画面现在的位置和大小。
- * 框里的拖动条一动它就跟着变，人不用猜「离边距离 11」是多远。
- *
- * <p>位置和大小用盲区画面自己那份算法（{@link HudPicture#place}），画出来的比例就是 HUD 上的比例。它只是画：不开相机，
- * 也不让 HUD 显示画面。左侧的实线、垫能量色淡底；右侧的虚线（两个画面位置对称，看一个就够）。边缘渐隐画成框里再缩一圈的细线。</p>
- */
 final class HudSketchView extends View {
 
-    /** HUD 那块屏的尺寸，只用来定比例。 */
     private static final int HUD_WIDTH = 1440;
     private static final int HUD_HEIGHT = 480;
 
@@ -54,7 +46,6 @@ final class HudSketchView extends View {
     HudSketchView(Context context) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        // HUD 是投影，黑色是不亮：示意的底固定深色，不跟日夜配色走
         ground.setColor(0xFF101114);
         int energy = ContextCompat.getColor(context, R.color.energy);
         fill.setColor(energy);
@@ -142,7 +133,6 @@ final class HudSketchView extends View {
         String name = rightSide ? right : left;
         canvas.drawText(name, box.centerX() - text.measureText(name) / 2f,
                 box.centerY() - (text.ascent() + text.descent()) / 2f, text);
-        // 边缘渐隐：画面四边往里这么宽是淡出去的
         float fade = HudPicture.fadePx(fadePercent, rect.width, rect.height) * scale;
         if (fade >= 2 * density && fade * 2 < Math.min(box.width(), box.height())) {
             box.inset(fade, fade);

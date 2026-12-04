@@ -11,12 +11,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * {@link ZeekrCompositeProfile} 选择逻辑的测试。
- *
- * <p>这里守住的核心安全规则是：<b>只从 HAL 真正声明的尺寸里选，一个都没有就返回
- * 「没有」</b>。凭空猜一个尺寸去开相机只会黑屏或崩溃。</p>
- */
 public class ZeekrCompositeProfileTest {
 
     @Test

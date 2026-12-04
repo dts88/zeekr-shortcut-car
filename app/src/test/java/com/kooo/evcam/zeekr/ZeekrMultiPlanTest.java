@@ -16,15 +16,8 @@ import org.junit.Test;
 
 import java.util.Collections;
 
-/**
- * {@link ZeekrMultiPlan} 的单元测试。
- *
- * <p>三路模式黑屏时，第一个要排除的就是「槽位分配是不是错了」。
- * 这部分是纯逻辑，在这里锁死，才能把排查范围缩到分辨率与并发上。</p>
- */
 public class ZeekrMultiPlanTest {
 
-    /** 极氪 7X 上的实际情况：0=后, 1=前, 2=外接（合成流）。 */
     private static final String[] ZEEKR_IDS = {"0", "1", "2"};
 
     @Test
@@ -103,7 +96,6 @@ public class ZeekrMultiPlanTest {
         ZeekrMultiPlan nullIds = ZeekrMultiPlan.build(null, null, null, null, null);
         assertEquals(0, nullIds.assignedCount());
 
-        // 重复 id 不应该占掉两个槽位
         ZeekrMultiPlan dupes = ZeekrMultiPlan.build(
                 new String[]{"0", "0", "1"}, null, null, null, null);
         assertEquals("0", dupes.compositeId);
@@ -118,15 +110,11 @@ public class ZeekrMultiPlanTest {
         assertTrue(plan.explanation.contains("合成流"));
     }
 
-    // ================================================================= 照存下的映射建（2.11 阶段 6）
-
-    /** 完整的那一份：极氪 7X 列表完整时分出来的。 */
     private static ZeekrMultiPlan.Stored stored7x() {
         return ZeekrMultiPlan.Stored.of(ZeekrMultiPlan.build(ZEEKR_IDS, "2", null, null, null), 1280, 5140,
                 ZeekrMultiPlan.Stored.overridesKey(null, null, null));
     }
 
-    /** 列表完整：照列表分，它就是该存下来的那一份；存着的不一样也照列表（存着的是上一次完整时的样子）。 */
     @Test
     public void aCompleteListIsUsedAndIsTheOneToStore() {
         ZeekrMultiPlan.Stored other = new ZeekrMultiPlan.Stored("5", "6", "7", true, 1280, 5140,
@@ -141,10 +129,6 @@ public class ZeekrMultiPlanTest {
         assertTrue(plan.missing.isEmpty());
     }
 
-    /**
-     * 车机拿着后座舱（相机 1）时冷启动：它不在相机列表里。照存下的建，三路都在，相机 1 记成「列表里现在没有」——
-     * 交给通道调度判「不在」，后座舱那一格不会因此没了。
-     */
     @Test
     public void aCameraMissingFromTheListIsStillBuiltFromTheStoredMapping() {
         ZeekrMultiPlan plan = ZeekrMultiPlan.choose(new String[]{"0", "2"}, "2", null, null, null, stored7x());
@@ -159,7 +143,6 @@ public class ZeekrMultiPlanTest {
         assertEquals(Collections.singletonList("1"), plan.missing);
     }
 
-    /** 环视（合成流）也不在列表里：照存下的建，它仍是真合成流（探测不到它，存下的记得）。 */
     @Test
     public void theStoredMappingRemembersTheCompositeWhenItIsNotListed() {
         ZeekrMultiPlan plan = ZeekrMultiPlan.choose(new String[]{"0", "1"}, null, null, null, null, stored7x());
@@ -170,7 +153,6 @@ public class ZeekrMultiPlanTest {
         assertEquals(Collections.singletonList("2"), plan.missing);
     }
 
-    /** 第一次装（没存过）：照列表分，少一路就少一路（大纲 §6 风险 13）。 */
     @Test
     public void withNothingStoredAnIncompleteListIsUsedAsItIs() {
         ZeekrMultiPlan plan = ZeekrMultiPlan.choose(new String[]{"0", "2"}, "2", null, null, null, null);
@@ -182,7 +164,6 @@ public class ZeekrMultiPlanTest {
         assertNull(plan.cabin2Id);
     }
 
-    /** 手动指定变了：存下的那一份作废，按当时的列表重算。 */
     @Test
     public void changedOverridesVoidTheStoredMapping() {
         ZeekrMultiPlan plan = ZeekrMultiPlan.choose(new String[]{"0", "2"}, "2", null, "2", null, stored7x());
@@ -191,7 +172,6 @@ public class ZeekrMultiPlanTest {
         assertNull(plan.cabin2Id);
     }
 
-    /** 存下的不完整（两路指到同一个相机）不用。 */
     @Test
     public void anIncompleteStoredMappingIsNotUsed() {
         ZeekrMultiPlan.Stored broken = new ZeekrMultiPlan.Stored("2", "0", "0", true, 1280, 5140,
@@ -201,7 +181,6 @@ public class ZeekrMultiPlanTest {
         assertFalse(plan.fromStored);
     }
 
-    /** 编成一行、再读回来是同一份；没存过、格式不对的读回来是 null（当没存过）。 */
     @Test
     public void theStoredMappingRoundTripsAndRejectsGarbage() {
         ZeekrMultiPlan.Stored stored = new ZeekrMultiPlan.Stored("2", "0", "1", true, 1280, 5140,
@@ -224,10 +203,6 @@ public class ZeekrMultiPlanTest {
         assertNull(ZeekrMultiPlan.Stored.decode("v1;2;0;1"));
     }
 
-    /**
-     * 合成流这一次没探测到、列表却完整：照列表分出来的是普通相机顶替环视、座舱挪位 —— 不能盖掉存着的那一份好的；
-     * 还没存过能用的（没存过、手动指定变了）才存它（审查 2026-10-11）。探测到了照常存；照存下的建的不存。
-     */
     @Test
     public void aPlanWithoutTheDetectedCompositeDoesNotReplaceAGoodStoredMapping() {
         String noOverrides = ZeekrMultiPlan.Stored.overridesKey(null, null, null);

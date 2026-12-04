@@ -26,18 +26,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 「设置 → 系统」里「导出设置」「导入设置」两行的流程（读写见 {@link SettingsBackup}）。
- *
- * <ul>
- *   <li><b>导出</b>：写到诊断报告的那个目录，提示写到了哪里。</li>
- *   <li><b>导入</b>：列出那个目录里的设置文件（新的在前，写着导出时间和版本）→ 选一个 → 别的大版本的说明不能导入 →
- *       确认（当前设置会被覆盖、应用会退出）→ 写回去 → 走主界面的退出（{@link MainActivity#exitApp}：停录、按次序关相机、
- *       收好文件）。重新打开时一切照新设置起来，不用一项一项去通知正在跑的服务（项目所有者 2026-10-19）。</li>
- * </ul>
- *
- * <p>读写文件都在后台线程上做，对话框和提示回到主线程；页面这期间关了就不再弹。</p>
- */
 public final class SettingsBackupFlow {
 
     private static final String TAG = "SettingsBackupFlow";
@@ -46,8 +34,6 @@ public final class SettingsBackupFlow {
 
     private SettingsBackupFlow() {
     }
-
-    // ================================================================= 导出
 
     public static void export(Activity activity) {
         new Thread(() -> {
@@ -77,8 +63,6 @@ public final class SettingsBackupFlow {
             });
         }, "settings-export").start();
     }
-
-    // ================================================================= 导入
 
     public static void startImport(Activity activity) {
         new Thread(() -> {
@@ -111,12 +95,10 @@ public final class SettingsBackupFlow {
         }, "settings-import-list").start();
     }
 
-    /** 列表里的一行：导出时间 · 版本；读不出来的写文件名。 */
     private static String label(Activity activity, SettingsBackup.Backup backup) {
         if (backup.exportedAt <= 0L || backup.appVersion.isEmpty()) {
             return backup.file.getName();
         }
-        // 数字写法，哪种语言都一样（和诊断报告、文件名里的时间同一种写法）
         String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(backup.exportedAt));
         return activity.getString(R.string.settings_file_label, when, backup.appVersion);
     }
@@ -145,7 +127,6 @@ public final class SettingsBackupFlow {
         }
     }
 
-    /** 写回去（后台线程，同步落盘），写成了就走主界面的退出。 */
     private static void apply(Activity activity, SettingsBackup.Backup backup) {
         new Thread(() -> {
             boolean ok = SettingsBackup.apply(activity, backup);
@@ -158,7 +139,6 @@ public final class SettingsBackupFlow {
                 if (activity instanceof MainActivity && !activity.isFinishing()) {
                     ((MainActivity) activity).exitApp();
                 } else {
-                    // 设置页只长在主界面里（不会走到这里）：写好了，提示重新打开
                     AppLog.w(TAG, "导入设置之后找不到主界面，没有退出");
                     Toast.makeText(activity.getApplicationContext(), R.string.settings_imported_reopen,
                             Toast.LENGTH_LONG).show();

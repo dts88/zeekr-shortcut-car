@@ -26,44 +26,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * 界面文字不许写死在代码和布局里。
- *
- * <h3>为什么要钉</h3>
- *
- * <p>英文界面下一屏里冒出一行中文，最初的报告就是「主界面的『前』还是中文」。
- * 写死的中文不会让编译出错，只会在切了语言的那台车上露出来。
- * 所以规则是：出现在界面上的文字进 {@code strings.xml}，中英各一份。</p>
- *
- * <h3>哪些不算</h3>
- *
- * <ul>
- *   <li>注释；</li>
- *   <li>日志（{@code AppLog} / {@code Log}，包括跨行的）—— 日志是给维护者读的；</li>
- *   <li>拿来比较的字面量（{@code contains("…")} 这类）—— 那是和别的模块之间的约定，不上界面。</li>
- * </ul>
- *
- * <h3>白名单</h3>
- *
- * <p>下面列出的文件允许有中文，每一组写明原因。开发者工具的界面也走 strings
- * （项目拥有者 2026-10-05 定，原先不做英文化的那几组已经搬完）。确实会出现在
- * 普通用户界面上、只是还没来得及搬的，要单列一组标「待迁移」，不能混进别的理由里。
- * 另有一条检查保证名单只减不增：名单里的文件已经清干净、或者已经不在了，测试就失败，
- * 提醒把它从名单里拿掉。</p>
- */
 public class HardcodedTextTest {
 
-    /**
-     * 例外：{@code AppLog.*} 和 {@code BlackBox.*} 里的中文不算。
-     *
-     * <p>两者都是只写进日志 / 诊断报告、永远不上界面的文字。把它们算进来的话，
-     * 每加一个埋点就得往下面的白名单里塞一个文件，而白名单一旦变长就不再说明任何事。</p>
-     */
     private static final Map<String, String> JAVA_ALLOWED = new LinkedHashMap<>();
     private static final Map<String, String> XML_ALLOWED = new LinkedHashMap<>();
 
     static {
-        // ---- 报告与核对：诊断报告正文、当前配置全文、调试统计，给维护者看 ----
         String report = "诊断报告 / 当前配置全文 / 调试统计，给维护者看";
         for (String f : new String[]{
                 "zeekr/DiagnosticsCollector.java", "zeekr/RecentRecordings.java",
@@ -75,7 +43,6 @@ public class HardcodedTextTest {
                 "profile/LaneLayout.java", "profile/ProfileResolution.java"}) {
             JAVA_ALLOWED.put(f, report);
         }
-        // ---- 不上界面的文字 ----
         JAVA_ALLOWED.put("camera/EglSurfaceEncoder.java", "GLSL 着色器源码里的注释");
         JAVA_ALLOWED.put("automation/Automations.java", "黑匣子的行：经 World.note 写进黑匣子（测试里换成假的）");
         JAVA_ALLOWED.put("settings/SettingSpec.java", "设置定义写错时抛给开发者的异常");
@@ -94,7 +61,6 @@ public class HardcodedTextTest {
                 "拍照失败原因只写进日志（onFailed 唯一的实现改抓预览并记日志）");
         JAVA_ALLOWED.put("camera/MultiCameraManager.java",
                 "相机错误码的日志说明和调试统计；状态回调用的是英文标记");
-        // ---- 故意中英并列 ----
         JAVA_ALLOWED.put("share/FileShareServer.java",
                 "手机浏览器里那一页：不知道手机是什么语言，中英并列");
     }
@@ -130,8 +96,6 @@ public class HardcodedTextTest {
         List<String> offenders = new ArrayList<>();
         for (Path path : files(root, ".xml")) {
             String rel = relative(root, path);
-            // layout-sw600dp、layout-port 这些变体目录也要扫：车机走的正是 sw600dp 那一份，
-            // 以前只扫 layout/，于是变体里写死的中文躲了过去（真出过这事）
             if (!(rel.startsWith("layout") || rel.startsWith("menu") || rel.startsWith("xml/"))
                     || XML_ALLOWED.containsKey(rel)) {
                 continue;
@@ -144,7 +108,6 @@ public class HardcodedTextTest {
         assertTrue("这些布局里写死了中文，请改用 @string: " + offenders, offenders.isEmpty());
     }
 
-    /** 名单只减不增：清干净了、或者文件已经不在了，就该从名单里拿掉。 */
     @Test
     public void allowlistOnlyShrinks() throws IOException {
         File java = javaRoot();
@@ -167,8 +130,6 @@ public class HardcodedTextTest {
                 stale.isEmpty());
     }
 
-    // ------------------------------------------------------------------ 计数
-
     static int countJava(String source) {
         int count = 0;
         boolean inBlock = false;
@@ -188,9 +149,6 @@ public class HardcodedTextTest {
             if (line.startsWith("//") || line.startsWith("*")) {
                 continue;
             }
-            // BlackBox 记的是进程、服务、界面的生死时间线，和日志一样<b>永远不上界面</b>，
-            // 只出现在诊断报告里 —— 所以和 AppLog 同等对待，不然每加一个埋点
-            // 就要往白名单里塞一个文件，白名单很快就会变得没有意义
             if (line.contains("AppLog.") || line.startsWith("Log.") || line.contains(" Log.")
                     || line.contains("BlackBox.note") || line.contains("BlackBox.noteImportant")
                     || line.contains("BlackBox.attach") || line.contains("BlackBox.count")) {
@@ -234,8 +192,6 @@ public class HardcodedTextTest {
         }
         return false;
     }
-
-    // ------------------------------------------------------------------ 文件
 
     private static File moduleRoot() {
         for (String candidate : new String[]{".", "app"}) {

@@ -11,16 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 各路预览的实时出帧率。
- *
- * <p>做成静态的，是因为记帧的地方（主界面的 TextureView 回调）和看结果的地方
- * （开发者选项里的相机能力清单、诊断报告）之间没有任何现成的联系，
- * 为这一件事去串一条引用链不划算。</p>
- *
- * <p>注意它测的是<b>预览</b>：录制时这个数不会变高，只可能因为整机负载变低。
- * 所以它是这条视频流的上限，而不是录制的结果。</p>
- */
 public final class PreviewFrameRates {
 
     private static final Map<String, FrameRateMeter> METERS = new ConcurrentHashMap<>();
@@ -28,7 +18,6 @@ public final class PreviewFrameRates {
     private PreviewFrameRates() {
     }
 
-    /** 某一路来了一帧。 */
     public static void onFrame(String cameraKey) {
         if (cameraKey == null) {
             return;
@@ -41,19 +30,16 @@ public final class PreviewFrameRates {
         meter.onFrame(android.os.SystemClock.elapsedRealtime());
     }
 
-    /** 某一路最近测到的帧率；没有读数时返回 0。 */
     public static float fps(String cameraKey) {
         FrameRateMeter meter = METERS.get(cameraKey);
         return meter == null ? 0f : meter.fps();
     }
 
-    /** 某一路从开始到现在收到的总帧数。 */
     public static long totalFrames(String cameraKey) {
         FrameRateMeter meter = METERS.get(cameraKey);
         return meter == null ? 0L : meter.totalFrames();
     }
 
-    /** 一行可读的汇总，给诊断报告和测试界面用。 */
     public static String describe() {
         if (METERS.isEmpty()) {
             return "没有任何一路在出帧（主界面没打开过，或相机没起来）";

@@ -24,25 +24,6 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 每一份翻译的 strings.xml 都要和中文那份对得上。
- *
- * <h3>为什么值得测</h3>
- *
- * <p>少一条翻译，界面上就会在一片外文里冒出一句中文 —— 不报错，只是难看，
- * 而且往往要等到有人截图才被发现。语言是一份一份加的，所以这里按目录列表遍历：
- * 新增一种语言时只改这一处。</p>
- *
- * <p>更严重的是<b>占位符对不上</b>：中文写 {@code %1$s} 而英文漏了，
- * {@code getString(id, arg)} 在运行期直接抛异常，界面当场崩。
- * 这类错误编译期完全看不出来。</p>
- *
- * <h3>只做中英两份的文字</h3>
- *
- * <p>关于页这类长文字只做中文和英文：中文在 {@code values-zh/<文件>}，英文在 {@code values/<文件>}（默认，
- * 其他所有语言都落到它），文件名列在 {@link #ZH_EN_ONLY}。这两份要条目一一对得上、占位符一致；
- * 这些条目不能再出现在任何一份 strings.xml 里，否则谁覆盖谁就说不清了。</p>
- */
 public class StringResourceParityTest {
 
     private static final Pattern STRING = Pattern.compile(
@@ -52,23 +33,16 @@ public class StringResourceParityTest {
             "<plurals\\s+name=\"([^\"]+)\"[^>]*>(.*?)</plurals>", Pattern.DOTALL);
     private static final Pattern ITEM = Pattern.compile(
             "<item\\s+quantity=\"([a-z]+)\"\\s*>(.*?)</item>", Pattern.DOTALL);
-    /** 复数条目里也有不带序号的 {@code %d}（「已锁定 %d 个文件」），一起算。 */
     private static final Pattern PLURAL_PLACEHOLDER = Pattern.compile("%(\\d\\$)?[sd]");
 
-    /** 翻译目录。新增一种语言时，这里和 xml/locales_config.xml 一起改。 */
     private static final String[] TRANSLATIONS = {"values-en", "values-ms", "values-ar"};
 
-    /**
-     * 复数要写全的那几种说法（Android 照 CLDR 的复数规则挑）。阿拉伯语六种都有：0、1、2、3–10、11–99、其余；
-     * 少写一种，那个数量就落到 other 上，读起来是错的语法。没列的语言只要求有 other。
-     */
     private static final Map<String, String[]> QUANTITIES = new LinkedHashMap<>();
 
     static {
         QUANTITIES.put("values-ar", new String[]{"zero", "one", "two", "few", "many", "other"});
     }
 
-    /** 只有中文（values-zh）和英文（values，默认）两份的文件。 */
     private static final String[] ZH_EN_ONLY = {"strings_about.xml"};
 
     @Test
@@ -106,13 +80,6 @@ public class StringResourceParityTest {
         }
     }
 
-    /**
-     * 复数（{@code <plurals>}）同样要每种语言都有、占位符对得上。
-     *
-     * <p>中文和马来文只有 {@code other} 一条，英文另有 {@code one}，阿拉伯文六种都写（{@link #QUANTITIES}）。每种语言都必须有 {@code other}
-     * （任何数量都能落到它）；{@code other} 的占位符要和中文的一致，其他条目不能多出中文没有的占位符
-     * （{@code one} 可以不写数字，但不能多要参数）。</p>
-     */
     @Test
     public void everyChinesePluralHasATranslationWithMatchingPlaceholders() throws IOException {
         File module = findModuleRoot();
@@ -185,7 +152,6 @@ public class StringResourceParityTest {
         }
     }
 
-    /** 中文（values）和每一份翻译；{@code withZhOnly} 时再加上只放中文长文字的 values-zh。 */
     private static List<String> stringDirs(boolean withZhOnly) {
         List<String> dirs = new ArrayList<>();
         dirs.add("values");
@@ -196,10 +162,6 @@ public class StringResourceParityTest {
         return dirs;
     }
 
-    /**
-     * 界面上的数字一律 0–9（项目所有者 2026-11-18，ui-text-style §4）：阿拉伯文翻译里不写 ٠–٩，
-     * 任何一份都不写全角数字这类别的数字。
-     */
     @Test
     public void everyLanguageWritesDigits0to9() throws IOException {
         File module = findModuleRoot();
@@ -259,7 +221,6 @@ public class StringResourceParityTest {
         return found;
     }
 
-    /** 键 → （quantity → 文字）。 */
     private static Map<String, Map<String, String>> parsePlurals(File file) throws IOException {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         if (!file.isFile()) {
@@ -306,13 +267,6 @@ public class StringResourceParityTest {
         return null;
     }
 
-    /**
-     * 撇号必须转义。
-     *
-     * <p>{@code app's} 这样的写法会让 aapt 直接失败：
-     * 「Invalid unicode escape sequence in string」—— 报的位置和错的东西都对不上，
-     * 每次都要重新想一遍才认出来是撇号。这条测试替 CI 挡住它。</p>
-     */
     @Test
     public void apostrophesAreEscaped() throws IOException {
         File module = findModuleRoot();
@@ -336,7 +290,6 @@ public class StringResourceParityTest {
                     offenders.add(dir + ":" + matcher.group(1));
                 }
             }
-            // 复数条目里的每一条也一样
             Matcher plurals = PLURALS.matcher(text);
             while (plurals.find()) {
                 Matcher item = ITEM.matcher(plurals.group(2));

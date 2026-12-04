@@ -11,10 +11,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * 显示屏状态在黑匣子里的名字（2026-10-12，找黑屏信号只加记录）。系统自己的 {@code Display.stateToString} 是隐藏的，
- * 这里照 {@code android.view.Display} 的常量值写一份；认错了，「屏幕真黑了」那一行就读不懂。
- */
 public class DisplayWatchTest {
 
     @Test

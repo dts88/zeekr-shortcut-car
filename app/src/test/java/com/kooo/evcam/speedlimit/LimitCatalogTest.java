@@ -13,9 +13,6 @@ import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
-/**
- * 清单（{@link LimitCatalog}）：只认 format 1；看不懂的一条跳过；包只认 https 的 zeekr.autos；同一个国家留最新的。
- */
 public class LimitCatalogTest {
 
     private static final String SHA = "21e025c48b852be33d4c15f26d05ed540578ea37ff0272c6530e90b64a668225";
@@ -45,17 +42,17 @@ public class LimitCatalogTest {
     @Test
     public void skipsWhatItCannotRead() throws Exception {
         LimitCatalog c = parse(
-                entry("sg", "2026-11-28", "a.zslp", "1", SHA),                         // 小写
-                entry("SGP", "2026-11-28", "a.zslp", "1", SHA),                        // 三个字母
-                entry("HK", "2026-13-01", "a.zslp", "1", SHA),                         // 没有 13 月
-                entry("NZ", "2026-11-28", "a.zslp", "0", SHA),                         // 0 字节
-                entry("AU", "2026-11-28", "a.zslp", "999999999999", SHA),              // 太大
-                entry("TH", "2026-11-28", "a.zslp", "1", SHA.toUpperCase()),           // 大写十六进制
-                entry("ID", "2026-11-28", "http://zeekr.autos/a.zslp", "1", SHA),      // 不是 https
-                entry("PH", "2026-11-28", "https://example.com/a.zslp", "1", SHA),     // 别的站
-                entry("VN", "2026-11-28", "https://zeekr.autos:8443/a.zslp", "1", SHA), // 带端口
-                entry("KR", "2026-11-28", "//evil.example/a.zslp", "1", SHA),          // 换站的相对地址
-                entry("JP", "2026-11-28", "a.zslp", "1.5", SHA),                       // 不是整数
+                entry("sg", "2026-11-28", "a.zslp", "1", SHA),
+                entry("SGP", "2026-11-28", "a.zslp", "1", SHA),
+                entry("HK", "2026-13-01", "a.zslp", "1", SHA),
+                entry("NZ", "2026-11-28", "a.zslp", "0", SHA),
+                entry("AU", "2026-11-28", "a.zslp", "999999999999", SHA),
+                entry("TH", "2026-11-28", "a.zslp", "1", SHA.toUpperCase()),
+                entry("ID", "2026-11-28", "http://zeekr.autos/a.zslp", "1", SHA),
+                entry("PH", "2026-11-28", "https://example.com/a.zslp", "1", SHA),
+                entry("VN", "2026-11-28", "https://zeekr.autos:8443/a.zslp", "1", SHA),
+                entry("KR", "2026-11-28", "//evil.example/a.zslp", "1", SHA),
+                entry("JP", "2026-11-28", "a.zslp", "1.5", SHA),
                 "\"SG\"",
                 entry("SG", "2026-11-28", "SG.zslp", "100", SHA));
         assertEquals(1, c.entries.size());
@@ -79,7 +76,6 @@ public class LimitCatalogTest {
                 LimitCatalog.parse(json, LimitCatalog.URL);
                 fail("应该不认：" + json);
             } catch (LimitCatalog.Invalid expected) {
-                // 对
             }
         }
     }

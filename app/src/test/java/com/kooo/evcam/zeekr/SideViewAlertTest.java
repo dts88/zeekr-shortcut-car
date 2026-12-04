@@ -14,10 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link SideViewAlert}：盲区指示灯亮黄、往那一侧打灯黄闪、开门预警红闪（红色只给开门预警，项目所有者 2026-11-08）；
- * 读不到不描边、和情境无关；没有「安全」的颜色；闪是安全提醒，不看装饰动效（项目所有者 2026-11-09）。
- */
 public class SideViewAlertTest {
 
     private static SideViewDecision.Input driving(Integer turn) {
@@ -39,7 +35,6 @@ public class SideViewAlertTest {
         assertEquals(SideViewAlert.YELLOW, SideViewAlert.color(SideViewAlert.CAUTION, false));
     }
 
-    /** 车上那盏灯这时闪（7X 手册「盲区辅助」）：边框照样黄色，跟着闪。 */
     @Test
     public void signallingTowardALitSideBlinksYellow() {
         SideViewDecision.Input in = driving(2);
@@ -51,7 +46,6 @@ public class SideViewAlertTest {
                 SideViewAlert.color(SideViewAlert.CAUTION_BLINK, false) & 0x00FFFFFF);
     }
 
-    /** 红色只给开门预警：盲区指示灯亮，打不打灯都是黄色。 */
     @Test
     public void onlyTheDoorWarningIsRed() {
         for (int level : new int[]{SideViewAlert.CAUTION, SideViewAlert.CAUTION_BLINK}) {
@@ -117,7 +111,6 @@ public class SideViewAlertTest {
         }
     }
 
-    /** 和情境无关：画面显示着、灯亮着就描边（项目所有者 2026-11-09）。 */
     @Test
     public void theFrameFollowsTheLightsWhateverTheMode() {
         for (SideViewDecision.Mode mode : SideViewDecision.Mode.values()) {
@@ -130,7 +123,6 @@ public class SideViewAlertTest {
         }
     }
 
-    /** 闪是安全提醒：开门预警、往盲区那一侧打灯一直闪，装饰动效放不了也闪（项目所有者 2026-11-09）；常亮的那一档不闪。 */
     @Test
     public void blinkingIsASafetyCueNotDecoration() {
         assertTrue(SideViewAlert.blinks(SideViewAlert.WARNING));
@@ -158,7 +150,6 @@ public class SideViewAlertTest {
         assertEquals(12f, SideViewAlert.hudStrokePx(660, 300), 0f);
     }
 
-    /** 开门预警哪一侧亮红哪一侧。 */
     @Test
     public void doorWarningIsRedOnItsOwnSide() {
         SideViewDecision.Input in = driving(0);

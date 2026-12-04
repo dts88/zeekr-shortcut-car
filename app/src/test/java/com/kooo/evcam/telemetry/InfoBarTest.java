@@ -16,10 +16,6 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * 录像要不要读后视镜上的灯：四盏里勾了任意一盏才读（项目所有者 2026-11-03：允许不勾，不勾的维持原来的转向灯，
- * 也就用不着读）。
- */
 public class InfoBarTest {
 
     @Test

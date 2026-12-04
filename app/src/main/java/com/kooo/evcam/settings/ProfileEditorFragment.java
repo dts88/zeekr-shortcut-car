@@ -50,50 +50,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 视频流配置编辑：哪几路相机、每一路的三条流、以及拆出来的每一格怎么摆。
- *
- * <h3>两栏：先选一个，再改它</h3>
- *
- * <p>以前是一列竖排：三路相机 × 三条流，再加环视四格 × 五行，二十多行一路滚下去，
- * 改的是哪一格只能看分组标题。现在左栏选相机、看它的三条流，右栏画出这一路的格子图，
- * 点一格改那一格 —— 一次只摆出正在改的那一路、那一格（两栏见 {@link ProfileEditorPane}）。</p>
- *
- * <p>这个类是两栏共同的「后台」：持有配置和当前的选中，所有取值、选择、校验和保存都在这里。
- * 任何改动之后调 {@link #refresh()}，两栏一起按新状态重搭。</p>
- *
- * <h3>为什么每一格分开编辑</h3>
- *
- * <p>环视那一路在 {@link StreamLayoutTable} 里，也就是说它<b>一定</b>被拆成四格。
- * 拆开之后「这一路的旋转」是个说不通的说法：前视要不要转、后视要不要镜像，
- * 是四件互不相干的事。所以位置、大小、旋转、镜像、裁切、缩放平移全部按格子存、按格子改。</p>
- *
- * <h3>为什么没有「排列」这一项</h3>
- *
- * <p>会拆的那一路一定拼成 2×2 落盘 —— 长条那一版每格丢一半细节，回放放大也是按 2×2
- * 取景的。它作为代码里的兜底值还在（{@code StreamSpec.grid}），但不再是一个选项：
- * 给一个只有一个正确答案的选择题，只会让人以为另一个答案也行。</p>
- */
 public class ProfileEditorFragment extends Fragment {
 
     private static final String TAG = "ProfileEditor";
     private static final String STATE_ROLE = "role";
     private static final String STATE_LANE = "lane";
 
-    /** 这台车就这三路，顺序也固定。 */
     private static final String[] ROLES = {CameraProfile.ROLE_COMPOSITE,
             CameraProfile.ROLE_CABIN_1, CameraProfile.ROLE_CABIN_2};
 
-    /** 拍照质量不再是一个选项。 */
     private static final int PHOTO_QUALITY = 95;
 
     private ProfileStore store;
     Profile profile;
-    /**
-     * 这一页上一次读进来、存下去的那一份（摊平，{@link Profile#toMap}）。存的时候和存下的比：这一页开着时存下的那份被别处改了
-     * （离车时「前座舱只用一次」关掉前座舱的开关，camera.FrontCabinOneShot），就在存下的上面只套这一页改了的那几项
-     * （{@link #rebase}），不拿这一页那份旧的整份盖回去。
-     */
     private java.util.Map<String, String> base;
     private CameraManager cameraManager;
     private LinearLayout presetRow;
@@ -111,7 +80,6 @@ public class ProfileEditorFragment extends Fragment {
         Context context = requireContext();
         store = new ProfileStore(context);
         profile = store.current();
-        // 读进来的那一份：下面调整成前台能表达的样子算这一页改的，存的时候一起存
         base = profile.toMap();
         normaliseProfile();
         cameraManager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
@@ -121,26 +89,6 @@ public class ProfileEditorFragment extends Fragment {
         }
     }
 
-    /**
-     * 把这份配置调成前台真能表达的样子。
-     *
-     * <h3>三路永远都在</h3>
-     *
-     * <p>「加一路相机」这个概念没了：“加”不是一件真实发生的事，
-     * 开和关才是。老配置里缺的那几路在这里补齐，默认关着 ——
-     * 关着的一路不开相机、不占空间，和它不在没有区别。</p>
-     *
-     * <h3>分辨率一个，拍照固定</h3>
-     *
-     * <p>前台只给一个分辨率，写进预览和录制；拍照这条流固定是这一路的最大尺寸，
-     * 质量固定 95。拍照是一张存下来就不再动的图，它不占持续带宽，没有降一档的理由。
-     * 照片最后多大还要看拍照走哪条路：不走相机的 JPEG 输出时，照片是从预览上抓的，
-     * 和预览一样大（见 {@link #photoSize}）。</p>
-     *
-     * <p>配置里还是三个独立的分辨率字段（后台照旧各问各的），但既然前台改不到，
-     * 就不能把旧数据里的差异留在那 —— 一个既看不见、又改不了、还在悷悷生效的值，
-     * 比一个错的值更难查。</p>
-     */
     private void normaliseProfile() {
         for (String role : ROLES) {
             if (profile.camera(role) == null) {
@@ -177,12 +125,6 @@ public class ProfileEditorFragment extends Fragment {
         refresh();
     }
 
-    /**
-     * 摆位是另一件事，走另一个界面：这里管「录成什么样」，那里管「摆在哪」。
-     *
-     * <p>那一页会把这一页换下去，但这个实例还在返回栈里活着，
-     * 手里那份没存盘的配置也还在 —— 摆位改的就是它（按类名 tag 找回来）。</p>
-     */
     private void openLanes() {
         ProfileEditorPane lanes = ProfileEditorPane.lanes();
         String title = getString(R.string.editor_open_lanes);
@@ -207,19 +149,6 @@ public class ProfileEditorFragment extends Fragment {
         outState.putInt(STATE_LANE, selectedLane);
     }
 
-    // ------------------------------------------------------------------ 选中
-
-    /**
-     * 改了就存，然后重搭。
-     *
-     * <h3>为什么没有保存键</h3>
-     *
-     * <p>一个只有按了「保存」才生效的界面，等于让人全程在
-     * 「看到的」和「生效的」之间猜。改坏了还有「重置」。</p>
-     *
-     * <p>不能写在 {@link #refresh()} 里：摆位那一页把这一页换下去了，
-     * 那时 refresh 没有 view 可搭会直接返回 —— 而摆位同样要存。</p>
-     */
     void commit() {
         java.util.Map<String, String> stored = store.load(profile.id).toMap();
         if (base != null && !stored.equals(base)) {
@@ -230,10 +159,6 @@ public class ProfileEditorFragment extends Fragment {
         refresh();
     }
 
-    /**
-     * 存下的那份（{@code stored}）上只套这一页改了的那几项 —— {@code mine} 和 {@code base}（这一页上一次读进来、存下去的）
-     * 不一样的键；别处改了、这一页没动的键照存下的。纯函数，测试直接调。
-     */
     static java.util.Map<String, String> rebase(java.util.Map<String, String> stored, java.util.Map<String, String> base,
                                                 java.util.Map<String, String> mine) {
         java.util.Map<String, String> out = new java.util.LinkedHashMap<>(stored);
@@ -252,7 +177,6 @@ public class ProfileEditorFragment extends Fragment {
         return out;
     }
 
-    /** 按当前状态整页重搭。 */
     void refresh() {
         if (presetRow == null || getContext() == null) {
             return;
@@ -261,15 +185,11 @@ public class ProfileEditorFragment extends Fragment {
         renderCameras();
         renderBudget();
         renderDetail();
-        // 摆位那一页不在这里重搭：它把这一页换下去了，两者不会同时在屏上。
-        // 它改完自己重搭，退回来时这一页的 onViewCreated 会再叫一次 refresh。
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        // 进摆位时这一页被换下去，view 摧了人还在。不放手的话，
-        // 持的就是一棵已经死了的控件树，而且 refresh() 会往里面白写
         presetRow = null;
         cameraRow = null;
         detailBox = null;
@@ -278,12 +198,9 @@ public class ProfileEditorFragment extends Fragment {
         camerasTitle = null;
     }
 
-    // ------------------------------------------------------------------ 三档
-
     private void renderPresets() {
         Context context = requireContext();
         LayoutInflater inflater = LayoutInflater.from(context);
-        // 亮的是选过的那一档，单独改过某一路也一样 —— 改过的那一路在它自己的卡上标出来
         QualityPreset current = profile.quality;
         long free = freeBytes();
         presetRow.removeAllViews();
@@ -314,7 +231,6 @@ public class ProfileEditorFragment extends Fragment {
                 hours.setVisibility(View.VISIBLE);
                 hoursUnit.setVisibility(View.VISIBLE);
             } else {
-                // 没插 U 盘就不编一个数：这几行字的全部意义是让人敢照着它做决定
                 hours.setVisibility(View.GONE);
                 hoursUnit.setVisibility(View.GONE);
             }
@@ -342,8 +258,6 @@ public class ProfileEditorFragment extends Fragment {
         }
     }
 
-    // ------------------------------------------------------------------ 相机
-
     private void renderCameras() {
         Context context = requireContext();
         LayoutInflater inflater = LayoutInflater.from(context);
@@ -359,7 +273,7 @@ public class ProfileEditorFragment extends Fragment {
         for (String role : ROLES) {
             CameraProfile camera = profile.camera(role);
             if (camera == null) {
-                continue;   // normaliseProfile 之后不会发生，保险起见
+                continue;
             }
             View card = inflater.inflate(R.layout.item_camera_card, cameraRow, false);
             LinearLayout.LayoutParams params =
@@ -372,16 +286,11 @@ public class ProfileEditorFragment extends Fragment {
                     ? R.drawable.bg_editor_card_on : R.drawable.bg_editor_card);
             ((TextView) card.findViewById(R.id.camera_name)).setText(roleName(camera.role));
             ((TextView) card.findViewById(R.id.camera_summary)).setText(recordSummary(camera));
-            // 关着的那张把字压暗：三张卡永远都在，开没开得一眼看得出来。
-            // 压的只是字，不是整张卡 —— 开关本身得看着是能按的
             float dim = camera.enabled ? 1f : 0.45f;
             card.findViewById(R.id.camera_name).setAlpha(dim);
             card.findViewById(R.id.camera_summary).setAlpha(dim);
-            // 前座舱的开关只用一次（暂时的规矩，camera.FrontCabinOneShot）：前座舱那张卡片上写明，离车后自动取消
             card.findViewById(R.id.camera_note).setVisibility(com.kooo.evcam.camera.FrontCabinOneShot.ACTIVE
                     && com.kooo.evcam.camera.FrontCabinOneShot.ROLE.equals(camera.role) ? View.VISIBLE : View.GONE);
-            // 「我选了均衡，但后座舱不是」—— 这件事必须看得见。比的是记下来的那一档：
-            // 以前比的是从各路参数倒推出来的档，倒推得出来就说明每一路都对得上，标记永远不出现
             boolean tuned = !profile.quality.matches(camera.record);
             card.findViewById(R.id.camera_tuned)
                     .setVisibility(tuned ? View.VISIBLE : View.GONE);
@@ -389,7 +298,6 @@ public class ProfileEditorFragment extends Fragment {
             toggle.setChecked(camera.enabled);
             toggle.setOnClickListener(v -> {
                 camera.enabled = toggle.isChecked();
-                // 开一路就是要改它：顺手选中，细调框直接就是它的
                 if (camera.enabled) {
                     selectedRole = camera.role;
                     selectedLane = 0;
@@ -401,7 +309,6 @@ public class ProfileEditorFragment extends Fragment {
         }
     }
 
-    /** 这一路录成什么样，一行写完。 */
     private String recordSummary(CameraProfile camera) {
         int bitrate = estimatedBitrate(camera, camera.record.fps, camera.record.bitrate);
         int[] size = resolvedSource(camera.role, camera.record);
@@ -411,10 +318,6 @@ public class ProfileEditorFragment extends Fragment {
                 + " · " + TargetBitrate.format(bitrate);
     }
 
-    /**
-     * 尺寸「宽×高」。最前面加一个从左往右的标记（U+200E）：从右往左的语言里，「×」两边的数字不然会对调，
-     * 显示成「高×宽」（ui-spec §十七）。别的语言里看不见。
-     */
     static String sizeText(int width, int height) {
         return "\u200E" + width + "×" + height;
     }
@@ -427,8 +330,6 @@ public class ProfileEditorFragment extends Fragment {
     private EncodeSize landingFor(CameraProfile camera, int[] source) {
         return budget().landingFor(camera, source);
     }
-
-    // ------------------------------------------------------------------ 细调
 
     private void renderDetail() {
         Context context = requireContext();
@@ -481,18 +382,12 @@ public class ProfileEditorFragment extends Fragment {
                 new String[]{"auto", "h264"},
                 record.codec, value -> { record.codec = value; commit(); });
 
-        // 档位有十几个，排不成一排，这一行点开是选择框
         pick(context, R.string.editor_knob_resolution, R.string.editor_knob_resolution_note,
                 describeStream(camera), () -> pickResolution(camera));
         pick(context, R.string.editor_knob_photo_size, R.string.editor_knob_photo_size_note,
                 photoSize(camera), null);
     }
 
-    /**
-     * 一行“名字 + 当前值”。
-     *
-     * @param onPick 为 null 就是一行只读的值（比如拍照尺寸，它没得选）
-     */
     private void pick(Context context, int labelRes, int noteRes, String value,
                       @Nullable Runnable onPick) {
         View row = LayoutInflater.from(context).inflate(R.layout.item_pick_row, detailBox, false);
@@ -501,7 +396,6 @@ public class ProfileEditorFragment extends Fragment {
         TextView current = row.findViewById(R.id.pick_value);
         current.setText(value);
         if (onPick == null) {
-            // 没得选就别装得像能点：去掉箭头和底，字也压一级
             current.setCompoundDrawables(null, null, null, null);
             current.setBackground(null);
             current.setTextColor(androidx.core.content.ContextCompat.getColor(
@@ -528,9 +422,6 @@ public class ProfileEditorFragment extends Fragment {
         detailBox.addView(row);
     }
 
-    // ------------------------------------------------------------------ 代价
-
-    /** 尺寸、码率、每小时用量怎么算在 {@link RecordingBudget}：设置页「录制画质」那一行也用它，两边是同一个数。 */
     private RecordingBudget budget() {
         return new RecordingBudget(requireContext(), cameraManager, profile);
     }
@@ -552,9 +443,6 @@ public class ProfileEditorFragment extends Fragment {
         String lanes = String.valueOf(rates.length);
         String sum = TargetBitrate.format(total);
         String size = String.format(Locale.US, "%.1f", StorageBudget.gigabytesPerHour(perHour));
-        // 合计码率也写出来：每改一下这一行都该动，
-        // 写了它，「动没动」不用盯着一位小数去比
-        // 剩余小时数取整显示；英文的 hour / hours 跟着同一个整数走
         int wholeHours = Math.round(hours);
         budgetLine.setText(hours > 0f
                 ? getResources().getQuantityString(R.plurals.editor_budget_with_space, wholeHours,
@@ -563,12 +451,6 @@ public class ProfileEditorFragment extends Fragment {
         renderIssues();
     }
 
-    /**
-     * 这份配置现在有什么毛病。
-     *
-     * <p>以前这些是按下保存时弹出来的。没了保存键就没了那一刻，
-     * 所以改成一直摆在这里 —— 有问题的时候看得见，没问题的时候不占地方。</p>
-     */
     private void renderIssues() {
         StringBuilder sb = new StringBuilder();
         for (ProfileValidation.Issue issue : ProfileValidation.check(profile, capabilities())) {
@@ -601,12 +483,6 @@ public class ProfileEditorFragment extends Fragment {
         return (int) (value * getResources().getDisplayMetrics().density);
     }
 
-    /**
-     * 编辑器顶上显示的配置名。
-     *
-     * <p>预设的那三份按 id 显示本地化的名字：存进配置里的名字是迁移时写的中文，
-     * 英文界面下照抄它就是一行中文。自己起过名的配置照原样显示。</p>
-     */
     String profileName() {
         if (Profile.PRESET_COMPOSITE.equals(profile.id)) {
             return getString(R.string.opt_model_zeekr);
@@ -617,7 +493,6 @@ public class ProfileEditorFragment extends Fragment {
         return profile.name.isEmpty() ? profile.id : profile.name;
     }
 
-    /** 正在改的那一路。刚删掉的、或者还没选过，就落到第一路上。 */
     @Nullable
     CameraProfile selectedCamera() {
         if (profile.cameras.isEmpty()) {
@@ -632,7 +507,6 @@ public class ProfileEditorFragment extends Fragment {
         return camera;
     }
 
-    /** 正在改的那一格（这一路 lanes 的下标）；这一路没有格子时是 -1。 */
     int selectedLaneIndex(@Nullable CameraProfile camera) {
         if (camera == null || camera.lanes.isEmpty()) {
             return -1;
@@ -647,7 +521,7 @@ public class ProfileEditorFragment extends Fragment {
         if (!role.equals(selectedRole)) {
             selectedRole = role;
             selectedLane = 0;
-            refresh();   // 只是选中变了，没改配置
+            refresh();
         }
     }
 
@@ -658,16 +532,6 @@ public class ProfileEditorFragment extends Fragment {
         }
     }
 
-    // ------------------------------------------------------------------ 尺寸的说明
-
-    /**
-     * 这一路的分辨率现在是多少、解出来是多少、落盘是多少。
-     *
-     * <h3>为什么 auto / max 也要写出数字</h3>
-     *
-     * <p>它们是<b>意图</b>，配置里存的就是这两个词。但看的人要的是那个数 ——
-     * 不写出来，「自动」到底是 1280×5140 还是 1280×800 只能靠猜。</p>
-     */
     String describeStream(CameraProfile camera) {
         StreamSpec spec = camera.record;
         StringBuilder sb = new StringBuilder(resolutionLabel(camera.role, spec));
@@ -677,8 +541,6 @@ public class ProfileEditorFragment extends Fragment {
         }
         sb.append(" · ").append(getString(R.string.editor_per_cell,
                 sizeText(source[0], source[1] / 4)));
-        // 落盘尺寸要走拆分几何，而几何认的是相机 id：相机还没起来时算不出来，
-        // 那就不写 —— 编一个数比不写更糟
         if (StreamLayoutTable.compositeCameraId() != null) {
             EncodeSize landing = landingFor(camera, source);
             sb.append(" · ").append(getString(R.string.editor_landing,
@@ -687,13 +549,6 @@ public class ProfileEditorFragment extends Fragment {
         return sb.toString();
     }
 
-    /**
-     * 照片实际多大。
-     *
-     * <p>走相机的 JPEG 输出时是拍照这条流的尺寸：固定是这一路的最大值，不跟上面那个选择走。
-     * 那个开关关着时照片是从预览上抓的（{@code SingleCamera.grabPreview}），就是预览的尺寸。
-     * 以前这里不管开关一律写最大值，关着时写的数和存下来的照片对不上。</p>
-     */
     private String photoSize(CameraProfile camera) {
         StreamSpec used = new AppConfig(requireContext()).isPhotoViaJpegEnabled()
                 ? camera.photo : camera.preview;
@@ -702,7 +557,6 @@ public class ProfileEditorFragment extends Fragment {
                 : sizeText(size[0], size[1]);
     }
 
-    /** 「自动 → 1280x5140」这种写法：意图在前，解出来的数在后。 */
     private String resolutionLabel(String role, StreamSpec spec) {
         if (ProfileResolution.parse(spec.resolution) != null) {
             return spec.resolution;
@@ -712,7 +566,6 @@ public class ProfileEditorFragment extends Fragment {
         return getString(R.string.editor_resolved, word, resolvedText(role, spec.resolution));
     }
 
-    /** 「自动」「最大」在这一路解出来是多少；解不出来就说清楚是谁决定的，不编一个数。 */
     private String resolvedText(String role, String intent) {
         StreamSpec probe = new StreamSpec();
         probe.resolution = intent;
@@ -737,29 +590,10 @@ public class ProfileEditorFragment extends Fragment {
                 : getString(R.string.editor_fps_cap, fps);
     }
 
-    /** 小数统一两位、统一用点：不跟着系统语言变成逗号。 */
     static String num(float value) {
         return String.format(Locale.US, "%.2f", value);
     }
 
-    // ------------------------------------------------------------------ 选择
-
-    /**
-     * 改分辨率。<b>三条流一起改</b>。
-     *
-     * <h3>为什么前台只给一个</h3>
-     *
-     * <p>预览、录制、拍照在配置里仍然是三个独立的值，后台照旧各问各的。
-     * 但前台摆三个，意味着每一路都要做三次选择，而它们之间的区别
-     * 大多数时候无意义 —— 一个改了另两个没改，只会得到一份自己矛盾的配置。</p>
-     *
-     * <h3>为什么只列两边都声明过的尺寸</h3>
-     *
-     * <p>预览走 PRIVATE / SurfaceTexture 那份声明，拍照走 JPEG 那份，两份不一定一样。
-     * 一个只在一边声明过的尺寸，选了之后另一边会静静地回退到别的值 ——
-     * 那就又是「界面写一个数、实际用另一个」。交集空的话（读不到声明等）
-     * 退回 JPEG 那份，宁可多列也不能一个都不给。</p>
-     */
     void pickResolution(CameraProfile camera) {
         List<String> values = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -792,14 +626,11 @@ public class ProfileEditorFragment extends Fragment {
                         getString(R.string.editor_resolution)),
                 labels.toArray(new String[0]), values.toArray(new String[0]),
                 value -> {
-                    // 拍照这条流不跟：它固定是这一路的最大尺寸。不走 JPEG 输出时
-                    // 照片是从预览上抓的，那就是这里选的尺寸
                     camera.preview.resolution = value;
                     camera.record.resolution = value;
                 });
     }
 
-    /** 两边都声明过的尺寸；交集空就用 JPEG 那份。 */
     private List<int[]> offeredSizes(String role) {
         List<int[]> jpeg = declaredSizes(role);
         List<int[]> both = new ArrayList<>();
@@ -832,12 +663,9 @@ public class ProfileEditorFragment extends Fragment {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    // ------------------------------------------------------------------ 加 / 删 / 存
-
     private CameraProfile newCamera(String role) {
         CameraProfile camera = new CameraProfile(role);
         camera.preview = StreamSpec.preview(StreamSpec.RESOLUTION_AUTO);
-        // 补上的这一路跟着选过的那一档走，不然一补上就标着「自定义」
         camera.record = StreamSpec.record(StreamSpec.RESOLUTION_AUTO,
                 profile.quality.fps, profile.quality.bitrate, "auto", 1);
         camera.photo = StreamSpec.photo(StreamSpec.RESOLUTION_MAX, 95);
@@ -847,7 +675,6 @@ public class ProfileEditorFragment extends Fragment {
                         (lane % 2) * 0.5f, (lane / 2) * 0.5f, 0.5f, 0.5f));
             }
         } else {
-            // 座舱：整幅一格，默认镜像，和新建配置时一致
             LaneLayout lane = LaneLayout.cell(-1, 0f, 0f, 1f, 1f);
             lane.mirrored = CameraProfile.CABIN_MIRRORED_BY_DEFAULT;
             camera.lanes.add(lane);
@@ -869,7 +696,6 @@ public class ProfileEditorFragment extends Fragment {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    /** 一条问题按当前语言说出来。 */
     private String describe(ProfileValidation.Issue issue) {
         String text;
         switch (issue.kind) {
@@ -895,8 +721,6 @@ public class ProfileEditorFragment extends Fragment {
             return sizes.isEmpty() ? null : sizes.toArray(new int[0][]);
         };
     }
-
-    // ------------------------------------------------------------------ 相机信息
 
     boolean splitsFor(String role) {
         return budget().splitsFor(role);
@@ -951,8 +775,6 @@ public class ProfileEditorFragment extends Fragment {
         }
         return getString(R.string.slot_cabin_rear);
     }
-
-    // ------------------------------------------------------------------ 小工具
 
     private void toast(String text) {
         if (getContext() != null) {

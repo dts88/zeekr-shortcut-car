@@ -15,10 +15,6 @@ import org.junit.Test;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 配置编辑开着时存下的那份被别处改了（离车时「前座舱只用一次」关掉前座舱的开关）：存的时候在存下的上面只套这一页改了的那几项
- * （{@link ProfileEditorFragment#rebase}），不拿这一页那份旧的整份盖回去。
- */
 public class ProfileEditorRebaseTest {
 
     private static Map<String, String> map(String... pairs) {
@@ -29,7 +25,6 @@ public class ProfileEditorRebaseTest {
         return out;
     }
 
-    /** 别处关掉了前座舱，这一页改了码率：两样都留下，前座舱不被这一页旧的那份打开。 */
     @Test
     public void anOutsideChangeSurvivesAnEditHere() {
         Map<String, String> base = map("cam.cabin1.enabled", "true", "cam.composite.record.bitrate", "medium");
@@ -41,7 +36,6 @@ public class ProfileEditorRebaseTest {
         assertEquals("high", out.get("cam.composite.record.bitrate"));
     }
 
-    /** 这一页自己改的那一项照这一页的，哪怕存下的那份在这一项上也变过；这一页没动的照存下的。 */
     @Test
     public void anEditHereWinsOnTheSameKey() {
         Map<String, String> base = map("cam.composite.record.bitrate", "medium");
@@ -53,7 +47,6 @@ public class ProfileEditorRebaseTest {
                 map("cam.composite.record.bitrate", "medium")).get("cam.composite.record.bitrate"));
     }
 
-    /** 这一页加的键加上、去掉的键去掉；别处加的键留着。 */
     @Test
     public void addedAndRemovedKeysFollowThisPage() {
         Map<String, String> base = map("a", "1", "gone", "x");

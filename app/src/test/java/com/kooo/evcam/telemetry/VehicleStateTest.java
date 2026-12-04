@@ -14,9 +14,6 @@ import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
-/**
- * 快照：不知道就是 null（座位是 SEAT_UNKNOWN），改一项其余不动，版本号只往上走。
- */
 public class VehicleStateTest {
 
     @Test
@@ -28,7 +25,6 @@ public class VehicleStateTest {
         assertNull(s.turnSignal);
     }
 
-    /** 后视镜上的灯：没人读时是读不到（不是 null）；改别的项不动它，传 null 也回到读不到。 */
     @Test
     public void mirrorLampsAreNeverNullAndSurviveOtherEdits() {
         assertSame(MirrorLamps.UNKNOWN, VehicleState.empty().mirrorLamps);
@@ -49,10 +45,6 @@ public class VehicleStateTest {
         assertEquals(first.version + 1, second.version);
     }
 
-    /**
-     * 车门按位记：一扇一扇地报，之前不知道就从「都关着」起。座位各记各的状态：改一个不动别的，
-     * 没设过的是没数据；改一份快照（edit）时座位跟着带过去。
-     */
     @Test
     public void doorsAndSeatsAreKeptPerPosition() {
         VehicleState s = VehicleState.empty().edit()
@@ -84,7 +76,6 @@ public class VehicleStateTest {
         assertEquals(Float.valueOf(10f), cleared.speedKmh);
     }
 
-    /** 座位一次只收一个位置位、五种状态之一；别的是写错了，当场报出来。 */
     @Test
     public void aSeatTakesOneBitAndOneOfFiveStates() {
         VehicleState.Builder b = VehicleState.empty().edit();
@@ -93,7 +84,6 @@ public class VehicleStateTest {
                 b.seat(bad, VehicleState.SEAT_EMPTY);
                 fail("seat bit " + bad);
             } catch (IllegalArgumentException expected) {
-                // 对
             }
         }
         for (int bad : new int[]{VehicleState.SEAT_UNKNOWN - 1, VehicleState.SEAT_OCCUPIED + 1}) {
@@ -101,12 +91,10 @@ public class VehicleStateTest {
                 b.seat(VehicleState.FRONT_LEFT, bad);
                 fail("seat state " + bad);
             } catch (IllegalArgumentException expected) {
-                // 对
             }
         }
     }
 
-    /** 五个座位各存各的，五种状态都存得下，互不串（每个座位 3 位）。 */
     @Test
     public void everySeatKeepsEveryState() {
         int[] bits = {VehicleState.FRONT_LEFT, VehicleState.FRONT_RIGHT, VehicleState.REAR_LEFT,

@@ -14,7 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** {@link Heartbeat} 的单元测试。 */
 public class HeartbeatTest {
 
     @Test
@@ -26,7 +25,6 @@ public class HeartbeatTest {
         assertEquals(1L, beat.count());
     }
 
-    /** 重新计时不能顺手重新开始盯：解绑窗口的主线程和监测线程会抢。 */
     @Test
     public void rebaseDoesNotRearm() {
         Heartbeat beat = new Heartbeat();
@@ -69,7 +67,6 @@ public class HeartbeatTest {
         assertNull(beat.takeSlowestOp());
     }
 
-    /** 卡住时报告要能说出编码线程在忙什么、忙了多久。 */
     @Test
     public void taskShowsWhatTheThreadIsBusyWith() {
         Heartbeat beat = new Heartbeat();

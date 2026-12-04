@@ -22,17 +22,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.kooo.evcam.AppLog;
 import com.kooo.evcam.R;
 
-/**
- * 「关于与致谢」页面。
- *
- * <p>这一页存在的意义就是把来源讲清楚：本应用的两个能力来源分别是哪个开源项目、
- * 各自是什么许可证、我们用了什么、没用什么。信息全部硬编码在这里，不联网。</p>
- */
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AboutActivity extends AppCompatActivity {
 
-    /** 人碰了界面（触摸、按键）：人在车上的证据（{@code ScreenState.touched}：只认真的触摸和按键）。 */
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         com.kooo.evcam.screen.ScreenState.touched(event, "ui");
@@ -101,25 +94,12 @@ public class AboutActivity extends AppCompatActivity {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException e) {
-            // 车机上常常没有浏览器，退而把链接显示出来让用户自己抄
             AppLog.w(TAG, "无法打开链接: " + url, e);
             Toast.makeText(this, url, Toast.LENGTH_LONG).show();
         }
     }
 
-    // ------------------------------------------------------------------ 开发者选项
 
-
-    /**
-     * 点「安全须知」标题：没打开时输密码打开开发者选项，打开了就在这里关掉。
-     *
-     * <p>藏在这里而不是给个显眼的入口：后面那些要么没做完、要么是排查用的，
-     * 平时不该出现在设置里让人以为是正常功能。</p>
-     *
-     * <p>点一下就弹密码框。连点二十次那套是从安卓「关于本机」抄来的，
-     * 但那是<b>没有密码</b>的场景才需要的门槛 —— 这里既然要输密码，
-     * 密码本身就是门槛，再让人数二十下只是折磨自己。</p>
-     */
     private void setUpDeveloperUnlock() {
         View heading = findViewById(R.id.about_safety_heading);
         if (heading == null) {
@@ -139,7 +119,6 @@ public class AboutActivity extends AppCompatActivity {
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         input.setHint(R.string.dev_unlock_hint);
-        // 说明写在输入框下面（ui-spec §三：框里的说明是次要的）
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -163,7 +142,6 @@ public class AboutActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    /** 开发者选项打开之后一直开着，关只在这里关（见 DeveloperMode）。 */
     private void promptToLockDeveloperMode() {
         com.kooo.evcam.ui.CamDialogs.show(new MaterialAlertDialogBuilder(this, R.style.Theme_Cam_MaterialAlertDialog)
                 .setTitle(R.string.dev_lock_title)

@@ -20,7 +20,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-/** 超级镜子的视野角度跟着「通用 → 鱼眼校正」选的方式夹：直线最大 140°，宽视野、全圆最大 180°。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class MirrorFovTest {

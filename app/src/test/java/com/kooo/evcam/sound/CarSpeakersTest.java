@@ -13,11 +13,6 @@ import android.media.AudioDeviceInfo;
 
 import org.junit.Test;
 
-/**
- * 按地址找车机的喇叭：类型是 BUS、地址一字不差。
- *
- * <p>算错的表现：回放、声浪走错喇叭（比如放到车外那一路），或者容器里没指定设备、一点声都没有。</p>
- */
 public class CarSpeakersTest {
 
     private static final int BUS = AudioDeviceInfo.TYPE_BUS;
@@ -40,7 +35,6 @@ public class CarSpeakersTest {
 
     @Test
     public void theExteriorRouteIsTheOwnersChoice() {
-        // 车外只有一个喇叭，车机给了两路（Lab §2.43）：开发者选项「车外线路」选哪一路就开哪一路（项目所有者 2026-10-24）
         assertEquals("BUS12_OUTER_NOTIFY", CarSpeakers.exteriorAddress(com.kooo.evcam.AppConfig.DRIVE_SOUND_ROUTE_NOTIFY));
         assertEquals("BUS11_OUTER_SPEAKER_PLAYBACK",
                 CarSpeakers.exteriorAddress(com.kooo.evcam.AppConfig.DRIVE_SOUND_ROUTE_PLAYBACK));

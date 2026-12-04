@@ -15,10 +15,6 @@ import org.junit.Test;
 
 import java.util.Map;
 
-/**
- * 只记变化的小账本（2026-10-12，找黑屏信号只加记录）：没变不出行，变了出「旧 → 新」，
- * 来回跳的只记前几次、其余只数，窗口过了补一段停在哪儿 —— 黑匣子不能被一个来回跳的号刷爆。
- */
 public class ChangeTrackerTest {
 
     private static final long WINDOW = 60_000L;
@@ -53,7 +49,6 @@ public class ChangeTrackerTest {
         assertEquals("b 有自己的份", "0 → 1", t.change("b", "1", 2));
     }
 
-    /** 超量的只数；下一段从最后记下的值说起，带上中间没记的次数。 */
     @Test
     public void flappingIsCappedAndCounted() {
         ChangeTracker t = new ChangeTracker(2, WINDOW);
@@ -69,7 +64,6 @@ public class ChangeTrackerTest {
         assertNull("新窗口又用完了", t.change("hud", "0", WINDOW + 3));
     }
 
-    /** 来回跳完停住了：不等下一次变化，窗口过了就补一段停在哪儿。 */
     @Test
     public void drainReportsWhereItSettled() {
         ChangeTracker t = new ChangeTracker(1, WINDOW);
@@ -87,7 +81,6 @@ public class ChangeTrackerTest {
         assertEquals("3 → 4 (+1 skipped)", t.drain(2 * WINDOW).get("power_mode_state"));
     }
 
-    /** 什么时候该补：压下过的项里窗口最早过完的那一刻；用的人掐着它补，不等下一次变化。 */
     @Test
     public void nextDrainAtIsWhenTheEarliestWindowEnds() {
         ChangeTracker t = new ChangeTracker(1, WINDOW);
@@ -108,7 +101,6 @@ public class ChangeTrackerTest {
         assertEquals(-1, t.nextDrainAt());
     }
 
-    /** 扔掉的项（屏被拿掉了）：压下的也不补，再出现是新的一项。 */
     @Test
     public void forgottenKeysStartOver() {
         ChangeTracker t = new ChangeTracker(1, WINDOW);

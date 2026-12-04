@@ -13,12 +13,10 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-/** 警告落盘时同一种的合起来（{@link WarningGroups}）。 */
 public class WarningGroupsTest {
 
     private static final String TAG = "StallWatch";
 
-    /** 录像时每 5.5 秒一条的写盘同步慢：一分钟只存一条，下一条后面补一句省掉了几条、中位、最大。 */
     @Test
     public void slowSyncEveryFewSecondsIsSavedOncePerMinute() {
         WarningGroups groups = new WarningGroups();
@@ -32,7 +30,6 @@ public class WarningGroupsTest {
         assertNull(groups.offer(TAG, "slow sync on camera 2: 650ms", WarningGroups.GAP_MS + 1_000));
     }
 
-    /** 一位数的相机号不当成数：相机 0 和相机 2 分开算；不同的 tag、不同的话也分开。 */
     @Test
     public void differentCamerasTagsAndSentencesAreDifferentKinds() {
         WarningGroups groups = new WarningGroups();
@@ -46,7 +43,6 @@ public class WarningGroupsTest {
                 WarningGroups.key(TAG, "slow sync on camera 2: 1278ms"));
     }
 
-    /** 没有两位以上数字的那种和以前一样：完全一样的才合，补的那一句不带中位、最大。 */
     @Test
     public void aSentenceWithoutNumbersOnlyCountsWhatWasLeftOut() {
         WarningGroups groups = new WarningGroups();
@@ -56,7 +52,6 @@ public class WarningGroupsTest {
                 groups.offer("App", "onTrimMemory level 5", 70_000));
     }
 
-    /** 数后面的单位跟着写；一种里只有一条被省掉时中位、最大就是它。 */
     @Test
     public void theUnitAfterTheNumberIsKept() {
         WarningGroups groups = new WarningGroups();

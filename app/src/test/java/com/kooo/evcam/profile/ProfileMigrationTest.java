@@ -17,12 +17,6 @@ import org.junit.Test;
 
 import java.util.Map;
 
-/**
- * 迁移的单元测试。
- *
- * <p>漏一项的后果是<b>某个值悄悄变成别的</b> —— 用户下次开车才发现，
- * 而编译期一点痕迹都没有。所以每一路、每一条流的初值都在这里点名一次。</p>
- */
 public class ProfileMigrationTest {
 
     private static ProfileMigration.Snapshot snapshot() {
@@ -31,14 +25,6 @@ public class ProfileMigrationTest {
         return snapshot;
     }
 
-    // ---------- 单路合成流 ----------
-
-    /**
-     * 三路都在，只有环视开着。
-     *
-     * <p>以前这份配置里只有一路，于是编辑器要多一个「加一路相机」的步骤。
-     * 这台车就那三路，“加”不是一件真实发生的事，开和关才是。</p>
-     */
     @Test
     public void theCompositePresetCarriesAllThreeWithOnlySurroundOn() {
         Profile profile = ProfileMigration.migrate(snapshot());
@@ -51,7 +37,6 @@ public class ProfileMigrationTest {
         assertFalse(profile.camera(CameraProfile.ROLE_CABIN_2).enabled);
     }
 
-    /** 环视四格的摆位从 FourLaneContainer 提取出来：2×2 等分。 */
     @Test
     public void theCompositeGridIsExtractedAsFourEqualCells() {
         CameraProfile composite =
@@ -64,7 +49,6 @@ public class ProfileMigrationTest {
             assertEquals(0.5f, lane.width, 1e-4f);
             assertEquals(0.5f, lane.height, 1e-4f);
         }
-        // 左上、右上、左下、右下
         assertEquals(0f, composite.lanes.get(0).x, 1e-4f);
         assertEquals(0f, composite.lanes.get(0).y, 1e-4f);
         assertEquals(0.5f, composite.lanes.get(1).x, 1e-4f);
@@ -75,7 +59,6 @@ public class ProfileMigrationTest {
         assertEquals(0.5f, composite.lanes.get(3).y, 1e-4f);
     }
 
-    /** 环视的尺寸初值是「跟随探测」，不是某个写死的数。 */
     @Test
     public void theCompositeSizeStartsAsAuto() {
         CameraProfile composite =
@@ -84,8 +67,6 @@ public class ProfileMigrationTest {
         assertEquals(StreamSpec.RESOLUTION_AUTO, composite.record.resolution);
         assertEquals(StreamSpec.RESOLUTION_AUTO, composite.preview.resolution);
     }
-
-    // ---------- 三路 ----------
 
     @Test
     public void theMultiPresetHasThreeCameras() {
@@ -100,7 +81,6 @@ public class ProfileMigrationTest {
         assertNotNull(profile.camera(CameraProfile.ROLE_CABIN_2));
     }
 
-    /** 座舱两路的尺寸也是「跟随探测」，要钉死去配置编辑里钉。 */
     @Test
     public void theCabinSizesStartAsAuto() {
         ProfileMigration.Snapshot snapshot = snapshot();
@@ -114,10 +94,6 @@ public class ProfileMigrationTest {
                 profile.camera(CameraProfile.ROLE_CABIN_2).preview.resolution);
     }
 
-    /**
-     * 新建的「环视 + 后座舱」里，环视和后座舱启用、前座舱关着（暂时只用一次，项目所有者 2026-10-23：原来的「环视 + 前后座舱」
-     * 改成「环视 + 后座舱」）—— 要开前座舱在配置编辑里开。
-     */
     @Test
     public void theSurroundAndRearCabinStartEnabledAndTheFrontCabinOff() {
         ProfileMigration.Snapshot snapshot = snapshot();
@@ -133,12 +109,6 @@ public class ProfileMigrationTest {
     }
 
 
-    /**
-     * 座舱两路在两份极氪预设里都默认镜像，环视四格不镜像。
-     *
-     * <p>「环视合成流」那份里两路是关着的，但之后在配置编辑里打开时也得是镜像的，
-     * 所以关着的也要带上。</p>
-     */
     @Test
     public void cabinsStartMirroredInBothZeekrPresets() {
         for (String model : new String[]{"zeekr_7x", "zeekr_7x_multi"}) {
@@ -156,14 +126,6 @@ public class ProfileMigrationTest {
     }
 
 
-    // ---------- 意图，不是数字 ----------
-
-    /**
-     * 新建的配置正好是「均衡」那一档。
-     *
-     * <p>每一路都得正好是记下的那一档 —— 否则刚建的配置一打开，
-     * 每一路都标着「自定义」。</p>
-     */
     @Test
     public void aNewProfileIsExactlyTheBalancedStep() {
         Profile profile = ProfileMigration.migrate(snapshot());
@@ -174,7 +136,6 @@ public class ProfileMigrationTest {
         }
     }
 
-    /** 拍照没有旧设置，直接给「最大」这个模式，不是某个具体尺寸。 */
     @Test
     public void photoDefaultsToTheMaxModeNotASize() {
         CameraProfile composite =
@@ -183,12 +144,6 @@ public class ProfileMigrationTest {
         assertEquals(StreamSpec.RESOLUTION_MAX, composite.photo.resolution);
     }
 
-    /**
-     * 新建的配置必须是能直接拿去录的。
-     *
-     * <p>这几项以前是设置里的全局键，现在只存在于配置里。默认值得和当时一致，
-     * 否则「什么都没改过」的车升上来，录出来的东西就变了。</p>
-     */
     @Test
     public void theRecordDefaultsAreReadyToUse() {
         CameraProfile composite =
@@ -199,16 +154,12 @@ public class ProfileMigrationTest {
         assertEquals(RecordSpecs.DEFAULT_SEGMENT_MINUTES, composite.record.segmentMinutes);
     }
 
-    // ---------- 存取往返 ----------
-
-    /** 摊平再读回来，必须还是同一份配置。 */
     @Test
     public void aProfileSurvivesTheRoundTrip() {
         ProfileMigration.Snapshot snapshot = snapshot();
         snapshot.carModel = "zeekr_7x_multi";
 
         Profile before = ProfileMigration.migrate(snapshot);
-        // 往返要拿真值试，全是默认值的话，丢了哪一项都看不出来
         CameraProfile edited = before.camera(CameraProfile.ROLE_CABIN_1);
         edited.lanes.get(0).rotation = 90;
         edited.enabled = false;
@@ -250,10 +201,7 @@ public class ProfileMigrationTest {
         }
     }
 
-    // ---------- 缩放 / 平移 ----------
 
-
-    /** 缩放平移也要经得起存取往返。 */
     @Test
     public void correctionSurvivesTheRoundTrip() {
         LaneLayout before = LaneLayout.cell(2, 0f, 0.5f, 0.5f, 0.5f);
@@ -270,7 +218,6 @@ public class ProfileMigrationTest {
         assertEquals(0.02f, after.cropTop, 1e-4f);
     }
 
-    /** 没设过矫正时，缩放是 1、平移是 0 —— 不能是 0 缩放，那是一格黑。 */
     @Test
     public void anUntouchedLaneHasNeutralCorrection() {
         LaneLayout lane = LaneLayout.fromMap(new java.util.LinkedHashMap<>());
@@ -280,7 +227,6 @@ public class ProfileMigrationTest {
         assertEquals(0f, lane.translateX, 1e-4f);
     }
 
-    /** 空的存储读出来是一份空配置，不能抛。 */
     @Test
     public void anEmptyStoreYieldsAnEmptyProfile() {
         Profile profile = Profile.fromMap(new java.util.LinkedHashMap<>());

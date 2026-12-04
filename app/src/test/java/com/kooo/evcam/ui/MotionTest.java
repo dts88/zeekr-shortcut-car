@@ -18,7 +18,6 @@ import java.nio.file.Paths;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** {@link Motion}：时长只有三档，最长 300 ms（ui-spec §十四）。 */
 public class MotionTest {
 
     @Test
@@ -28,7 +27,6 @@ public class MotionTest {
         assertTrue(Motion.SLOW <= 300);
     }
 
-    /** 窗口动效的时长写在 res/values/motion.xml（XML 引用不到 Motion）：两边得一样。 */
     @Test
     public void windowAnimationDurationsMatch() throws Exception {
         String xml = new String(Files.readAllBytes(Paths.get("src/main/res/values/motion.xml")),
@@ -44,7 +42,6 @@ public class MotionTest {
         return Long.parseLong(matcher.group(1));
     }
 
-    /** 往前一步、往回一步：旧的退、新的进，合起来是最长的一档；退的那一半短。 */
     @Test
     public void steppingFitsInTheLongestTier() {
         assertTrue(Motion.LEAVE < Motion.SLOW - Motion.LEAVE);

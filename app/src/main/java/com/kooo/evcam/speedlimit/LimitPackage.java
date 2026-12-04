@@ -20,16 +20,8 @@ import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
-/**
- * 一个国家 / 地区的限速包（ZSLP v1，项目本地文档 speed-limits/spec.md §三）。
- *
- * <p>打开时读头和索引、把能从索引看出来的毛病都查掉（位置、顺序、首尾相接、没有多余的字节）；
- * 瓦片用到时才解（{@link #tile}）。{@link #checkAll} 把每一块都解一遍：下载回来、换上之前跑（校验通过才启用）。
- * 看不懂的一律抛 {@link Invalid}，不猜。</p>
- */
 public final class LimitPackage implements Closeable {
 
-    /** 包有毛病（格式、范围、首尾不接……）。 */
     public static final class Invalid extends IOException {
         Invalid(String message) {
             super(message);
@@ -39,14 +31,12 @@ public final class LimitPackage implements Closeable {
     public static final int FORMAT = 1;
     static final int HEADER_BYTES = 40;
     static final int INDEX_BYTES = 12;
-    /** 一块解开后最大这么多，再大当坏包。 */
     static final int MAX_TILE_BYTES = 4 * 1024 * 1024;
     static final int MAX_POINTS = 65535;
     static final int MAX_CLASS = 13;
     private static final byte[] MAGIC = {'Z', 'S', 'L', 'P'};
 
     public final String country;
-    /** 数据日期 yyyymmdd。 */
     public final int date;
     public final int minLat;
     public final int minLon;
@@ -55,7 +45,6 @@ public final class LimitPackage implements Closeable {
 
     private final RandomAccessFile file;
     private final long blobsAt;
-    /** 按 (x, y) 从小到大的瓦片键（{@link Tiles#key}）。 */
     private final long[] keys;
     private final long[] offsets;
     private final int[] lengths;
@@ -75,7 +64,6 @@ public final class LimitPackage implements Closeable {
         this.lengths = lengths;
     }
 
-    /** 打开一个包：读头和索引并检查。打不开、看不懂抛 IOException（看不懂的是 {@link Invalid}）。 */
     public static LimitPackage open(File path) throws IOException {
         RandomAccessFile file = new RandomAccessFile(path, "r");
         try {
@@ -162,12 +150,10 @@ public final class LimitPackage implements Closeable {
         return keys.length;
     }
 
-    /** 这一块在不在包里。 */
     public boolean has(int x, int y) {
         return java.util.Arrays.binarySearch(keys, Tiles.key(x, y)) >= 0;
     }
 
-    /** 解开一块；包里没有这一块返回 null。 */
     public List<LimitRoad> tile(int x, int y) throws IOException {
         int i = java.util.Arrays.binarySearch(keys, Tiles.key(x, y));
         if (i < 0) {
@@ -180,7 +166,6 @@ public final class LimitPackage implements Closeable {
         return decode(inflate(blob, x, y), x, y);
     }
 
-    /** 每一块都解一遍、查一遍（校验通过才启用）。 */
     public void checkAll() throws IOException {
         for (long key : keys) {
             tile((int) (key >>> 16), (int) (key & 0xFFFF));
@@ -191,8 +176,6 @@ public final class LimitPackage implements Closeable {
     public void close() throws IOException {
         file.close();
     }
-
-    // ------------------------------------------------------------------ 解一块
 
     private static byte[] inflate(byte[] blob, int x, int y) throws Invalid {
         Inflater inflater = new Inflater();

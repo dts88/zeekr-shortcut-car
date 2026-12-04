@@ -17,15 +17,8 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.util.Set;
 
-/**
- * 车辆接口这一路什么时候算断了、断了之后拿什么再连（审查 rev3 F1、B4）。
- *
- * <p>算错的表现：车机下电前那一遍读不到、醒来头一遍也读不到，凑成「连着两遍」—— 夜里车机一醒车辆接口就算断了，
- * 只看安卓判成亮屏、座舱开回来；或者车机服务重启过，再连一直拿旧的车辆对象，这一趟停车一直只看安卓。</p>
- */
 public class EcarxSourceTest {
 
-    /** 读到了清零；没读到一遍一遍往上数，连着 {@link EcarxSource#DEAD_PASSES} 遍算断了。 */
     @Test
     public void emptyPassesCountUpUntilAReadAnswers() {
         int n = EcarxSource.emptyPassesAfter(0, false, false);
@@ -36,7 +29,6 @@ public class EcarxSourceTest {
         assertEquals("读到了，睡没睡过都清零", 0, EcarxSource.emptyPassesAfter(n, true, true));
     }
 
-    /** 车机下电时那一遍读不到、隔着一觉醒来那一遍又读不到：不算连着两遍，从醒来这一遍重新数（醒来再读不到一遍才算断）。 */
     @Test
     public void aPassBeforeTheSleepAndOneAfterItAreNotInARow() {
         int beforeSleep = EcarxSource.emptyPassesAfter(0, false, false);
@@ -47,10 +39,6 @@ public class EcarxSourceTest {
                 EcarxSource.emptyPassesAfter(afterWake, false, false));
     }
 
-    /**
-     * 连不上（含连上后断了）的车辆对象不再用：下次再连重新 Car.create，传感器在新的那一个上重新挂。
-     * 不是手上那一个的（停了的旧来源晚到的）不动。
-     */
     @Test
     @SuppressWarnings("unchecked")
     public void aFailedLinkDropsItsCarObject() throws Exception {

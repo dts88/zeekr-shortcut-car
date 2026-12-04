@@ -13,7 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 手机上那一页按文件类型走哪条：图片、视频直接显示，别的（诊断报告）给下载按钮。 */
 public class FileShareServerTest {
 
     @Test

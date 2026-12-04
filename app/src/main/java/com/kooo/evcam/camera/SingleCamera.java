@@ -55,260 +55,99 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * 单个摄像头管理类
- *
- * <h3>2.11 起：给通道调度的接口（channel-logic §二，项目所有者 2026-10-10 确认）</h3>
- *
- * <p>项目所有者定：一个通道调度（ChannelScheduler）是唯一动相机的地方。这一类只照做、只报事实，自己不判该不该开、
- * 该带哪几样输出。接口分五块：</p>
- *
- * <ul>
- *   <li><b>动作</b>（只给调度调，主线程）：{@link #open}、{@link #applyOutputs}、{@link #rebuildSession}、
- *       {@link #closeCamera(String)}。救援的重开是调度先下达关、再下达开（第 2b 步），开的那一半带着 {@link OpenKind#RESCUE}。
- *       会话只按给定的那一组输出（{@link ChannelRules.Out}）建，外加常驻的拍照 JPEG 输出；带着录像输出才用 {@code TEMPLATE_RECORD}。</li>
- *   <li><b>声明</b>（谁都能调，主线程，<b>不触发任何重建</b>）：预览、后视镜、盲区画面、录像各自声明自己的消费者、各自撤回。
- *       同一块画布（同一个 SurfaceTexture）再声明一次什么都不做 —— 主界面每次画布就绪都把各路重新声明一遍，
- *       主界面重建时我们留住的画布被新界面接回也还是它（大纲 §7.6）。关相机只清会话和设备，不清声明。</li>
- *   <li><b>事实</b>（主线程读）：{@link #sessionOutputs()}、{@link #declaredOutputs()}、{@link #deadInSession()}、
- *       {@link #firstFrameOfSessionAt()}、{@link #resolvedSize()}、{@link #busySince()}。</li>
- *   <li><b>回调</b>：{@link CameraCallback} 下半截那几个，在相机线程上发。</li>
- *   <li><b>诊断</b>（调度交来，主线程）：会话里每一样输出算要的、留着的、还是死的（{@link #noteOutputStates}），
- *       只给卡顿现场标出来（{@link #describeForStall}）。</li>
- * </ul>
- *
- * <p><b>调度之外唯一允许的相机调用是请求级的</b>：画面调节（{@link #updateImageAdjustParams}）只改重复请求，
- * 拍照（{@link #takePicture}）只往常驻的 JPEG 输出发一张静态请求 —— 都不改会话、不改输出、不开不关。
- * 两样都在这一路的相机线程上发，这一路有一步在途时都不发（{@link #stepInFlight}）：画面调节下一次建会话时带上最新的参数，
- * 拍照改抓预览（项目所有者 2026-10-14 R1：动相机的都归通道调度管，请求级的从不和调度的一步叠在一起）。</p>
- *
- * <p><b>一轮一轮地开、关</b>（{@link CameraRound}，账本 {@link CameraRounds}；第 1 步「轮次 + 账本」，项目所有者 2026-10-29 批）：
- * 调度下达开，这一份就下达一轮 —— 账本上记着，一条它自己的相机线程。救援的重开是两轮：调度先下达关（这一轮结束），再下达开（新的一轮）。
- * 这一轮里没有在等回调的 {@code openCamera}、拿到过的每一台设备都关完了、没有关在做，它才结束：结束了从账上划掉，那条相机线程退出。
- * 一次关、一次 {@code openCamera} 卡在相机服务里，这一轮就不结束，这一台到进程结束谁都不开（关没返回、开没返回都不再开，
- * 项目所有者 2026-10-28、10-29）。每一种关都在这一轮里：我们关的（含救援重开的关那一半）、丢了之后的关、晚到的设备就地关。</p>
- *
- * <p><b>自己动手的只有两样</b>（第 2b 步，项目所有者 2026-10-29「丢了就关 / 晚到就关做成下达开时定好的常备指令」）：挂着的那一台丢了，
- * 先报、再关（{@link #lose}）；下达了关之后才开好、才报错的那一台，就地关掉（{@link #closeLate}）。两样都是调度下达开时就定好的，
- * 在这一轮的相机线程上照做，不等主线程（主线程可能卡几秒）。别的每一次开、关、改会话都是调度下达的；开不起来时关掉框架交来的那一个设备对象、
- * 不归账的回调关一下（{@link #failOpenedCall}、{@link CameraRound.Action#STRAY}），是那一次开自己的收尾。</p>
- *
- * <p><b>谁都不等谁</b>：这一类从不在一条线程上等别的线程做完一件事（以前打开前在相机线程上等上一次关最多 60 秒、到点「照样试着打开」，
- * 关完时还等之前那一次关；2026-10-29 都删了）。一台相机有一轮还没结束时开不开，由调度照账本判（ChannelRules.camHeld）；
- * 这里的开再看一次账本，是断言（{@link #heldByAnotherRound}）。</p>
- */
 public class SingleCamera {
     private static final String TAG = "SingleCamera";
 
     private final Context context;
     private final String cameraId;
-    /** 出帧结果的心跳，给卡顿监测用（见 StallWatch）。 */
     private Heartbeat captureBeat;
     private TextureView textureView;
     private CameraCallback callback;
-    private String cameraPosition;  // 摄像头位置（front/back/left/right）
-    /** 最近一次按配置摆位的结果，只给诊断报告看。 */
+    private String cameraPosition;
     private volatile String laneTransformNote = "还没试过";
-    /** 挂在预览视图上的重算监听：视图尺寸一变就重新摆位（见 {@link #watchLaneLayout}）。 */
     private android.view.View.OnLayoutChangeListener laneLayoutWatch;
-    /**
-     * 重算监听此刻挂在哪个视图上（只在主线程改）。弱引用：管线比主界面活得久，不能因为它留住销毁了的界面。
-     *
-     * <p>以前只挂一次、挂在头一个视图上（2026-10-11 审查，阶段 4a）：主界面重建以前总要重建会话，建会话时再摆一次位，
-     * 看不出来；§7.6 起新界面接回同一块画布、通道零变动，没有那一次了 —— 新视图上没有监听，
-     * 主界面按画面比例改了视图尺寸也没人重算，座舱一格就按格子尺寸摆着（缩放、裁剪不对），直到下一次动这一路。</p>
-     */
     private java.lang.ref.WeakReference<TextureView> laneWatchedView;
-    /** 主界面点开放大时临时改成「填充」；null 表示按配置里那一格走。 */
     private volatile String fitOverride;
 
     private CameraManager cameraManager;
-    /**
-     * 开着的设备。改在 {@link #deviceLock} 里，读不拿锁（主线程上的调度、相机服务的监听都读）：volatile，
-     * 读到「设备没了」的就一定也看得到改它之前记下的「在丢」（这一轮的账，{@link #deviceGone}，审查 2026-10-11）。
-     */
     private volatile CameraDevice cameraDevice;
     private CameraCaptureSession captureSession;
-    /** 手上这一轮（{@link #round}）的相机线程。关相机时从这里摘下来，之后来自它的回调就是过时的（见 isStale）。 */
     private volatile HandlerThread backgroundThread;
     private volatile Handler backgroundHandler;
 
     private Size previewSize;
-    /**
-     * 这台相机专属的目标尺寸。设了就用它，不再读全局的「画质设置」。
-     *
-     * <p>多路配置里必须这样：合成流那一路要 1280x5140，另外两路座舱相机根本不支持
-     * 这个尺寸。之前是把合成流尺寸写进全局配置，等于命令所有相机都去够这个尺寸。</p>
-     */
     private Size preferredSize;
 
-    /**
-     * 拍照用的 JPEG 输出，<b>常驻在会话里</b>。
-     *
-     * <p>方案 A：建会话时就把它挂上去，按下快门直接发一次静态拍照请求，
-     * 不用重建会话，预览和录制都不会顿。代价是每一路多一条输出流。</p>
-     *
-     * <p>2.10.12 起一直开着、只有开发者能关（{@code AppConfig.isPhotoViaJpegEnabled}）：关着时照片只能
-     * 从主界面的预览上截，主界面在后台时没有预览，悬浮按钮怎么拍都拍不到画面。</p>
-     */
     private ImageReader jpegReader;
 
-    /** 这次开相机时，拍照通道是否因为会话配不上而被丢掉了。 */
     private boolean jpegDropped;
 
-    /** JPEG 通道用的尺寸：这一路声明的最大那个。 */
     private Size jpegSize;
 
-    /** 一次拍照的回调；拿到图或失败之后就清掉。 */
     private volatile JpegCallback pendingJpeg;
 
-    /** 拍到一张 JPEG 之后怎么处理。 */
     interface JpegCallback {
         void onJpeg(byte[] data);
 
         void onFailed(String reason);
     }
 
-    /** 这一路这一张拍完了：存下的那个文件，没拍成是 null。每次拍照只回一次。 */
     public interface PhotoDone {
         void onDone(File saved);
     }
 
-    /**
-     * 不显示的出帧口（{@link ChannelRules.Out#SINK}）。
-     *
-     * <p>这一路此刻没有预览、后视镜、盲区画面、录像任何一个活着的输出（主界面在后台，它的预览画面已被系统收回），
-     * 而它还该出帧时（拍照时相机没开、在「保持 30 秒」里，又没有留着的活输出），调度要的那一组里就是它，相机才有地方出帧；
-     * 要的输出一样都不剩时建会话也补上它（{@link #requestedTargets}）。和预览同尺寸、同格式，帧到了就丢。</p>
-     */
     private ImageReader frameSink;
 
-    // 鱼眼矫正
-    
-    // 亮度/降噪调节相关
-    private CaptureRequest.Builder currentRequestBuilder;  // 当前的请求构建器（用于实时更新参数）
-    private CameraCharacteristics cameraCharacteristics;  // 摄像头特性（缓存）
-    /** 系统有没有把这台相机给 SurfaceTexture 的画面左右翻过；null 表示还没查到。 */
+    private CaptureRequest.Builder currentRequestBuilder;
+    private CameraCharacteristics cameraCharacteristics;
     private Boolean sourceMirrored;
-    private boolean imageAdjustEnabled = false;  // 是否启用亮度/降噪调节
+    private boolean imageAdjustEnabled = false;
 
-    // 调试：帧捕获监控
-    private long frameCount = 0;  // 总帧数
-    private long lastFrameLogTime = 0;  // 上次输出帧计数的时间
-    private static final long FRAME_LOG_INTERVAL_MS = 60_000;  // 每分钟一行帧率；卡住另有卡顿监测
+    private long frameCount = 0;
+    private long lastFrameLogTime = 0;
+    private static final long FRAME_LOG_INTERVAL_MS = 60_000;
 
-    // 实时 FPS（1秒滚动窗口，供调试信息展示）
     private float currentFps = 0f;
     private long fpsWindowFrameCount = 0;
     private long fpsWindowStartTime = 0;
 
     private long lastFrameTimestampMs = 0;
-    /**
-     * 最后一次「有动静」的单调时刻：出了一帧、相机开了、会话建好了，都算。
-     *
-     * <p>和上面那个的区别有两处，都要紧：一是用不含深度睡眠的时钟 ——
-     * 车停一夜醒来不该算「卡了一整夜」；二是<b>开相机、建会话也刷新它</b>，
-     * 于是「一帧都没出过」和「出过帧然后停了」可以用同一个年龄来判断。</p>
-     */
     private volatile long lastProgressUptimeMs = 0;
-    /** 最近一次真的收到画面（capture 完成）—— 开相机、建会话不算。 */
     private volatile long lastCaptureUptimeMs = 0;
-    /**
-     * 这一份相机对象建起来以来一共失败了几次请求、丢了几次缓冲（不分会话，只增不减；出帧回调里加）。关座舱时环视那一行
-     * 「开始关以来每一路失败 / 丢缓冲」拿开始关那一刻和之后的差（2.11.5 第 D2 项，{@link #captureFailures}、{@link #lostBuffers}）。
-     */
     private final java.util.concurrent.atomic.AtomicLong failuresTotal = new java.util.concurrent.atomic.AtomicLong();
     private final java.util.concurrent.atomic.AtomicLong lostTotal = new java.util.concurrent.atomic.AtomicLong();
-    /**
-     * 两帧之间隔了这么久以上才记成一次断帧（{@link #longestFrameGapSince}）：30 / 15 fps 正常是 33–66 ms 一帧，
-     * 会话重建、相机服务卡一下都在几百毫秒以上。
-     */
     static final long NOTABLE_GAP_MS = 200L;
-    /** 最近的断帧留几次：一路离开、接回录像那几秒里的，够了。 */
     private static final int GAP_HISTORY = 16;
-    /** 最近几次断帧：结束的时刻（uptime）和隔了多久，循环覆盖。出帧回调（相机线程）写，主线程读，拿 gapLock。 */
     private final long[] gapEndedAt = new long[GAP_HISTORY];
     private final long[] gapLength = new long[GAP_HISTORY];
     private int gapNext;
     private final Object gapLock = new Object();
-    /** 最后一次相机报错的短名，给界面说明「为什么点了没反应」。 */
     private volatile String lastErrorName;
 
-    /**
-     * 设备报错或被断开之后、还没再开（救援重开的开那一半查列表时它不在，也记成这样，照以前重开那样；只给卡顿现场看）。这一路不再自己重连
-     * （2.10.10 之前有一套按错误码退避的重连阶梯，和看门狗互相顶，2026-10-08 自己顶自己 7 次）：报错就关掉自己、标成「没开」，
-     * 要不要再开、什么节奏，只有通道调度（{@link ChannelScheduler}）一个地方判 —— 它从 {@link CameraCallback#onLossStarted} /
-     * {@link CameraCallback#onLossClosed} 知道这件事，等关完、再等 300 ms 判是不是被别的程序拿走的（2.11 阶段 3 起；以前是这里关完
-     * post 到主线程的 CameraTaken.judgeLoss，判完再叫看门狗重开）。
-     */
     private volatile boolean deviceLost;
-    /** 最近一个动作（开 / 关 / 配会话）上路的时刻（uptime）；0 = 没有过。见 {@link #isBusy()}。 */
     private volatile long inFlightSinceMs;
-    /** 设备、会话、相机线程、手上这一轮（{@link #round}）这几个字段的锁；拿着它时不调相机服务，见 closeCamera。 */
     private final Object deviceLock = new Object();
 
-    /**
-     * 手上这一轮：从下达开（{@link #beginRound}）起，到下达关（{@link #closeCamera}，摘下）或者这一轮结束的那一声到主线程
-     * （{@link #roundEnded}，和账本同时摘下）为止；null = 没有（关着）。只在主线程上换，改在 {@link #deviceLock} 里，读不拿锁。
-     * 摘下来、还没结束的那一轮还在账本上（{@link #ROUNDS}）：它占着这一台，谁都不开它。结束了、那一声还没到主线程的那一下它还挂着：
-     * 开合并掉，关照「没开着」收拾。
-     */
     private volatile Round round;
 
-    /** 进程里的账本：每台相机此刻还没结束的那一轮（{@link CameraRounds}，主线程上改）。 */
     private static final CameraRounds ROUNDS = CameraRounds.process();
 
-    /**
-     * 一次开是哪一种（调度下达开时给，{@link #open}）。开只有一条路（{@link #openOnCameraThread}），差别都照它（{@link Round#kind}）。
-     * 第 2b 步（项目所有者 2026-10-29「重开 = 调度下达关再下达开」）：以前救援的重开是这里一轮里关旧设备、等 300 ms、开新的（另一个开的方法），
-     * 现在是调度先下达关、关完再下达开，开的那一半带着 {@link #RESCUE}，照以前重开那几样做。
-     */
     public enum OpenKind {
-        /**
-         * 照常开（开那一步、关着的一路的重开）：开之前照此刻的配置挑画面尺寸、重建拍照通道（会话配不上丢掉过的也再试）、出帧口，
-         * 报 {@link CameraCallback#onPreviewSizeChosen}；开不起来报给界面（{@link CameraCallback#onCameraError}）。
-         */
         PLAIN,
-        /**
-         * 救援重开的开那一半（关的那一半关完以后）：开不起来不报给界面，不在列表里记成丢了设备；画面尺寸、出帧口照这一路开着时的
-         * （不重挑、不报 onPreviewSizeChosen，出帧口用时照原来的尺寸再建）。拍照通道随关的那一半关了，开的时候重建 —— 不是原样搬回：
-         * 「拍照使用 JPEG 输出」开关、拍照尺寸照此刻的设置重读（以前重开留着原来那个拍照通道），只是这一路的会话之前因为它配不上丢掉过的
-         * 照旧不加回；相机参数也照常记一遍（数是一样的，以前重开不记）。
-         */
         RESCUE
     }
 
-    /**
-     * 一轮：账本上的那一份（{@link CameraRound}，纯的状态机，只在 {@link #deviceLock} 里改）加上它自己的相机线程（一轮一条，
-     * 这一轮结束它才退出）、调度下达开时给的那一种开（{@link OpenKind}）。关相机那一下的几样也记在这里（{@link #deviceLock}）。
-     */
     private static final class Round {
         final CameraRound state;
         final HandlerThread thread;
         final Handler handler;
         final OpenKind kind;
-        /** 卡顿监测里这条线程叫什么（{@code Camera-<id>}；下达关以后是 {@code Camera-<id> closing}）。 */
         volatile String watchName;
-        /** 关相机那一下：为什么关（调度给的英文短语）、下达的时刻（elapsedRealtime）、那一刻这一台最后那一份会话的统计（设备在的话）。 */
         String closeWhy;
         long closeRequestedAt;
         SessionCounts.Snapshot closeCounts;
-        /**
-         * 关相机那一下做完了，这一轮还没结束（那一次 {@code openCamera} 还在等回调）：「已关」那一行和
-         * {@link CameraCallback#onCameraClosed} 等这一轮结束时再报 —— 晚到的设备关掉才算关完。
-         */
         boolean closedOwed;
-        /**
-         * 下达了关以后，这一下关掉过一台设备：关相机那一下关了挂着的那一台，或者就地关了晚到的那一台（{@link #closeLate}）。
-         * 「已关」那一行、这一台来历里的上一次关只在这时写（审查 2026-10-30）：关相机那一下没碰到设备的 —— 挂着的那一台已经丢了，
-         * 是丢了之后那一次关关的它（那几行另写、来历照它记）；或者开还没交来设备 —— 不写，不然一次和丢了前后脚的关会盖掉丢了那一次的记录、
-         * 多写一行说不准的「已关」。
-         */
         boolean closedDevice;
-        /**
-         * 丢了之后那一次关做完了：{@link CameraCallback#onLossClosed} 在这一轮结束时报（{@link #finishRound}，连同那一次的码、
-         * 丢的时刻、关了多久）—— 多半就是关完的那一下；关的途中调度把这一路关了的，等关相机那一下结束它。
-         */
         boolean lossOwed;
         int lossCode;
         long lostAt;
@@ -323,10 +162,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 一台相机最近一次关完：什么时候关完的（uptime，和调度同一个钟）、关了多久、为什么关（英文短语）。不可变。
-     * 记在每一台相机的来历里（{@link CameraHistory}，跨进程留着，{@link #lastClose}）。
-     */
     public static final class LastClose {
         public final long endedAt;
         public final long ms;
@@ -338,113 +173,47 @@ public class SingleCamera {
             this.why = why;
         }
     }
-    /**
-     * 别的路最多等这一路在途的一个动作多久（开、关、配会话，{@link #isBusy}；调度第 1 条，ChannelRules.IN_FLIGHT_MAX_MS）。
-     * 相机服务一次关实测要 2–20 秒（2026-10-08），所以留足。只管别的路等多久：这一路自己的开在途时，再来的开一律合并掉，
-     * 不设时限；一次关、一次 {@code openCamera} 不返回，这一轮就不结束，这一台到进程结束都不再开（项目所有者 2026-10-28、10-29）。
-     * 以前在途超过它的那一轮开、重开当丢了作废、换一条相机线程重开（retireStaleOpen），打开前等上一次关也只等它这么久、
-     * 到点「照样试着打开」（2026-10-29 都删了）。
-     */
     static final long IN_FLIGHT_MAX_MS = 60_000L;
-    /** 被相机服务断开时报给 MultiCameraManager 的错误码（自定义，onError 的码都是正的）。 */
     private static final int LOST_DISCONNECTED = -4;
-    private boolean isConfiguring = false;    // 一次 createCaptureSession 发出去了、回调还没来
-    private boolean isSessionClosing = false; // 旧会话在关，等 onClosed
-    /**
-     * 相机层自己排了一次会话重建、还没开始建（{@link #requestSessionRebuild}：关完旧会话后 50 ms、配置失败后 200 / 500 ms、
-     * 关的兜底）。算在途（{@link #isBusy()}）：这几百毫秒里会话快照是空的、旧的标志都清了，不算的话调度会当这一路闲着、
-     * 会话里没有那一样 —— 把交给它的画布放掉，而排着的那一次重建正要带上它（审查 2026-10-11）。{@link #sessionLock}。
-     */
+    private boolean isConfiguring = false;
+    private boolean isSessionClosing = false;
     private boolean rebuildQueued = false;
-    /**
-     * 会话重建的代数：每次真正去建就 +1；建到一半又有人要重建，就再 +1 把在途的那一次作废。
-     * 回调带着自己那一代回来，不是最新一代的一律作废（关掉、然后按最新的输出再建一次）。
-     * 以前靠「正在配置就记个 pending、配好了再来一次」加五处各自的延时来避免撞车（1.66.0 起只有这一套）。
-     */
     private int sessionGeneration;
-    /** 重建请求的去抖；关掉旧会话之后再建要隔一下（0 ms 会碰上 "Surface already has a stream"）；onClosed 不来时的兜底。 */
     private static final long REBUILD_DEBOUNCE_MS = 100L;
     private static final long REBUILD_AFTER_CLOSE_MS = 50L;
     private static final long CLOSE_FALLBACK_MS = 300L;
-    /** 会话配不上时不丢东西已经再试了几次（照 {@link ChannelRules#onConfigFailed} 给的存）。 */
     private int configFailRetryCount = 0;
-    private final Object sessionLock = new Object(); // 新增：用于同步 Session 操作
+    private final Object sessionLock = new Object();
 
-    // ===================================================================== 2.11 通道调度的接口
-
-    /**
-     * 调度要这一份会话带的那一组输出（不可变）；关着时是空的。
-     *
-     * <p>调度的动作在主线程上换它；相机线程建会话时读一次。会话配不上、消费者死了，相机线程从里面摘掉那一样 ——
-     * 摘用 {@code updateAndGet}，主线程同时换了一组新的也不会被盖回旧的。</p>
-     */
     private final AtomicReference<Set<ChannelRules.Out>> requested =
             new AtomicReference<>(Collections.emptySet());
 
-    /** 声明、我们建的 Surface、上一份会话带着的输出，这几样的锁。拿着它时不进相机服务、不回调。 */
     private final Object outputLock = new Object();
-    /** 声明着的预览、后视镜、盲区画面（中控屏两块、HUD）、录像，每样最多一个（{@link #outputLock}）。 */
     private Declared declaredPreview;
     private Declared declaredMirror;
     private Declared declaredSide;
     private Declared declaredHud;
     private Declared declaredSideSecond;
     private Declared declaredRecord;
-    /**
-     * 我们自己建的 Surface（预览、后视镜、盲区画面的 {@code new Surface(SurfaceTexture)}，或者鱼眼校正管线的入口），按输出记。
-     * 一个 SurfaceTexture 只建一个：贴边、放回、再声明一次都不算变化。没声明着、会话里也没带着了才放（{@link #tidySurfaces}）。
-     */
     private final Map<ChannelRules.Out, Surface> owned = new LinkedHashMap<>();
-    /**
-     * 上一份配好的会话带着哪几样输出、各是哪个 Surface（不含 JPEG）。重建会话的那几百毫秒里也还留着：
-     * 撤回了声明、但消费者还活着的「留着的输出」，下一份会话照留时要从这里找到它的 Surface。设备没了才清。
-     */
     private final Map<ChannelRules.Out, Surface> carried = new LinkedHashMap<>();
-    /** 眼下这份会话的快照；没有会话是 {@link SessionOutputs#NONE}。相机线程写，主线程读。 */
     private volatile SessionOutputs sessionSnapshot = SessionOutputs.NONE;
-    /**
-     * 调度给的：会话里每一样输出算哪一类（要的、留着的、死的）、从什么时候起（{@link #noteOutputStates}）。
-     * 只给卡顿现场看（{@link #describeForStall}），这一类自己不据此做任何事。
-     */
     private volatile Map<ChannelRules.Out, ChannelScheduler.OutputState> outputStates = Collections.emptyMap();
-    /** 本会话第一帧的时刻（uptime）；0 = 还没有。每建一份会话归零。 */
     private volatile long firstFrameAt;
-    /**
-     * 这一台设备眼下这份会话配好以来相机回了什么（{@link SessionCounts}，2.11.4 第 1a 项）：开好时清、配好时重新数；
-     * 出帧回调只数眼下这份会话的。15 秒判定那一行（调度经 {@link #sessionCounts} 读）、关一份没出过画面的会话那一行照它写。
-     */
     private final SessionCounts counts = new SessionCounts();
-    /** 不开设备先算出来的画面尺寸（{@link #resolveSize}），开相机时也跟着更新；null = 还没算出来。 */
     private volatile Size resolved;
-    /**
-     * 最近一次画面调节给的参数（曝光、白平衡、色调、锐化、降噪、特效）；null = 没调过，只用配置里存的。
-     * 调节赶上这一路有一步在途时先不发，下一次建会话时从这里带上。
-     */
     private volatile int[] latestAdjust;
 
-    /**
-     * 会话里几样输出的次序：预览、后视镜、盲区画面（中控屏、HUD、中控屏第二块）共用一条流（排在最前的那块建这条流），出帧口、
-     * 录像各一条，JPEG 最后。共享预览流挂不下时谁让照 {@link ChannelRules#sharedOverflow}（只有盲区画面让，中控屏第二块先，
-     * 再是 HUD，项目所有者 2026-11-04）。
-     */
     private static final ChannelRules.Kind[] SESSION_ORDER = {
             ChannelRules.Kind.PREVIEW, ChannelRules.Kind.MIRROR, ChannelRules.Kind.SIDE, ChannelRules.Kind.HUD,
             ChannelRules.Kind.SIDE_SECOND, ChannelRules.Kind.SINK, ChannelRules.Kind.RECORD};
-    /** 共享预览流最多能挂几块画布（框架给的上限，AOSP 是 4；车机上记一行看实际是几），变了才记；0 = 还没记过。 */
     private static volatile int sharedSurfaceLimitNoted;
 
-    /**
-     * 会话的快照：配好时记下的，之后不变。调度拿它填 {@code ChannelRules.Lane} 的 session / sessionSince。
-     */
     public static final class SessionOutputs {
-        /** 没有会话。 */
         public static final SessionOutputs NONE = new SessionOutputs(0, Collections.emptySet(), 0L);
 
-        /** 会话的代号（每真去建一次 +1）；0 = 没有会话。 */
         public final int generation;
-        /** 会话里的输出，按消费者认；出帧口是 {@link ChannelRules.Out#SINK}。不含常驻的 JPEG。 */
         public final Set<ChannelRules.Out> outputs;
-        /** 配好的时刻（{@code SystemClock.uptimeMillis()}，和调度、{@link CameraLiveness} 同一个钟）；0 = 没有会话。 */
         public final long since;
 
         SessionOutputs(int generation, Set<ChannelRules.Out> outputs, long since) {
@@ -467,31 +236,21 @@ public class SingleCamera {
         }
     }
 
-    /** 一样输出为什么离开了会话。前两种是相机层自己丢的（{@link CameraCallback#onOutputDropped}），后两种由调度派发。 */
     public enum Drop {
-        /** 消费者已被系统收走（SurfaceTexture 放掉了、Surface 失效了）。 */
         RELEASED,
-        /** 会话配不上（或者共享预览流挂不下），按 JPEG → 盲区画面 → 后视镜 → 录像的次序丢到了它。 */
         CONFIG_FAILED,
-        /** 调度改输出时不要它了，摘掉了。 */
         REMOVED,
-        /** 随相机关了。 */
         CLOSED
     }
 
-    /** 录像、盲区画面、超级镜子的输出离开了会话：告诉声明它的那一侧（调度在主线程上派发）。 */
     public interface RecordDropped {
         void onDropped(Drop why);
     }
 
-    /** 一样声明：消费者（{@link ChannelRules.Out#consumer}），加上各自要的那一点东西。 */
     private static final class Declared {
         final ChannelRules.Out out;
-        /** 预览：主界面那一格的视图（鱼眼校正管线要画回它）。 */
         final TextureView view;
-        /** 录像：录制器给的 Surface，归录制器管，这里不放。 */
         final Surface surface;
-        /** 录像：离开会话时告诉谁。 */
         final RecordDropped onDropped;
 
         Declared(ChannelRules.Out out, TextureView view, Surface surface, RecordDropped onDropped) {
@@ -502,7 +261,6 @@ public class SingleCamera {
         }
     }
 
-    /** 建一份会话时的一样输出：哪一样、相机写进哪个 Surface。 */
     private static final class Target {
         final ChannelRules.Out out;
         final Surface surface;
@@ -514,7 +272,6 @@ public class SingleCamera {
     }
 
 
-    /** 画布在这里没有：主界面声明了才接上（{@link #declarePreview}）。 */
     public SingleCamera(Context context, String cameraId) {
         this.context = context;
         this.cameraId = cameraId;
@@ -531,36 +288,10 @@ public class SingleCamera {
         this.cameraPosition = position;
     }
 
-    /**
-     * 「back 一律加左右镜像」这条祖传规则还该不该生效。
-     *
-     * <p>它是给自定义 / E5 车型写的 —— 那里的 back 是倒车影像，本来就该反着看。
-     * 但在「极氪7X（环视 + 前后座舱）」里，back 这个槽位装的是<b>座舱第一路</b>：它被无条件
-     * 镜像，而且是直接 {@code setTransform}，把配置算出来的矩阵整个盖掉。</p>
-     *
-     * <p>判断只看<b>配置里有没有这一路的那一格</b>。原来看的是车型，而车型这个键
-     * 默认是 {@code zeekr_7x}，没人手动改过就一直是它 —— 座舱旋转前三次没修好，
-     * 每次都绕回这个坑。</p>
-     */
     private boolean autoMirrorBack() {
         return "back".equals(cameraPosition) && laneForThisCamera() == null;
     }
 
-    /**
-     * 这一路的摆法：旋转、镜像、裁剪、缩放平移，全部来自配置里那一格。
-     *
-     * <h3>为什么写在这里，而不是主界面</h3>
-     *
-     * <p>试过两次写在 {@code MainActivity.applyPreviewSizeTransform} 里，两次都无效。
-     * 第一次是被本类那条「back 一律加镜像」盖掉了；第二次盖不掉了，还是没生效 ——
-     * 说明主界面那条路径要么没跑到，要么跑在 TextureView 有尺寸之前。</p>
-     *
-     * <p>而本类这几个调用点是<b>确定会执行</b>的：正是它们盖掉了第一次的修复。
-     * 所以摆法搬到这里来 —— 谁盖谁，就由谁来负责。</p>
-     *
-     * <p>开发者选项里的「预览矫正」仍然叠在这之上：配置是存下来的摆法，
-     * 那个悬浮窗是在它上面临时推一把。</p>
-     */
     private void applyLaneTransform() {
         final TextureView view = textureView;
         if (view == null) {
@@ -573,14 +304,12 @@ public class SingleCamera {
             return;
         }
         view.post(() -> {
-            // 先挂监听再量尺寸（主线程）：之后尺寸再变，监听会再算一次；之前变的，这里量到的就是变过的
             if (view == textureView) {
                 watchLaneLayout(view);
             }
             int width = view.getWidth();
             int height = view.getHeight();
             if (width <= 0 || height <= 0) {
-                // 还没量出来，等下一帧
                 laneTransformNote = "视图还没有尺寸，等下一帧";
                 view.postDelayed(this::applyLaneTransform, 100);
                 return;
@@ -595,8 +324,6 @@ public class SingleCamera {
                     lane.scaleX, lane.scaleY, lane.translateX, lane.translateY,
                     fitOverride != null ? fitOverride : lane.fit);
             if (sourceMirrored()) {
-                // 系统翻过的先翻回正常视角：裁剪、旋转、配置里的「镜像」都作用在正常视角上，
-                // 配置里开着镜像就是镜像，关着就是正的 —— 每一路都一样
                 matrix.preScale(-1f, 1f, width / 2f, height / 2f);
                 shaped = true;
             }
@@ -608,14 +335,6 @@ public class SingleCamera {
         });
     }
 
-    /**
-     * 把重算监听挂到这个视图上（主线程）：视图尺寸一变就重新摆位 —— 设宽高比会触发重新布局，而它和摆位谁先谁后
-     * 没有保证，只算一次的话，算的可能是上一次的尺寸。
-     *
-     * <p>跟着视图走：换了视图（主界面重建，新界面接回同一块画布，大纲 §7.6）就从旧视图上摘下、挂到新视图上
-     * （2026-10-11 审查，阶段 4a；以前只挂在头一个视图上，见 {@link #laneWatchedView}）。
-     * 已经挂在它上面的什么都不做。</p>
-     */
     private void watchLaneLayout(TextureView view) {
         TextureView watched = laneWatchedView == null ? null : laneWatchedView.get();
         if (watched == view) {
@@ -623,7 +342,6 @@ public class SingleCamera {
         }
         if (laneLayoutWatch == null) {
             laneLayoutWatch = (v, l, t, r, b, ol, ot, or2, ob) -> {
-                // 只认此刻的那个视图：撤回了的那一格（textureView 已清）尺寸变了不关这一路的事
                 if (v == textureView && (r - l != or2 - ol || b - t != ob - ot)) {
                     applyLaneTransform();
                 }
@@ -636,22 +354,15 @@ public class SingleCamera {
         laneWatchedView = new java.lang.ref.WeakReference<>(view);
     }
 
-    /**
-     * 临时换一种铺法：主界面点开放大时用「填充」，传 null 回到配置里那一格的铺法。
-     *
-     * <p>不写配置 —— 放大是看一眼的事，不该改掉存下来的摆法。</p>
-     */
     public void setFitOverride(String fit) {
         fitOverride = fit;
         applyLaneTransform();
     }
 
-    /** 最近一次按配置摆位的结果，给诊断报告用。 */
     public String getLaneTransformNote() {
         return laneTransformNote;
     }
 
-    /** 生效的配置里这一路的那一格；不拆分的那几路只有一格。取不到返回 null。 */
     private com.kooo.evcam.profile.LaneLayout laneForThisCamera() {
         try {
             String role = com.kooo.evcam.profile.ProfileSizes.roleForCameraKey(cameraPosition);
@@ -670,31 +381,23 @@ public class SingleCamera {
         }
     }
 
-    /** 配置里这一路那一格的旋转（顺时针度数），取不到是 0：超级镜子摆后座舱画面时照它摆正，和主界面同一格。 */
     public int laneRotation() {
         com.kooo.evcam.profile.LaneLayout lane = laneForThisCamera();
         return lane == null ? 0 : lane.rotation;
     }
 
-    /**
-     * 应用左右镜像变换到TextureView
-     */
     private void applyMirrorTransform() {
-        // 取一次：post 出去之后字段可能已被清掉（撤回预览、换视图），和 applyLaneTransform 一样认这一刻的那个视图
         final TextureView view = textureView;
         if (view == null) {
             return;
         }
 
-        // 在主线程中执行UI操作
         view.post(() -> {
             android.graphics.Matrix matrix = new android.graphics.Matrix();
 
-            // 获取TextureView的中心点
             float centerX = view.getWidth() / 2f;
             float centerY = view.getHeight() / 2f;
 
-            // 应用水平镜像：scaleX = -1
             matrix.setScale(-1f, 1f, centerX, centerY);
 
             view.setTransform(matrix);
@@ -707,50 +410,19 @@ public class SingleCamera {
         return cameraId;
     }
 
-    /**
-     * 开着、正在开、或者这一台正在关 —— 只照账本答（{@link CameraRounds}）：这一台有一轮还没结束，谁的都算（这一份的、另一份管线的）。
-     * 一轮从下达开到它唯一的那一次结束：在开（还没进 {@code openCamera}、{@code openCamera} 还没回音）、
-     * 开着、在关（关相机那一下 —— 含救援重开的关那一半、丢了之后的关、晚到的设备就地关）都在里面 —— 从字段上摘下来到相机服务真的放开之间，
-     * 占着它的仍然是我们（第 2 步「只有一个调度」：以前一半看这一份自己的字段，另一份管线开着、在开的那一轮看不到）。
-     *
-     * <p>它答的是「这一台此刻是不是我们的」，给进程这一层问的（CameraContention 记争用、通道调度的 portsHold、reconcileDevice）；
-     * 问这一路在这一份管线里开着没有的看 {@link #ownRoundLive()}。</p>
-     */
     public boolean holdsOrIsOpening() {
         return ROUNDS.live(cameraId) != null;
     }
 
-    /**
-     * 这一份相机对象自己下达的那一轮还没结束（开着、在开、在关），只照账本答：它答的是「这一路在这一份管线里开着没有」，
-     * 给这一份管线自己的诊断问的（MultiCameraManager 熄屏那一刻座舱开没开着、别的程序拿走一路之后环视开没开着）——
-     * 管线重建时另一份管线的那一轮不算（那是 {@link #holdsOrIsOpening()} 答的「这一台是不是我们的」，审查 2026-10-30）。
-     */
     public boolean ownRoundLive() {
         return owns(ROUNDS.live(cameraId));
     }
 
-    /**
-     * 相机服务那边此刻算不算我们占着这一路：开着、正在开、正在照常关 —— 只照账本答（{@link CameraRound#holdsInService}），
-     * 谁的那一轮都一样。
-     *
-     * <p>被断开、报错 1 / 2 之后的那一次关不算（那一轮记着被踢，2026-10-10）：那一刻相机服务已经把我们踢了
-     * （或者压根没让我们连上），那几秒里它报的「被占用」是新的主人。算成我们的话，别的程序拿走相机被记成「我们开着」，
-     * 它在那几秒里放开又被当成乱报。关相机的次序照样认这一次关（那边问的是 {@link #holdsOrIsOpening()}）。
-     * 以前「被踢」记在这一份相机对象上：管线重建时另一份被踢、正在关，这一份答「我们占着」（第 1 步审查留给第 2 步）。</p>
-     */
     public boolean holdsInService() {
         CameraRound live = ROUNDS.live(cameraId);
         return live != null && live.holdsInService();
     }
 
-    /**
-     * 这一路此刻有没有动作在途：这一份的那一轮在开、在关（含丢了之后的那一次关、关了以后晚到的设备就地关）、
-     * 在配会话、排着一次会话重建。丢了之后的判定不在这里：它在通道调度的账上（等关完、再等 300 ms，那段时间调度自己不动别的路，2.11 阶段 3 起）。
-     *
-     * <p>在途的时候不叠第二个动作 —— 调度不重开，开合并掉（{@link #open}，不设时限）。2026-10-08 的七次
-     * 「被相机服务断开」全是自己顶自己：重连那一次打开还没回来，看门狗又开了一次，相机服务把先开的那份踢掉。
-     * 在途超过 {@link #IN_FLIGHT_MAX_MS} 这里就不再算在途 —— 只管别的路等它多久。</p>
-     */
     public boolean isBusy() {
         boolean inFlight = ownRoundOutstanding();
         if (!inFlight) {
@@ -761,29 +433,21 @@ public class SingleCamera {
         return inFlight && inFlightFresh();
     }
 
-    /** 上一个动作上路还不到 {@link #IN_FLIGHT_MAX_MS}。 */
     private boolean inFlightFresh() {
         long since = inFlightSinceMs;
         return since != 0 && SystemClock.uptimeMillis() - since < IN_FLIGHT_MAX_MS;
     }
 
-    /** 这一份的那一轮（手上的，或者关了、还没结束的）此刻有开或关在途。 */
     private boolean ownRoundOutstanding() {
         CameraRound live = ROUNDS.live(cameraId);
         return live != null && live.owner == this && live.phase() != CameraRound.Phase.OPEN;
     }
 
-    /** 在途的是什么、多久了，给日志看。 */
     public String describeBusy() {
         long since = inFlightSinceMs;
         return busyKinds() + (since == 0 ? "" : " " + (SystemClock.uptimeMillis() - since) + "ms");
     }
 
-    /**
-     * 在途的是什么，只有记号（{@code closing-lost}、{@code opening configuring} …），不带时长：
-     * 通道调度写「等 X 在途（closing-lost 2.1 s）」那一行用，时长它按自己的账算。这一台那一轮的样子照账本写
-     * （{@link CameraRound.Status#kinds}）；那一轮是别的相机对象的（另一份管线的），前面带 {@code held}。
-     */
     public String busyKinds() {
         StringBuilder sb = new StringBuilder();
         CameraRound live = ROUNDS.live(cameraId);
@@ -801,22 +465,12 @@ public class SingleCamera {
         return sb.toString().trim();
     }
 
-    /** 有动作上路了：记下时刻。调度的救援据此把它算作进度，而不是卡死（{@link #progressAgeMs()}）。 */
     private void markInFlight() {
         long now = SystemClock.uptimeMillis();
         inFlightSinceMs = now;
         lastProgressUptimeMs = now;
     }
 
-    /**
-     * 关相机，并量一下它在相机服务里卡了多久。
-     *
-     * <p>{@code CameraDevice.close()} 是一次进相机服务的 binder 调用。醒来之后它卡过一秒多
-     * （2026-09-23，Camera-2 线程停在 {@code ICameraDeviceUser.disconnect()}）；
-     * 而这几处调用都拿着 {@link #deviceLock}，主线程上的 {@link #closeCamera(String)} 也要这把锁 ——
-     * 一边卡在 binder 里，另一边就在锁上等。超过半秒的都记进黑匣子，带上线程名：
-     * 是不是卡在主线程上，看这一行就知道。</p>
-     */
     private void closeDeviceTimed(CameraDevice device, String why) {
         if (device == null) {
             return;
@@ -835,10 +489,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 这一台相机最近一次关完的那一次（任何一份实例的，2.11.5 起也算之前的进程：记在 {@link CameraHistory} 里，同一次开机里跨进程对得上）；
-     * 没有记录是 null。开座舱那一行、相机步骤统计要「我们上一次关它」。关完的时刻按含深睡的钟记，这里换回调度的钟：此刻 −（多久以前）。
-     */
     public LastClose lastClose() {
         CameraHistory.Camera history = StepLog.history().camera(cameraId);
         if (history == null || history.closedElapsed < 0) {
@@ -848,30 +498,22 @@ public class SingleCamera {
         return new LastClose(SystemClock.uptimeMillis() - ago, history.closeMs, history.closeWhy);
     }
 
-    /** 最后一次收到画面（{@code onCaptureCompleted}）的时刻（uptime，和调度同一个钟）；没有过是 0。 */
     public long lastResultAt() {
         return lastCaptureUptimeMs;
     }
 
-    /** 这一份相机对象建起来以来一共失败了几次请求（不分会话，只增不减）。 */
     public long captureFailures() {
         return failuresTotal.get();
     }
 
-    /** 这一份相机对象建起来以来一共丢了几次缓冲（各样输出加起来，不分会话，只增不减）。 */
     public long lostBuffers() {
         return lostTotal.get();
     }
 
-    /** 眼下这份会话配好以来相机回了什么（{@link SessionCounts}）；设备开好、会话还没配好时 {@code configuredAt} 是 0。 */
     public SessionCounts.Snapshot sessionCounts() {
         return counts.snapshot();
     }
 
-    /**
-     * 这一路此刻有一步在途：这一份的那一轮在开、在关，在配会话、在关旧会话、排着一次会话重建。请求级的调用（画面调节、拍照）这时都不发 ——
-     * 调度的那一步优先，请求级的从不和它叠在一起（项目所有者 2026-10-14 R1：动相机的都归通道调度管）。在相机线程上问。
-     */
     private boolean stepInFlight() {
         synchronized (sessionLock) {
             if (isConfiguring || isSessionClosing || rebuildQueued) {
@@ -881,14 +523,6 @@ public class SingleCamera {
         return ownRoundOutstanding();
     }
 
-    /**
-     * 一台设备关完了，它最后那一份会话一帧都没出过的话（含没配好），黑匣子记一行配好以来相机回了什么（2.11.4 第 1a 项）：
-     * 和 15 秒判定那一行对着看，这一台从配好到关掉的整段都在。出过画面的不写。
-     *
-     * @param c   开始关那一刻的那一份（{@link #sessionCounts}）
-     * @param why 关的原因（英文短语）
-     * @param ms  关了多久
-     */
     private void noteClosedWithoutFrames(SessionCounts.Snapshot c, String why, long ms) {
         if (c == null || c.results > 0) {
             return;
@@ -897,11 +531,6 @@ public class SingleCamera {
                 + ms + "ms）：" + countsText(c));
     }
 
-    /**
-     * 配好以来相机回了什么，黑匣子里那一段（15 秒判定那一行、关一份没出过画面的会话那一行共用，句子只有这一处）：
-     * 「配好于 20:10:15.912，配好后 0.0 秒发重复请求；开始 0、结果 0、失败 1（第一次原因 0，配好后 8.0 秒，第 3 帧）、丢缓冲 0
-     * → 一个都没回（相机 HAL 收了请求不回）」。
-     */
     static String countsText(SessionCounts.Snapshot c) {
         if (c.configuredAt == 0) {
             return "会话没配好 → " + kindText(c.kind().name(), c.failures, c.lostTotal());
@@ -929,10 +558,6 @@ public class SingleCamera {
         return sb.append(" → ").append(kindText(c.kind().name(), c.failures, c.lostTotal())).toString();
     }
 
-    /**
-     * 同 {@link #kindText(String)}，HAL 只回了错误的那一种带上数：「相机 HAL 没出过一帧，只回了错误（失败 2、丢缓冲 1）」
-     * （2.11.5 第 D0 项）。黑匣子那两行、诊断报告「2.3.3」有数的地方都用这一个。
-     */
     public static String kindText(String kind, long failures, long lost) {
         String text = kindText(kind);
         if ("HAL_FAILING".equals(kind) || "FAILING".equals(kind)) {
@@ -941,10 +566,6 @@ public class SingleCamera {
         return text;
     }
 
-    /**
-     * 配好以来相机回了什么算哪一种（{@link SessionCounts.Kind} 的名字），中文：黑匣子那两行、诊断报告「2.3.3 相机步骤统计」共用。
-     * 认不出的名字原样。HAL 开始出帧以后才说「我们的输出接不住」（2.11.5 第 D0 项，{@link SessionCounts#classify}）。
-     */
     public static String kindText(String kind) {
         if (kind == null) {
             return "?";
@@ -961,14 +582,13 @@ public class SingleCamera {
             case "LATE_START":
                 return "开始了、没有结果";
             case "HAL_FAILING":
-            case "FAILING":   // 2.11.4 存下的旧名字：没开始、失败不止一次 —— 照新的规矩就是这一种
+            case "FAILING":
                 return "相机 HAL 没出过一帧，只回了错误";
             default:
                 return kind;
         }
     }
 
-    /** 「0.3 秒」。 */
     private static String secondsText(long ms) {
         return String.format(Locale.US, "%.1f 秒", Math.max(0, ms) / 1000f);
     }
@@ -977,21 +597,7 @@ public class SingleCamera {
         return cameraDevice != null;
     }
 
-    /**
-     * 向相机请求一个帧率区间。
-     *
-     * <p><b>这一项此前全项目一次都没设过。</b>不设的话，自动曝光会在 HAL 的默认区间里
-     * 自己决定跑多快；而这台车机声明的是 15–30，于是它完全有权在负载一上来时
-     * 滑到 15 —— 「设置里选 30、录出来 15」就是这么来的。相机不是给不到 30，
-     * 是没人要求过它保持 30。</p>
-     *
-     * <p>挑哪个区间见 {@link FpsRangePicker}：优先固定区间，其次下限最高的那个。
-     * 相机没声明区间时什么都不设 —— 硬塞一个没声明的值会让会话配置失败，
-     * 那是把「帧率不对」变成「根本没有画面」。</p>
-     */
     private void applyTargetFpsRange(CaptureRequest.Builder builder) {
-        // 相机要的是一个具体目标：给 0 它会去挑最低的那个区间，恰好和「不限制」相反。
-        // 帧率写在这一路自己的配置里，所以按这一路取。
         int target = com.kooo.evcam.profile.RecordSpecs.nominal(
                 com.kooo.evcam.profile.RecordSpecs.forCameraKey(context, cameraPosition).fps,
                 CameraCapabilities.declaredMaxFps() > 0
@@ -1014,48 +620,19 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 获取预览分辨率
-     */
     public Size getPreviewSize() {
         return previewSize;
     }
 
-    /**
-     * 指定这台相机的目标分辨率，优先于全局「画质设置」。
-     * 传 null 表示恢复走全局配置。
-     */
     public void setPreferredSize(Size size) {
         this.preferredSize = size;
         AppLog.d(TAG, "Camera " + cameraId + " 指定目标分辨率: " + size);
     }
 
-    /**
-     * 预览缓冲区实际使用的尺寸。
-     *
-     * <p>就是这一路的预览尺寸 —— 它写在配置里，按路设置。以前这里还夹着一个
-     * 「预览用低分辨率」的全局开关，会在配置指定的尺寸之外再挑一个更小的缓冲区，
-     * 于是配置编辑里写着 1280×5140、实际跑的是 1280×720。</p>
-     */
     public Size getPreviewBufferSize() {
         return previewSize;
     }
 
-    /**
-     * 切换到仅预览模式 —— 停止往要走的录像输出送帧（相机线程，只由「改输出」那一步在重配之前调，{@link #reconfigure}；
-     * 大纲阶段 5d）：
-     * 重复请求换成只送会话里别的活输出 —— 除了要走的录像输出（会话里有、要的那一组里没有的录像），预览、后视镜、盲区画面、出帧口、
-     * 留着的输出都照送，带上出帧回调（这期间的帧照样计数，不会被当成没画面）。
-     *
-     * <p>为什么：MediaRecorder 分段要换一个新的录像输出，旧的那个 MediaRecorder 等它离开会话才停、收文件
-     * （{@link VideoRecorder}）。先停止往它送帧，它的文件就停在这一刻，重配的那几百毫秒不再往里写。</p>
-     *
-     * <p>没有别的活输出可送（会话里只有要走的录像）、或者会话、设备不在，就不换 —— 接着重配时关旧会话，送帧照样停。
-     * 不再退回停掉整条重复请求（{@code stopRepeating}）：那样预览、后视镜跟着一起停。</p>
-     *
-     * @param wanted 这一步要的那一组输出
-     * @return true：换成了只送别的输出
-     */
     private boolean switchToPreviewOnlyMode(Set<ChannelRules.Out> wanted) {
         final CameraCaptureSession session = captureSession;
         final CameraDevice device = cameraDevice;
@@ -1079,7 +656,6 @@ public class SingleCamera {
             for (Surface surface : keep) {
                 builder.addTarget(surface);
             }
-            // 画面调节开着：曝光补偿、白平衡照现在的请求带上
             if (imageAdjustEnabled && currentRequestBuilder != null) {
                 try {
                     Integer exposure = currentRequestBuilder.get(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION);
@@ -1091,7 +667,6 @@ public class SingleCamera {
                         builder.set(CaptureRequest.CONTROL_AWB_MODE, awbMode);
                     }
                 } catch (Exception e) {
-                    // 复制不了就用模板的默认值
                 }
             }
             session.setRepeatingRequest(builder.build(), activeCaptureCallback, backgroundHandler);
@@ -1099,20 +674,12 @@ public class SingleCamera {
                     + " output(s) keep streaming");
             return true;
         } catch (CameraAccessException | IllegalStateException | IllegalArgumentException e) {
-            // 会话正在关、设备不支持换请求目标：不换，接着重配时关旧会话，送帧照样停
             AppLog.w(TAG, "Camera " + cameraId + " could not stop frames to the leaving record output: " + e);
             return false;
         }
     }
 
-    /**
-     * 选择最优分辨率
-     * 根据用户配置的目标分辨率进行匹配：
-     * - 默认：优先1280x800，否则最接近的
-     * - 指定分辨率：优先精确匹配，否则最接近的
-     */
     private Size chooseOptimalSize(Size[] sizes) {
-        // 这台相机被单独指定了尺寸就直接用（前提是 HAL 确实声明过）
         Size preferred = preferredSize;
         if (preferred != null) {
             for (Size size : sizes) {
@@ -1126,13 +693,9 @@ public class SingleCamera {
                     + " 未被声明，回退到全局配置");
         }
 
-        // 配置里这一路写的是 auto（不指定）时才走到这里：挑最接近 1280x800 的。
-        // 这个数是上游 guardapp 用的，留作没有任何指定时的落点。
-        // 要具体尺寸就在配置编辑里写具体尺寸 —— 那才是唯一说了算的地方。
         int targetWidth = 1280;
         int targetHeight = 800;
 
-        // 首先尝试找到精确匹配
         for (Size size : sizes) {
             if (size.getWidth() == targetWidth && size.getHeight() == targetHeight) {
                 AppLog.d(TAG, "Camera " + cameraId + " found exact match: " + targetWidth + "x" + targetHeight);
@@ -1140,7 +703,6 @@ public class SingleCamera {
             }
         }
 
-        // 找到最接近目标分辨率的
         Size bestSize = null;
         int minDiff = Integer.MAX_VALUE;
 
@@ -1148,7 +710,6 @@ public class SingleCamera {
             int width = size.getWidth();
             int height = size.getHeight();
 
-            // 计算与目标分辨率的差距
             int diff = Math.abs(targetWidth - width) + Math.abs(targetHeight - height);
             if (diff < minDiff) {
                 minDiff = diff;
@@ -1157,7 +718,6 @@ public class SingleCamera {
         }
 
         if (bestSize == null) {
-            // 如果还是没找到，使用第一个可用分辨率
             bestSize = sizes[0];
             AppLog.d(TAG, "Camera " + cameraId + " using first available size: " + bestSize.getWidth() + "x" + bestSize.getHeight());
         } else {
@@ -1168,12 +728,6 @@ public class SingleCamera {
         return bestSize;
     }
 
-    /**
-     * 卡顿报告里这一路相机的状态，一行。
-     *
-     * <p>不加锁：从监测线程读，拿到的是那一瞬间的近似值，够判断就行 ——
-     * 为了一份诊断去抢相机线程的锁，反而可能把相机线程卡住。</p>
-     */
     public String describeForStall() {
         long last = lastFrameTimestampMs;
         return "camera " + cameraId + " (" + cameraPosition + " @"
@@ -1190,10 +744,6 @@ public class SingleCamera {
                 + " lastResult=" + (last > 0 ? (System.currentTimeMillis() - last) + "ms ago" : "never");
     }
 
-    /**
-     * 卡顿现场里这一台的那一轮：「12 CLOSING closing open-pending」；关了还没结束的带「detached」，别的相机对象的（另一份管线的）带「held」。
-     * 没有一轮是 {@code none}。
-     */
     private String roundText() {
         CameraRound live = ROUNDS.live(cameraId);
         if (live == null) {
@@ -1205,10 +755,6 @@ public class SingleCamera {
                 + (live.owner != this ? " held" : r == null || r.state != live ? " detached" : "");
     }
 
-    /**
-     * 卡顿现场里的会话：每一样输出标上调度怎么看它 ——「要」「留着 31 秒」「死 3 秒」（大纲 §2 阶段 8）。
-     * 调度还没分过类的那一样只写种类。
-     */
     private String describeSessionOutputs() {
         SessionOutputs session = sessionSnapshot;
         if (!session.exists()) {
@@ -1241,14 +787,10 @@ public class SingleCamera {
         return sb.append(']').toString();
     }
 
-    /**
-     * 调度交来会话里每一样输出算哪一类、从什么时候起（主线程，变了才交；交的是不可变的一份）：只给卡顿现场标「要 / 留着 / 死」。
-     */
     void noteOutputStates(Map<ChannelRules.Out, ChannelScheduler.OutputState> states) {
         outputStates = states == null ? Collections.emptyMap() : states;
     }
 
-    /** 丢帧回调里的 Surface 是哪一路输出：拍照的 JPEG，或者按会话带着的输出认。 */
     private String describeTarget(Surface target) {
         if (target == null) {
             return "null";
@@ -1281,19 +823,11 @@ public class SingleCamera {
         return "other";
     }
 
-    /**
-     * 最近 {@code ms} 毫秒里有没有真的出过画面。
-     *
-     * <p>和 {@link #progressAgeMs()} 不同：那个开相机、建会话也算「有动静」；
-     * 这里只认画面。一路录像写不进时，看它的相机是不是真在出画面（{@link RecordingLanes#FRESH_FRAMES_MS}），
-     * 拍照能不能按快门（{@link #readyForPhoto}），问的都是这个。</p>
-     */
     public boolean hasFramesWithin(long ms) {
         long last = lastCaptureUptimeMs;
         return last != 0 && SystemClock.uptimeMillis() - last < ms;
     }
 
-    /** 记一次断帧（出帧回调里，相机线程）。 */
     private void noteFrameGap(long endedAt, long length) {
         synchronized (gapLock) {
             gapEndedAt[gapNext] = endedAt;
@@ -1302,13 +836,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 从 {@code sinceUptimeMs} 到现在，这一路最长断了多久帧（毫秒）：这段时间里记下的断帧（只算落在这段时间里的那一截），
-     * 和此刻还没结束的那一段。不到 {@link #NOTABLE_GAP_MS} 的不记，那时返回的也不到它。
-     *
-     * <p>一路单独离开、接回录像时（2026-10-10），黑匣子要写「这几秒里别的路最长断帧多久」：车上核对「别的路没被动到」
-     * 看的就是它 —— 相机层的调试日志只留在内存里，车机断电、进程被杀之后就没了。</p>
-     */
     public long longestFrameGapSince(long sinceUptimeMs) {
         long longest = 0;
         synchronized (gapLock) {
@@ -1322,59 +849,35 @@ public class SingleCamera {
         return Math.max(longest, SystemClock.uptimeMillis() - Math.max(last, sinceUptimeMs));
     }
 
-    /**
-     * 会话重建的代数（每真去建一次、作废在途的一次、设备没了，都 +1）。一路单独离开、接回录像时记下别的路的，
-     * 结束时对一下：变了就是它们的会话这段时间里被动过。
-     */
     public int sessionGeneration() {
         synchronized (sessionLock) {
             return sessionGeneration;
         }
     }
 
-    /**
-     * 距上一次「有动静」多久：出了一帧、开了相机、建好会话、有动作上路，都算。调度的救援据此判这一路卡住没有
-     * （{@link CameraLiveness#STUCK_MS}）。
-     *
-     * <p>从没开过相机的返回 0（不是无穷大）—— 没开过就不该被判成卡住。</p>
-     */
     public long progressAgeMs() {
         long last = lastProgressUptimeMs;
         return last == 0 ? 0 : Math.max(0, SystemClock.uptimeMillis() - last);
     }
 
-    /** 能按快门了：设备开着、会话在、最近 {@code freshMs} 毫秒里真出过画面。 */
     public boolean readyForPhoto(long freshMs) {
         return cameraDevice != null && captureSession != null && hasFramesWithin(freshMs);
     }
 
-    /** 最后一次报错的短名，没有就返回 null。 */
     public String lastErrorName() {
         return lastErrorName;
     }
 
-    /**
-     * 获取当前实时 FPS（1秒滚动窗口）
-     */
     public float getCurrentFps() {
         return currentFps;
     }
 
-    /**
-     * 下达一轮（主线程）：账本上记下（{@link CameraRounds#issue}），起这一轮自己的相机线程，在它上面开（{@link #openOnCameraThread}）。
-     *
-     * @param wanted 调度要这份会话带的那一组输出
-     * @param kind   哪一种开（{@link OpenKind}）
-     * @return false：账本上这一台有一轮还没结束（调用方刚看过，走不到这里），或者没有相机线程（已经报了 {@link CameraCallback#onOpenFailed}）
-     */
     private boolean beginRound(Set<ChannelRules.Out> wanted, OpenKind kind) {
         CameraRound state = ROUNDS.issue(cameraId, this, cameraPosition, now());
         if (state == null) {
             heldByAnotherRound();
             return false;
         }
-        // 相机服务的调用（查设备、查参数、打开、关）都放到这一轮自己的相机线程上：相机服务卡住时，卡住的是这一轮的相机线程，
-        // 不是主线程 —— 卡顿监测里一眼分得清。一轮一条线程，这一轮结束它才退出
         String watchName = "Camera-" + cameraId;
         HandlerThread thread = new HandlerThread(watchName);
         thread.start();
@@ -1389,10 +892,8 @@ public class SingleCamera {
         markInFlight();
         AppLog.d(TAG, "openCamera: Starting for camera " + cameraId + " (channel, round " + state.number
                 + (kind == OpenKind.RESCUE ? ", rescue reopen" : "") + ") outputs " + wanted);
-        // 卡顿报告里要看得出相机线程是不是被堵住了
         StallWatch.watchLooper(watchName, r.handler);
         if (!r.handler.post(() -> openOnCameraThread(r))) {
-            // 刚起的线程不会这样；真这样了，这一次开就当没进 openCamera：这一轮当场结束
             AppLog.e(TAG, "Camera " + cameraId + " has no camera thread, cannot open");
             failOpen(r, CameraTaken.Reason.ofException("NoCameraThread"), false, 0, null);
             return false;
@@ -1400,13 +901,8 @@ public class SingleCamera {
         return true;
     }
 
-    /** 上一次「不开：账本上它的第 N 轮还没结束」那一行说的是第几轮（主线程）：同一轮只记一次。 */
     private int refusedRound;
 
-    /**
-     * 账本上这一台有一轮还没结束：不开（主线程，开那一下 —— 手上没有一轮的时候；返回 true）。调度照账本本来就不会让它开（ChannelRules.camHeld）——
-     * 走到这里是断言没过：黑匣子记一行，同一轮只记一次。
-     */
     private boolean heldByAnotherRound() {
         CameraRound live = ROUNDS.live(cameraId);
         if (live == null) {
@@ -1423,18 +919,6 @@ public class SingleCamera {
         return true;
     }
 
-    // ===================================================================== 2.11 动作（只给调度调，主线程）
-
-    /**
-     * 打开这一路，会话带着 {@code outputs} 建（一样都没有、或者都死了，补出帧口 —— 相机得有地方出帧）：下达一轮（{@link #beginRound}）。
-     * 救援重开的开那一半也走这里（{@link OpenKind#RESCUE}，调度在关的那一半关完、那一轮结束以后才下达）。
-     *
-     * <p>这一步做完看 {@link CameraCallback#onFirstFrame}；开不起来报 {@link CameraCallback#onOpenFailed}。</p>
-     *
-     * @param kind 照常开，还是救援重开的开那一半（差别见 {@link OpenKind}）
-     * @return false：什么都没做 —— 这一路已经开着，或者手上这一轮还在途（在开、在丢：合并掉，不设时限 —— 一次开没回音，这一台就等它；
-     *         以前 60 秒后作废那一轮、换一条相机线程再开，2026-10-29 删），或者账本上这一台有一轮还没结束（{@link #heldByAnotherRound}）
-     */
     boolean open(Set<ChannelRules.Out> outputs, OpenKind kind) {
         if (cameraDevice != null) {
             AppLog.d(TAG, "Camera " + cameraId + " already open, channel open skipped");
@@ -1450,30 +934,14 @@ public class SingleCamera {
         return beginRound(frozen(outputs), kind);
     }
 
-    /**
-     * 改这一路的输出：会话按 {@code outputs} 重配（关掉旧会话、建新的）。哪怕和眼下一样也重配 —— 调度判的是要改。
-     *
-     * <p>有一路录像输出要换成另一个时（MediaRecorder 分段），先停止往旧的那个送帧
-     * （{@link #switchToPreviewOnlyMode}，只由这一步调），再重配。</p>
-     *
-     * @return false：设备没开着（丢了、关了），什么都没做
-     */
     boolean applyOutputs(Set<ChannelRules.Out> outputs) {
         return reconfigure(outputs, true, "apply");
     }
 
-    /**
-     * 救：重建会话（第一次救、本会话出过画面时用）。配好之后一帧都没出过的会话，重建没有意义 —— 它没有东西可以排空，
-     * 重建的 waitUntilIdle 每次都超时、报设备错误，再关一次设备（2026-10-08 实测，环视一次要 4–13 秒）；
-     * 那种由调度重开：先下达关（{@link #closeCamera}），关完再下达开（{@link #open}，{@link OpenKind#RESCUE}）。
-     *
-     * @return false：设备没开着，什么都没做
-     */
     boolean rebuildSession(Set<ChannelRules.Out> outputs) {
         return reconfigure(outputs, false, "rescue-rebuild");
     }
 
-    /** 改输出、重建会话：换上要的那一组，在相机线程上重配。 */
     private boolean reconfigure(Set<ChannelRules.Out> outputs, boolean swapRecordFirst, String why) {
         final Handler handler = backgroundHandler;
         if (cameraDevice == null || handler == null) {
@@ -1486,21 +954,20 @@ public class SingleCamera {
         AppLog.d(TAG, "Camera " + cameraId + " " + why + ": outputs " + wanted);
         return handler.post(() -> {
             if (handler != backgroundHandler || cameraDevice == null) {
-                return;   // 这期间被关了、丢了：那一边自己有结果
+                return;
             }
-            configFailRetryCount = 0;   // 新的一步：重试从头数
+            configFailRetryCount = 0;
             if (swapRecordFirst && replacesRecord(wanted)) {
                 switchToPreviewOnlyMode(wanted);
             }
             handler.removeCallbacks(recreateSessionRunnable);
             synchronized (sessionLock) {
-                rebuildQueued = false;   // 排着的那一次并进这一次
+                rebuildQueued = false;
             }
             createCameraPreviewSession();
         });
     }
 
-    /** 会话里有一路录像输出要换成另一个（相机线程）：旧的不在要的那一组里，新的还不在会话里。 */
     private boolean replacesRecord(Set<ChannelRules.Out> wanted) {
         if (captureSession == null) {
             return false;
@@ -1521,18 +988,6 @@ public class SingleCamera {
         return leaving && coming;
     }
 
-    // ===================================================================== 2.11 声明（主线程；不触发任何重建）
-
-    /**
-     * 声明主界面这一格的预览：以画布（{@code texture}）作身份。同一块画布再声明一次什么都不做；
-     * 视图换了（主界面重建后新界面接回同一块画布）只换视图 —— 摆位、抓预览跟着新视图走，通道零变化。
-     *
-     * <p>主界面重建时（大纲 §7.6）旧界面销毁那一下已经撤回了声明（{@link #withdrawPreview}），新界面接回同一块画布时
-     * 这里看到的是「原来没有」—— 照样返回 true（调用方叫醒调度，规则看到的还是会话里那个输出，通道不动）；
-     * 会话里正带着这块画布，就也只换视图（2026-10-11，阶段 4a）。</p>
-     *
-     * @return true：声明变了（换了一块画布，或者原来没有），调用方该叫醒调度
-     */
     public boolean declarePreview(TextureView view, SurfaceTexture texture) {
         if (view == null || texture == null) {
             return false;
@@ -1547,8 +1002,6 @@ public class SingleCamera {
             }
         }
         if (textureView != view) {
-            // 换了视图（换了一块画布；或者同一块画布换了视图 —— 撤回后被新界面接回、会话里还带着它，主界面重建，大纲 §7.6）：
-            // 只换视图和摆位。预览的 Surface 按画布记（owned），不跟着视图放
             textureView = view;
             if (autoMirrorBack()) {
                 applyMirrorTransform();
@@ -1562,13 +1015,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /**
-     * 撤回预览：只撤回 {@code texture} 这一块（不是它就什么都不做）。撤回不碰会话 —— 画布还活着就是「留着的输出」，
-     * 等下一次本来要动、或者关相机时一起摘；画布已被系统收走的，调度排一步马上摘。
-     *
-     * <p>撤回的那一格的视图也不再拿着（2026-10-11，阶段 4a）：画布销毁时主界面也销毁了，管线比界面活得久，
-     * 拿着它就把整个销毁了的界面留住。只清视图：预览的 Surface 按画布记，会话里还带着它（留着的输出）就不能放。</p>
-     */
     public boolean withdrawPreview(SurfaceTexture texture) {
         boolean changed;
         TextureView view = null;
@@ -1589,13 +1035,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /**
-     * 声明超级镜子的画布：以 SurfaceTexture 作身份，一个 SurfaceTexture 只建一个 Surface（建会话时在相机线程上建）。
-     * 贴边、放回都不算变化 —— 画面只要活着就留在会话里。
-     *
-     * @param onDropped 相机层丢了它（录像中会话配不上时它在 JPEG 之后让路）时告诉谁（调度在主线程上派发）：超级镜子收到后撤回，
-     *                  调度就不会一直想把它加回去、一次次重建这一路的会话（2026-10-20 审查，车主批；同盲区画面）
-     */
     public boolean declareMirror(SurfaceTexture texture, RecordDropped onDropped) {
         if (texture == null) {
             return false;
@@ -1615,7 +1054,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /** 撤回后视镜：只撤回 {@code texture} 这一块。只在画布销毁、后视镜服务退出时撤回（贴边、熄屏只放登记）。 */
     public boolean withdrawMirror(SurfaceTexture texture) {
         boolean changed;
         synchronized (outputLock) {
@@ -1631,14 +1069,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /**
-     * 声明盲区画面的一块画布：中控屏（{@link ChannelRules.Kind#SIDE}）、中控屏第二块（{@link ChannelRules.Kind#SIDE_SECOND}，
-     * 2026-11-04）、HUD（{@link ChannelRules.Kind#HUD}，2026-10-21）三块可以同时在会话里。以 SurfaceTexture 作身份，
-     * 同 {@link #declareMirror}。窗口藏起来、再显示都不算变化 —— 画面只要活着就留在会话里。
-     *
-     * @param kind      哪一块；别的种类什么都不做
-     * @param onDropped 相机层丢了它（共享预览流挂不下、会话配不上）时告诉谁（调度在主线程上派发）
-     */
     public boolean declareSide(ChannelRules.Kind kind, SurfaceTexture texture, RecordDropped onDropped) {
         if (texture == null || !ChannelRules.sideView(kind)) {
             return false;
@@ -1659,7 +1089,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /** 撤回盲区画面的一块画布：只撤回 {@code kind} 那一块、而且是 {@code texture} 才撤回。 */
     public boolean withdrawSide(ChannelRules.Kind kind, SurfaceTexture texture) {
         if (!ChannelRules.sideView(kind)) {
             return false;
@@ -1679,7 +1108,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /** 盲区画面那一块的声明（{@link #outputLock}）；不是盲区画面的种类是 null。 */
     private Declared sideSlot(ChannelRules.Kind kind) {
         switch (kind) {
             case SIDE:
@@ -1693,7 +1121,6 @@ public class SingleCamera {
         }
     }
 
-    /** 换掉盲区画面那一块的声明（{@link #outputLock}）。 */
     private void setSideSlot(ChannelRules.Kind kind, Declared declared) {
         switch (kind) {
             case SIDE:
@@ -1710,15 +1137,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 声明录像输出。
-     *
-     * @param consumer  身份：编码器模式是录制器的输入 SurfaceTexture（停放、重新备好都是同一个），
-     *                  MediaRecorder 模式就是它给的 Surface
-     * @param surface   相机写进去的 Surface，归录制器管，这里不放
-     * @param onDropped 这个输出离开会话时告诉谁（调度派发：改输出摘掉、随相机关了、相机层自己丢了）
-     * @return true：换了一个录像输出（或者原来没有）
-     */
     public boolean declareRecord(Object consumer, Surface surface, RecordDropped onDropped) {
         if (consumer == null || surface == null) {
             return false;
@@ -1735,7 +1153,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /** 撤回录像输出：只撤回 {@code consumer} 这一个。撤回了就不再通知它（撤回的一方自己知道）。 */
     public boolean withdrawRecord(Object consumer) {
         boolean changed;
         synchronized (outputLock) {
@@ -1750,7 +1167,6 @@ public class SingleCamera {
         return changed;
     }
 
-    /** 声明着的录像、盲区画面（中控屏两块、HUD）、超级镜子输出 {@code out} 离开会话时该告诉谁；不是它、或者已经撤回了返回 null。 */
     public RecordDropped dropListener(ChannelRules.Out out) {
         synchronized (outputLock) {
             for (Declared current : new Declared[]{declaredRecord, declaredSide, declaredHud, declaredSideSecond,
@@ -1763,14 +1179,10 @@ public class SingleCamera {
         }
     }
 
-    // ===================================================================== 2.11 事实（主线程读）
-
-    /** 眼下这份会话的快照：代号、各输出的消费者身份、出帧口、从何时起。没有会话是 {@link SessionOutputs#NONE}。 */
     public SessionOutputs sessionOutputs() {
         return sessionSnapshot;
     }
 
-    /** 已声明、消费者还活着的输出。撤回了的不在这里，哪怕消费者还活着。 */
     public Set<ChannelRules.Out> declaredOutputs() {
         Set<ChannelRules.Out> result = new LinkedHashSet<>();
         synchronized (outputLock) {
@@ -1785,7 +1197,6 @@ public class SingleCamera {
         return Collections.unmodifiableSet(result);
     }
 
-    /** 会话里消费者已被系统收走的那几样（死输出）：调度排一步马上摘。出帧口是我们自己的，不会死。 */
     public Set<ChannelRules.Out> deadInSession() {
         Set<ChannelRules.Out> dead = new LinkedHashSet<>();
         for (ChannelRules.Out out : sessionSnapshot.outputs) {
@@ -1796,46 +1207,27 @@ public class SingleCamera {
         return Collections.unmodifiableSet(dead);
     }
 
-    /** 本会话第一帧的时刻（{@code SystemClock.uptimeMillis()}）；0 = 还没有。每建一份会话归零。 */
     public long firstFrameOfSessionAt() {
         return firstFrameAt;
     }
 
-    /** 这一路的画面尺寸：{@link #resolveSize} 不开设备先算的，或者开相机时算的；null = 还没算出来（这一路不在）。 */
     public Size resolvedSize() {
         return resolved;
     }
 
-    /**
-     * 这一路此刻有动作在途的话，那个动作从什么时候起（uptime，见 {@link #isBusy()}）；不忙是 0。
-     * 换了一个新动作这个时刻就跟着变 —— 调度据此分得清「同一个动作还挂着」和「又起了一个」。
-     */
     public long busySince() {
         return isBusy() ? inFlightSinceMs : 0L;
     }
 
-    /**
-     * 手上这一轮（下达了开、还没下达关、也没结束）；没有是 null。调度凭它认账本上这一台的那一轮是不是这一路手上那一轮
-     * （ChannelScheduler.CameraPort#round：不是就是被占着，ChannelRules.camHeld）。
-     */
     CameraRound currentRound() {
         Round r = round;
         return r == null ? null : r.state;
     }
 
-    /** 这一轮是这一份相机对象下达的（手上的，或者关了、还没结束的）。 */
     boolean owns(CameraRound r) {
         return r != null && r.owner == this;
     }
 
-    /**
-     * 不开设备，按 {@code CameraCharacteristics} 算出这一路的画面尺寸（和开相机前算尺寸是同一个函数）：
-     * 录制器要在开相机之前按它建好，这一路开的时候才能直接带着录像输出开。
-     *
-     * <p>在一条临时的相机线程上做（{@code Camera-<id> size}，卡住了卡顿监测里看得出来），不占这一路的相机线程 ——
-     * 没开着的一路手上没有一轮、也就没有相机线程（一轮一条，{@link Round}）。算出来报 {@link CameraCallback#onPreviewSizeChosen}。
-     * 这一路不在相机列表里（车机拿着它）时算不出来：等它回来再调一次，或者开相机时照样会算。</p>
-     */
     public void resolveSize() {
         final String watchName = "Camera-" + cameraId + " size";
         final HandlerThread thread = new HandlerThread(watchName);
@@ -1881,7 +1273,6 @@ public class SingleCamera {
         }
     }
 
-    /** 这一路此刻在不在相机列表里（进相机服务，不在主线程上调）。 */
     private boolean listedNow() throws CameraAccessException {
         for (String id : cameraManager.getCameraIdList()) {
             if (id.equals(cameraId)) {
@@ -1891,7 +1282,6 @@ public class SingleCamera {
         return false;
     }
 
-    /** 查到的相机参数记下来：帧率上限给设置界面，镜像判断要的朝向也顺手记（视图线程上不该再进相机服务）。 */
     private void noteCharacteristics(CameraCharacteristics characteristics) {
         CameraCapabilities.record(cameraId, characteristics);
         cameraCharacteristics = characteristics;
@@ -1899,20 +1289,14 @@ public class SingleCamera {
         sourceMirrored = facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT;
     }
 
-    /** 系统会不会把这一路给预览的画面左右翻一次（前置摄像头）：超级镜子摆后座舱画面时要先翻回正常视角。 */
     public boolean isSourceMirrored() {
         return sourceMirrored();
     }
 
-    /**
-     * 这一路的画面尺寸：PRIVATE 声明的尺寸里挑（没有就退到 SurfaceTexture 的），挑法见 {@link #chooseOptimalSize}。
-     * 开相机前和 {@link #resolveSize} 用的是这同一个函数。算不出来返回 null。
-     */
     private Size sizeFrom(StreamConfigurationMap map) {
         if (map == null) {
             return null;
         }
-        // 优先使用 SurfaceTexture 的输出尺寸
         Size[] sizes = map.getOutputSizes(ImageFormat.PRIVATE);
         if (sizes == null || sizes.length == 0) {
             sizes = map.getOutputSizes(SurfaceTexture.class);
@@ -1923,7 +1307,6 @@ public class SingleCamera {
         if (sizes == null || sizes.length == 0) {
             return null;
         }
-        // 打印所有可用分辨率
         AppLog.d(TAG, "Camera " + cameraId + " available sizes:");
         for (int i = 0; i < Math.min(sizes.length, 10); i++) {
             AppLog.d(TAG, "  [" + i + "] " + sizes[i].getWidth() + "x" + sizes[i].getHeight());
@@ -1931,7 +1314,6 @@ public class SingleCamera {
         return chooseOptimalSize(sizes);
     }
 
-    /** 开不起来：报给调度（相机线程，或者没有相机线程时的调用方线程）。 */
     private void reportOpenFailed(CameraTaken.Reason reason) {
         AppLog.w(TAG, "Camera " + cameraId + " open failed: " + reason);
         CameraCallback cb = callback;
@@ -1940,14 +1322,12 @@ public class SingleCamera {
         }
     }
 
-    /** 打开抛的异常换成原因：{@code CameraAccessException} 带着它的码，别的只记类名。 */
     private static CameraTaken.Reason reasonOf(Exception e) {
         return e instanceof CameraAccessException
                 ? CameraTaken.Reason.ofAccess(((CameraAccessException) e).getReason())
                 : CameraTaken.Reason.ofException(e.getClass().getSimpleName());
     }
 
-    /** 消费者还活着：SurfaceTexture 没被放掉，Surface 还有效。出帧口那种（不是画布）算活着。 */
     private static boolean alive(Object consumer) {
         if (consumer instanceof SurfaceTexture) {
             return !((SurfaceTexture) consumer).isReleased();
@@ -1976,7 +1356,6 @@ public class SingleCamera {
         return Collections.unmodifiableSet(copy);
     }
 
-    /** 和这一样输出相同的声明；没有返回 null（{@link #outputLock}）。 */
     private Declared declaredFor(ChannelRules.Out out) {
         for (Declared declared : new Declared[]{declaredPreview, declaredMirror, declaredSide, declaredHud,
                 declaredSideSecond, declaredRecord}) {
@@ -1987,25 +1366,14 @@ public class SingleCamera {
         return null;
     }
 
-    /**
-     * 开的实际步骤，在这一轮的相机线程上跑：查列表、查参数、算尺寸，再进 {@code openCamera}（{@link #callOpenCamera}）。
-     * 不等谁：账本上这一台有一轮还没结束，根本就不会下达这一轮。这期间被关了，这一次开就不进 {@code openCamera}。
-     *
-     * <p>救援重开的开那一半（{@link OpenKind#RESCUE}，第 2b 步）也走这一条，差别都照 {@link Round#kind}，和以前重开的那一下一样：
-     * 不在列表里记成丢了设备、开不起来都不报给界面（{@link #uiError}）；不重挑画面尺寸、不报 onPreviewSizeChosen，出帧口不动
-     * （关的那一半已经放了，用时照原来的尺寸再建）；不查输出尺寸、不写画布那几行日志，打开以后记一行「reopen initiated」。
-     * 和以前不一样的两样（关的那一半是一次完整的关）：拍照通道被关的那一半放了，这里重建 —— 「拍照使用 JPEG 输出」开关、拍照尺寸照此刻的设置
-     * 重读（之前会话配不上丢掉过的照旧不加回），以前重开留着原来那个；相机参数也照常记一遍（{@link #noteCharacteristics}，数是一样的）。</p>
-     */
     private void openOnCameraThread(Round r) {
         final boolean rescue = r.kind == OpenKind.RESCUE;
         if (r.state.cancelled()) {
-            abandonOpen(r);   // 还没开始就被关了：关它的那一下自己有结果
+            abandonOpen(r);
             return;
         }
-        configFailRetryCount = 0;   // 新的一步：会话配不上的重试从头数
+        configFailRetryCount = 0;
         try {
-            // 验证摄像头ID是否存在
             String[] availableCameraIds = cameraManager.getCameraIdList();
             boolean cameraExists = false;
             for (String id : availableCameraIds) {
@@ -2018,20 +1386,14 @@ public class SingleCamera {
             if (!cameraExists) {
                 AppLog.e(TAG, "Camera ID " + cameraId + (rescue ? " does not exist anymore" : " does not exist on this device")
                         + ". Available IDs: " + java.util.Arrays.toString(availableCameraIds));
-                // 车机拿着后座舱时就是这样：相机服务的列表里干脆没有它（2026-10-10）。救援重开时不在列表里，正是车机刚拿走它的样子：
-                // 照以前重开那样记成丢了设备、不报给界面
                 failOpen(r, CameraTaken.Reason.ofNotListed(), rescue,
                         uiError(r, CameraDevice.StateCallback.ERROR_CAMERA_DEVICE), null);
                 return;
             }
 
-            // 获取摄像头特性（验证摄像头是否真正可用）
             CameraCharacteristics characteristics;
             try {
                 characteristics = cameraManager.getCameraCharacteristics(cameraId);
-                // 相机声明的帧率上限记下来 —— 设置界面拿不到相机对象，
-                // 而「原始帧率」那一项以前显示的是一个和相机无关的写死的数；
-                // 镜像判断要的 LENS_FACING 也顺手记下：sourceMirrored() 在视图线程上被调，不该再进相机服务
                 noteCharacteristics(characteristics);
             } catch (Exception e) {
                 AppLog.e(TAG, "Camera " + cameraId + " failed to get characteristics - camera may be "
@@ -2042,8 +1404,6 @@ public class SingleCamera {
 
             StreamConfigurationMap map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (rescue) {
-                // 救援重开的开那一半：画面尺寸、出帧口照这一路开着时的；拍照通道随关的那一半放了，照此刻的设置重建（开关、拍照尺寸重读；
-                // jpegDropped 不清：这一路的会话之前因为它配不上丢掉过的照旧不加回）
                 if (map != null) {
                     prepareJpegReader(map);
                 }
@@ -2059,20 +1419,14 @@ public class SingleCamera {
                     return;
                 }
 
-                // 选择合适的分辨率
                 previewSize = chosen;
                 resolved = chosen;
                 AppLog.d(TAG, "Camera " + cameraId + " selected preview size: " + previewSize);
 
-                // 拍照通道：开着「拍照使用 JPEG 输出」时，建一个常驻的 JPEG 输出。
-                // 关着时什么都不建，行为和以前完全一样（抓预览画面）。
-                // 每次真正开相机都再试一次拍照通道：上一次是因为当时那套流
-                // 配不上才丢的，换了配置未必还配不上
                 jpegDropped = false;
                 prepareJpegReader(map);
-                closeFrameSink();   // 尺寸可能换了；要用时按新的预览尺寸再建
+                closeFrameSink();
 
-                // 通知回调预览尺寸已确定
                 if (callback != null && previewSize != null) {
                     callback.onPreviewSizeChosen(cameraId, previewSize);
                 }
@@ -2089,41 +1443,24 @@ public class SingleCamera {
                 AppLog.d(TAG, "Camera " + cameraId + " SurfaceTexture exists");
             }
 
-            // 打开摄像头（前面几次进相机服务的时候这一轮可能被关了：callOpenCamera 在锁里最后看一次）
             AppLog.d(TAG, "Camera " + cameraId + " calling openCamera...");
             callOpenCamera(r);
 
         } catch (CameraAccessException | RuntimeException e) {
-            // 打开没发出去（相机服务不可用、没权限、无效相机）：标成「没开」，报开不起来，再不再试由调度判
             AppLog.e(TAG, "Failed to " + (rescue ? "reopen" : "open") + " camera " + cameraId, e);
             failOpen(r, reasonOf(e), true, uiError(r, openErrorCode(e)), e.getClass().getSimpleName());
         }
     }
 
-    /** 打开抛了：给界面相机状态的码 —— 没权限 -2、相机服务不可用 -1、别的当设备错误。 */
     private static int openErrorCode(Exception e) {
         return e instanceof SecurityException ? -2
                 : e instanceof CameraAccessException ? -1 : CameraDevice.StateCallback.ERROR_CAMERA_DEVICE;
     }
 
-    /**
-     * 开不起来时给界面相机状态的码（{@link CameraCallback#onCameraError}；{@link #failOpen} 的 uiError）：救援重开的开那一半一律不报（0），
-     * 照以前重开那样 —— 那是调度在后台救，界面上不为它报错。
-     */
     private static int uiError(Round r, int code) {
         return r.kind == OpenKind.RESCUE ? 0 : code;
     }
 
-    /**
-     * 进 {@code openCamera}（这一轮的相机线程；一轮只进这一次）：一个回调（{@link RoundCallback}，框架自己认的那一份身份）。进之前在锁里看一次
-     * 这一轮下达了关没有（{@link CameraRound#beginCall}）—— 判断和记账在同一把锁里，和主线程上的 {@link #closeCamera} 不会错开；
-     * 被关了就不进。正常返回了记成在等回调（这一轮结束之前一定等到它）；抛了这一次没有在等的，这一轮还是当前的就报开不起来。
-     *
-     * <p>以前不看就标（审查 2026-10-11）：前面那几次进相机服务卡着的时候调度把这一路关了，这里照样标上「正在打开」、照样打开，
-     * 晚到的设备在过时的回调里就地关掉，「正在打开」却再也没人清 —— 这一路从此每一次开都被「已经在开」挡掉。</p>
-     *
-     * <p>救援重开的开那一半（{@link OpenKind#RESCUE}）抛了不报 {@link CameraCallback#onCameraError}，打开以后记一行「reopen initiated」，照以前。</p>
-     */
     private void callOpenCamera(Round r) {
         final boolean rescue = r.kind == OpenKind.RESCUE;
         CameraRound.Call call;
@@ -2142,7 +1479,7 @@ public class SingleCamera {
             if (ended) {
                 finishRound(r, owed);
             }
-            return;   // 被关了：关它的那一下自己有结果
+            return;
         }
         try {
             cameraManager.openCamera(cameraId, new RoundCallback(r, call), r.handler);
@@ -2179,10 +1516,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 这一轮那一次 {@code openCamera} 的回调（一轮一个：框架自己认的那一份身份，{@link CameraRound.Call}），在那一轮的相机线程上。
-     * 照这一轮的账做（{@link CameraRound#opened}、{@link CameraRound#failed}）：挂上、丢了、开不起来、晚到的就地关、不管。
-     */
     private final class RoundCallback extends CameraDevice.StateCallback {
         private final Round r;
         private final CameraRound.Call call;
@@ -2199,8 +1532,6 @@ public class SingleCamera {
 
         @Override
         public void onDisconnected(@NonNull CameraDevice camera) {
-            // 这是相机服务把我们踢掉：被别的程序（多半是原厂功能）拿走，或者设备自己没了。
-            // 基座把它记成自定义的 -4，标签写的「资源耗尽」是错的
             deviceGone(r, call, camera, LOST_DISCONNECTED, "DISCONNECTED", "onDisconnected");
         }
 
@@ -2231,20 +1562,16 @@ public class SingleCamera {
         }
     }
 
-    /** {@code call} 那一次开好了（这一轮的相机线程）：照这一轮的账挂上，或者就地关掉晚到的那一台。 */
     private void deviceOpened(Round r, CameraRound.Call call, CameraDevice camera) {
-        // 相机服务交给我们一台设备：记进这一台的来历（车机重新初始化以来第几台，2.11.5 第 D1 项）。晚到的也算 ——
-        // 那也是 HAL 为我们开的一台，紧接着就地关掉
         StepLog.deviceOpened(cameraId);
         CameraRound.Action action;
-        // 挂不挂上、把设备挂上，在同一把锁里定（审查 2026-10-11）：主线程的 closeCamera 落在中间的话，设备挂到一轮已经关掉的账上，再没人关它
         synchronized (deviceLock) {
             action = r.state.opened(call, camera, now());
             if (action == CameraRound.Action.ADOPT) {
                 cameraDevice = camera;
                 lastErrorName = null;
                 deviceLost = false;
-                counts.clear();   // 新的一台设备：上一台那一份不再算，会话配好时重新数
+                counts.clear();
                 CameraContention.ourCameraOpened(cameraId);
                 AppLog.d(TAG, "Camera " + cameraId + " opened (round " + r.state.number + ")");
                 if (callback != null) {
@@ -2255,7 +1582,6 @@ public class SingleCamera {
         if (action == CameraRound.Action.ADOPT) {
             createCameraPreviewSession();
         } else if (action == CameraRound.Action.CLOSE_LATE) {
-            // 这一轮在打开途中就被关了：设备晚到一步。就地关掉（锁外：它进相机服务），关完这一轮才可能结束
             closeLate(r, camera, "opened after close");
         } else {
             AppLog.w(TAG, "Camera " + cameraId + " unexpected onOpened (" + action + ", round " + r.state.number
@@ -2264,27 +1590,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 设备没了：被相机服务断开（{@code onDisconnected}），或者报错（{@code onError}）。在这一轮的相机线程上，照这一轮的账（{@link CameraRound#failed}）：
-     *
-     * <ul>
-     *   <li>挂着的那一台丢了（{@link CameraRound.Action#LOST}）：先摘、再报、再关（{@link #lose}，2026-10-10）——
-     *       被断开、报错 1（被占用）/ 2（相机数到上限）多半是别的程序拿走了：先报（录像那一侧当场知道），再关；
-     *       设备错误 3 / 4 / 5：照旧关完再报 —— 录制器留着，调度重开，画面回来同一个录制器接着录；</li>
-     *   <li>这一轮在开的那一下还没开好就出错（{@link CameraRound.Action#OPEN_FAILED}）：设备从没交到我们手上，关掉那个设备对象再报开不起来
-     *       （{@link #failOpenedCall}）；</li>
-     *   <li>这一轮下达了关之后才来的（{@link CameraRound.Action#CLOSE_LATE}）：就地关掉，关完这一轮才可能结束（{@link #closeLate}）；</li>
-     *   <li>这一台的关已经有人在做、或者不归这一轮的账：不管（关一下没连上、关过的，不进相机服务那一侧的连接）。</li>
-     * </ul>
-     *
-     * <p>是不是被别的程序拿走的、要不要重开、什么节奏，2.11 阶段 3 起只由通道调度判（{@link CameraCallback} 下半截：
-     * 设备交到过我们手上的，关之前报 {@code onLossStarted}、关之后报 {@code onLossClosed}；打开途中就出错的，关完报 {@code onOpenFailed}）。
-     * 旧的报法（{@code onCameraError}）照旧发：给界面上的相机状态，也叫醒调度。</p>
-     *
-     * @param code      报给 MultiCameraManager 的错误码：被断开是 {@link #LOST_DISCONNECTED}，其余是 onError 的
-     * @param errorName 记进 {@link #lastErrorName} 的短名
-     * @param why       关设备那一行写的原因
-     */
     private void deviceGone(Round r, CameraRound.Call call, CameraDevice camera, int code, String errorName,
                             String why) {
         final boolean maybeTaken = code == LOST_DISCONNECTED
@@ -2293,20 +1598,15 @@ public class SingleCamera {
         final long lostAt = SystemClock.elapsedRealtime();
         CameraRound.Action action;
         SessionCounts.Snapshot lastCounts = null;
-        // 丢了还是晚到、收标记，和主线程的 closeCamera 在同一把锁里定（审查 2026-10-11）：这一轮下达了关的，设备归关它的那一下
         synchronized (deviceLock) {
-            // 被断开、报 1 / 2 的那一次关相机服务那边已经不算我们的（被踢，记在这一轮里：CameraRound.holdsInService）；
-            // 设备错误时我们的连接还在，关完之前照样算我们占着
             action = r.state.failed(call, camera, maybeTaken, now());
             if (action == CameraRound.Action.LOST || action == CameraRound.Action.OPEN_FAILED) {
                 lastErrorName = errorName;
-                deviceLost = true;   // 要不要再开、什么节奏：调度一处判（被别的程序拿走的，等它放开、通道安静了单独开）
+                deviceLost = true;
                 markInFlight();
             }
             if (action == CameraRound.Action.LOST) {
-                // 这一台最后那一份会话配好以来回了什么：关完时没出过画面就记一行
                 lastCounts = counts.snapshot();
-                // 先摘、再报（2026-10-10）：会话跟着设备一起没了 —— 排着的重建取消、在途的配置作废，没人再拿它当活的
                 cameraDevice = null;
                 captureSession = null;
                 voidSessionWork();
@@ -2334,13 +1634,11 @@ public class SingleCamera {
                         + r.state.number + ")");
                 break;
             default:
-                // 不归这一轮的账（openCamera 抛了的那一次、早关完了的设备又来一声）：关一下，不记账
                 closeDeviceTimed(camera, "stray " + why);
                 break;
         }
     }
 
-    /** 相机服务交来的那一台没了（丢了、开不起来；过时的、晚到的不写）：黑匣子、争用日志各一笔。 */
     private void noteDeviceGone(int code, String errorName) {
         if (code == LOST_DISCONNECTED) {
             com.kooo.evcam.blackbox.BlackBox.noteImportant("相机 " + who() + " 被相机服务断开（onDisconnected）：先报、再关");
@@ -2353,36 +1651,21 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 挂着的那一台丢了（这一轮的相机线程）：设备、会话已经从字段上摘下（{@link #deviceGone}）；关之前报
-     * {@link CameraCallback#onLossStarted} —— 调度把这一路算成在丢（LOSING），这几秒里（车机拿走后座舱时这一次关在相机服务里卡 5–8 秒，
-     * {@code ICameraDeviceUser.disconnect}）别的路一步都不动；关完报 {@link CameraCallback#onLossClosed}。关完这一轮多半就结束了：
-     * 结束的那一声先到主线程。以前是先关、关完才摘：这几秒里设备字段还在、也不算在途，看门狗、按次序开相机都当通道是静的。
-     *
-     * <p>关的途中被 {@link #closeCamera} 关了也照报 onLossClosed（每一次 onLossStarted 都跟着恰好一次）：那一轮由关相机那一下结束，
-     * 这一声欠到那时（{@link Round#lossOwed}，排在「已关」前面）；设备错误之后给界面的那一声（onCameraError）这时不再发。
-     * 关卡在相机服务里：这一轮不结束，这一台一直占着。</p>
-     */
     private void lose(Round r, CameraDevice camera, int code, boolean maybeTaken, long lostAt,
                       SessionCounts.Snapshot lastCounts, String why) {
         final CameraCallback channel = callback;
         if (channel != null) {
-            // 给调度：关之前就报，这几秒里调度把它算成在途，别的路一步都不动
             channel.onLossStarted(cameraId, code);
         }
-        // 锁外关：它进相机服务，可能卡住（见 closeDeviceTimed）
         closeDeviceTimed(camera, why);
         final long closeMs = SystemClock.elapsedRealtime() - lostAt;
-        // 最近一次关完记进这一台的来历（跨进程留着：「离上次关」装新版、退出之后也算得出，2.11.5 第 D3 项）
         StepLog.deviceClosed(cameraId, closeMs, why);
         boolean current;
         boolean ended;
         boolean owed;
         synchronized (deviceLock) {
             current = round == r;
-            // 丢了的那一台关完了：这一轮记的「被踢」随之清掉（CameraRound.closed）
             r.state.closed(camera, now());
-            // onLossClosed 在这一轮结束时报（finishRound）：这一下就结束的当场报，关相机那一下还排着的到它结束时
             r.lossOwed = true;
             r.lossCode = code;
             r.lostAt = lostAt;
@@ -2391,7 +1674,6 @@ public class SingleCamera {
             owed = ended && r.closedOwed;
         }
         noteClosedWithoutFrames(lastCounts, why, closeMs);
-        // 会话随设备没了：它带着的输出不再算在会话里，我们建的 Surface 谁都不用了就放掉
         forgetCarried();
         if (ended) {
             finishRound(r, owed);
@@ -2401,10 +1683,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 这一轮在开的那一下还没开好就报错、被断开（开不起来，这一轮的相机线程）：那一个设备对象关掉，关完这一轮结束（结束的那一声先到主线程），
-     * 再报 {@link CameraCallback#onOpenFailed}。关的途中被 closeCamera 关了不报 —— 那是关，不是开不起来。
-     */
     private void failOpenedCall(Round r, CameraDevice camera, int code, boolean maybeTaken, String why) {
         long start = SystemClock.elapsedRealtime();
         closeDeviceTimed(camera, why);
@@ -2429,10 +1707,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 晚到的设备就地关掉（这一轮下达了关之后才开好、才报错的那一次），在这一轮的相机线程上。它在这一轮里：关完这一轮才可能结束，
-     * 这期间账本上这一台一直在关，谁都不开它（以前这一下登记在关、关完就算，再早连登记都没有，新的一轮可能同时去开同一台相机）。
-     */
     private void closeLate(Round r, CameraDevice camera, String why) {
         long start = SystemClock.elapsedRealtime();
         closeDeviceTimed(camera, why);
@@ -2441,7 +1715,7 @@ public class SingleCamera {
         boolean owed;
         synchronized (deviceLock) {
             r.state.closed(camera, now());
-            r.closedDevice = true;   // 下达了关以后关掉的一台：这一轮结束时「已关」那一行照写
+            r.closedDevice = true;
             ended = takeEnd(r);
             owed = ended && r.closedOwed;
         }
@@ -2451,18 +1725,11 @@ public class SingleCamera {
         }
     }
 
-    /** 黑匣子里的叫法：编号加环视 / 前座舱 / 后座舱，「1（后座舱）」。 */
     private String who() {
         return cameraPosition == null ? cameraId
                 : cameraId + "（" + MultiCameraManager.roleName(cameraPosition) + "）";
     }
 
-    /**
-     * 创建预览会话（相机线程）。
-     *
-     * <p>会话带调度给的那一组输出（{@link #requested}，见 {@link #requestedTargets}）；建流、配会话、
-     * 配不上怎么丢输出见 {@link #configureSession}。</p>
-     */
     private void createCameraPreviewSession() {
         if (cameraDevice == null) {
             AppLog.e(TAG, "createCameraPreviewSession: cameraDevice is null for camera " + cameraId);
@@ -2472,11 +1739,9 @@ public class SingleCamera {
         final int generation;
         synchronized (sessionLock) {
             if (isSessionClosing) {
-                // 旧会话还在关：关完（onClosed，或到点的兜底）会再来建
                 return;
             }
             if (isConfiguring) {
-                // 一次配置在途：把它作废（回调来了会关掉那份会话、再按最新的输出建一次）
                 sessionGeneration++;
                 AppLog.d(TAG, "Camera " + cameraId + " configure in flight superseded, gen=" + sessionGeneration);
                 return;
@@ -2490,7 +1755,6 @@ public class SingleCamera {
         try {
             AppLog.d(TAG, "createCameraPreviewSession: Starting for camera " + cameraId + " gen=" + generation);
 
-            // 【关键】旧会话还在就先关它，关完再建：HAL 不允许一个 Surface 同时绑到两条流
             if (captureSession != null) {
                 final CameraCaptureSession oldSession = captureSession;
                 captureSession = null;
@@ -2500,11 +1764,9 @@ public class SingleCamera {
             }
 
             targets = requestedTargets(requested.get());
-            // 只有带着录像输出才用录像模板
             int template = carriesKind(targets, ChannelRules.Kind.RECORD)
                     ? CameraDevice.TEMPLATE_RECORD : CameraDevice.TEMPLATE_PREVIEW;
 
-            // 检查是否有可用的输出 Surface（后台初始化时可能全部为 null）
             if (targets.isEmpty()) {
                 AppLog.d(TAG, "Camera " + cameraId + " no available surfaces, skipping session creation (waiting for surface)");
                 synchronized (sessionLock) {
@@ -2522,7 +1784,6 @@ public class SingleCamera {
             e.printStackTrace();
         } catch (IllegalArgumentException e) {
             synchronized (sessionLock) { isConfiguring = false; isSessionClosing = false; }
-            // 特殊处理 "Surface was abandoned" 错误
             String message = e.getMessage();
             if (message != null && message.contains("abandoned") && dropAbandoned(targets)) {
                 requestSessionRebuild("abandoned-surface", 100);
@@ -2538,15 +1799,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 调度要的那一组输出，换成相机要写的 Surface（相机线程）。
-     *
-     * <ul>
-     *   <li>建会话前再查一次消费者死没死（{@code SurfaceTexture.isReleased()}）：死了的不进会话，从要的那一组里摘掉、报出来；</li>
-     *   <li>撤回了声明、上一份会话里也没有的，跳过（调度下一轮看快照就知道）；</li>
-     *   <li>一样都不剩：补出帧口 —— 和规则里「要出帧、会话里却没有一个活输出才加出帧口」是同一条，相机得有地方出帧。</li>
-     * </ul>
-     */
     private List<Target> requestedTargets(Set<ChannelRules.Out> wanted) {
         List<Target> targets = new ArrayList<>();
         List<ChannelRules.Out> dead = new ArrayList<>();
@@ -2590,7 +1842,6 @@ public class SingleCamera {
             }
         }
         if (carriesKind(targets, ChannelRules.Kind.PREVIEW)) {
-            // 摆位跟着这一路的画面尺寸：开相机之前尺寸可能还不知道，建会话时再摆一次
             if (autoMirrorBack()) {
                 applyMirrorTransform();
             }
@@ -2599,10 +1850,6 @@ public class SingleCamera {
         return targets;
     }
 
-    /**
-     * 这一样输出在相机里写进哪个 Surface（相机线程）。录像是录制器给的那个；预览、后视镜、盲区画面是我们建的，
-     * 一块画布只建一个，声明着而还没建过就现在建。撤回了的只用上一份会话带着的那个（留着的输出），不为它新建。都不是返回 null。
-     */
     private Surface surfaceFor(ChannelRules.Out out) {
         Declared declared;
         Surface existing;
@@ -2620,7 +1867,6 @@ public class SingleCamera {
         Surface created;
         try {
             if (out.consumer instanceof SurfaceTexture && buffer != null) {
-                // 每次建会话都拨一次：TextureView 尺寸一变就把它改成自己的布局尺寸，和 OutputConfiguration 对不上
                 ((SurfaceTexture) out.consumer).setDefaultBufferSize(buffer.getWidth(), buffer.getHeight());
             }
             if (existing != null && existing.isValid()) {
@@ -2630,13 +1876,10 @@ public class SingleCamera {
                 return existing;
             }
             SurfaceTexture texture = (SurfaceTexture) out.consumer;
-            // 预览平时就是 new Surface(texture)；开发者选项开着时，环视这一路改写进 GPU 逐像素鱼眼校正的管线，
-            // 由它再画到这个 TextureView 上（见 PreviewDewarp）
             created = out.kind == ChannelRules.Kind.PREVIEW
                     ? com.kooo.evcam.zeekr.PreviewDewarp.surfaceFor(cameraId, declared.view, texture, buffer)
                     : new Surface(texture);
         } catch (RuntimeException e) {
-            // 查过还活着、建的这一下画布被收走了：当它没有，调用方再看一眼消费者死没死
             AppLog.w(TAG, "Camera " + cameraId + " could not make a surface for " + out + ": " + e);
             return null;
         }
@@ -2651,34 +1894,23 @@ public class SingleCamera {
         return created;
     }
 
-    /**
-     * 按这一组输出建会话（相机线程）：预览、后视镜、盲区画面（中控屏、HUD）共用一条流（Surface Sharing，预览打头；挂不下时不带盲区画面），
-     * 出帧口、录像各一条，常驻的拍照 JPEG 只进会话、不进预览请求。
-     */
     private void configureSession(final int generation, final List<Target> targets, int template)
             throws CameraAccessException {
         AppLog.d(TAG, "Camera " + cameraId + " Creating capture request...");
         final CaptureRequest.Builder previewRequestBuilder = cameraDevice.createCaptureRequest(template);
 
-        // 保存请求构建器引用（用于实时更新亮度/降噪参数）
         currentRequestBuilder = previewRequestBuilder;
 
-        // 如果启用了亮度/降噪调节，应用配置中保存的参数
         if (imageAdjustEnabled) {
             applyImageAdjustParamsFromConfig(previewRequestBuilder);
         }
 
         applyTargetFpsRange(previewRequestBuilder);
 
-        // 准备所有输出Surface
         List<Surface> surfaces = new ArrayList<>();
         List<OutputConfiguration> outputConfigs = new ArrayList<>();
 
-        // 正常模式：使用 OutputConfiguration 实现 Surface Sharing (API 28+)
-        // 将所有预览性质的 Surface（主预览、后视镜、盲区画面的中控屏两块和 HUD）组合成一个硬件流；
-        // 几块的缓冲区尺寸在这之前都拨成了相机的输出尺寸，OutputConfiguration 才对得上
         OutputConfiguration previewSharedConfig = null;
-        // 共享预览流挂不下时这一份会话不带的那几块（照 ChannelRules.sharedOverflow：建流的那块总是带着，别的只有盲区画面让）
         Set<ChannelRules.Out> overflow = Collections.emptySet();
         int sharedLimit = 0;
         final Map<ChannelRules.Out, Surface> built = new LinkedHashMap<>();
@@ -2694,8 +1926,6 @@ public class SingleCamera {
                     noteSharedSurfaceLimit(sharedLimit);
                     overflow = new java.util.HashSet<>(ChannelRules.sharedOverflow(sharedOuts(targets), sharedLimit));
                 } else if (overflow.contains(target.out)) {
-                    // 共享预览流挂满了（框架给的上限）：照让路规则这一份会话不带这块盲区画面，
-                    // 告诉盲区画面那一侧（它撤回声明，不然调度会一直想把它加回来）
                     com.kooo.evcam.blackbox.BlackBox.noteImportant("相机 " + cameraId + " 共享预览流已挂 " + sharedLimit
                             + " 块画布（上限 " + sharedLimit + "）：这一份会话不带盲区画面"
                             + (kind == ChannelRules.Kind.HUD ? "（HUD）"
@@ -2706,7 +1936,6 @@ public class SingleCamera {
                     previewSharedConfig.addSurface(target.surface);
                 }
             } else {
-                // 出帧口、录像各自一条独立的硬件流
                 outputConfigs.add(new OutputConfiguration(target.surface));
             }
             surfaces.add(target.surface);
@@ -2715,8 +1944,6 @@ public class SingleCamera {
             AppLog.d(TAG, "Camera " + cameraId + " output " + kind + " added: " + target.surface);
         }
 
-        // 拍照通道：只加进会话，<b>不加进预览请求</b> ——
-        // 每一帧都往 JPEG 编一遍是没有意义的开销，按下快门时才单发一次。
         if (jpegReader != null) {
             Surface jpegSurface = jpegReader.getSurface();
             if (jpegSurface != null && jpegSurface.isValid()) {
@@ -2737,25 +1964,19 @@ public class SingleCamera {
         AppLog.d(TAG, "Camera " + cameraId + " Total physical streams (OutputConfigs): " + outputConfigs.size() +
                 ", Total Surfaces: " + surfaces.size());
 
-        // 诊断：列出所有 surfaces
         for (int i = 0; i < surfaces.size(); i++) {
             Surface s = surfaces.get(i);
             AppLog.d(TAG, "Camera " + cameraId + " Surface[" + i + "]: " + s + ", isValid=" + s.isValid());
         }
 
-        // 配不上时照这份会话带着什么来丢（ChannelRules.onConfigFailed）
         final List<ChannelRules.Out> sessionOuts = new ArrayList<>(built.keySet());
 
-        // 注：旧会话关闭已提前到方法开头处理（确保 SurfaceTexture 断开连接后再创建 EGL Surface）
-
-        // 创建会话 (使用 OutputConfiguration)
         AppLog.d(TAG, "Camera " + cameraId + " Creating capture session with " + outputConfigs.size() + " streams...");
 
         CameraCaptureSession.StateCallback sessionCallback = new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(@NonNull CameraCaptureSession session) {
                 if (isStale()) {
-                    // 这一轮已经关了：会话配好得晚了一步。关掉，别当成新一轮的会话
                     closeSessionQuietly(session);
                     return;
                 }
@@ -2766,12 +1987,11 @@ public class SingleCamera {
                     isSessionClosing = false;
                 }
                 if (superseded) {
-                    // 配置发出去之后又有人要重建：这份会话作废，关掉，关完按最新的输出再建
                     closeSessionForRebuild(session, "superseded gen=" + generation);
                     return;
                 }
                 AppLog.d(TAG, "Camera " + cameraId + " Session configured! gen=" + generation);
-                configFailRetryCount = 0; // 成功，重置重试计数
+                configFailRetryCount = 0;
 
                 if (cameraDevice == null) {
                     AppLog.e(TAG, "Camera " + cameraId + " cameraDevice is null in onConfigured");
@@ -2786,16 +2006,14 @@ public class SingleCamera {
 
                 firstFrameAt = 0;
                 captureSession = session;
-                // 记下这份会话带着哪几样：给调度的快照，和「留着的输出」下一份会话照留时要用的 Surface
                 carry(built);
                 sessionSnapshot = new SessionOutputs(generation, built.keySet(), SystemClock.uptimeMillis());
-                counts.reset(sessionSnapshot.since);   // 这一份会话配好以来回了什么，从这一刻数
+                counts.reset(sessionSnapshot.since);
                 try {
                     frameCount = 0;
                     lastFrameLogTime = System.currentTimeMillis();
 
                     if (captureSession != session) return;
-                    // 画面调节赶上在途时没发出去的参数，这里带上
                     overlayLatestAdjust(previewRequestBuilder);
                     captureSession.setRepeatingRequest(previewRequestBuilder.build(), activeCaptureCallback, backgroundHandler);
                     counts.repeating(SystemClock.uptimeMillis());
@@ -2817,7 +2035,6 @@ public class SingleCamera {
                     return;
                 }
                 AppLog.e(TAG, "Failed to configure camera " + cameraId + " session!");
-                // 关闭失败的 session，释放 Surface 绑定（否则重试会遇到 "Surface already has a stream"）
                 try {
                     session.close();
                 } catch (Exception ignored) {}
@@ -2832,14 +2049,11 @@ public class SingleCamera {
                     return;
                 }
 
-                // 照让路规则丢（ChannelRules.onConfigFailed，相机管家 3c：拍照 → 盲区画面 → 录像中的后视镜 → 录像），
-                // 一步里的重试都不往外报
                 int sameRetries = configFailRetryCount;
                 ChannelRules.ConfigRetry next = ChannelRules.onConfigFailed(sessionOuts, jpegReader != null && !jpegDropped,
                         sameRetries);
                 configFailRetryCount = next.sameRetries;
                 if (next.dropJpeg) {
-                    // 拍照通道是这条会话里最可有可无的一条流：丢了照片退回抓预览，画面一帧不少；留着它却可能一帧都没有
                     jpegDropped = true;
                     closeJpegReader();
                     AppLog.w(TAG, "Camera " + cameraId
@@ -2848,8 +2062,6 @@ public class SingleCamera {
                     return;
                 }
                 if (!next.drop.isEmpty()) {
-                    // 丢了哪一样都报出去：盲区画面、后视镜那一侧撤回；丢了录像输出，录像那一路当场退出，
-                    // 不再悄悄饿 15 秒、然后被当成写不进整次停
                     noteConfigDrop(next.drop);
                     for (ChannelRules.Out out : next.drop) {
                         dropOutput(out, Drop.CONFIG_FAILED);
@@ -2859,15 +2071,11 @@ public class SingleCamera {
                     return;
                 }
                 if (next.delayMs > 0) {
-                    // 可能是 Surface 正在从其他摄像头转移（connect: already connected），
-                    // 短暂延迟后重试，等待旧 session 释放 Surface
                     AppLog.w(TAG, "Camera " + cameraId + " session config failed, retry " + configFailRetryCount + "/"
                             + ChannelRules.CONFIG_FAIL_RETRIES + " in " + next.delayMs + "ms...");
                     requestSessionRebuild("config-failed-retry", next.delayMs);
                     return;
                 }
-                // 重试耗尽：不再重试，报一次。一步只报一次结果 —— 以前每试一次就报一次，
-                // 调度会在它还在重试时就判这一步完了
                 AppLog.e(TAG, "Camera " + cameraId + " config retries exhausted (" + (sameRetries + 1) + ")");
                 if (callback != null) {
                     callback.onCameraError(cameraId, -3);
@@ -2877,37 +2085,26 @@ public class SingleCamera {
             public void onClosed(@NonNull CameraCaptureSession session) {
                 AppLog.d(TAG, "Camera " + cameraId + " Session CLOSED callback received gen=" + generation);
                 if (isStale()) {
-                    return; // 上一轮相机线程的会话，这一轮不管
+                    return;
                 }
                 boolean rebuild;
                 synchronized (sessionLock) {
-                    // 正在等的就是这份关完（closeCamera、丢了会先把 closing 清掉）
                     rebuild = isSessionClosing;
                     isSessionClosing = false;
                 }
                 if (rebuild) {
-                    // CLOSED 之后 HAL 还要一点时间放开 Surface 的绑定
                     requestSessionRebuild("closed", REBUILD_AFTER_CLOSE_MS);
                 }
             }
         };
 
-        // 使用 API 28 的 createCaptureSession (通过 OutputConfiguration)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             cameraDevice.createCaptureSessionByOutputConfigurations(outputConfigs, sessionCallback, backgroundHandler);
         } else {
-            // 降级处理 (虽然 minSdk 是 28，但为了健壮性保留)
             cameraDevice.createCaptureSession(surfaces, sessionCallback, backgroundHandler);
         }
     }
 
-    /**
-     * 建会话碰上 "Surface was abandoned"（相机线程）：查出到底是哪几样的消费者死了（{@code SurfaceTexture.isReleased()}、
-     * Surface 失效），只摘它们、报出来，在同一步里重试。以前是先猜后视镜、再猜录像 —— 猜错了就把好好的输出摘了。
-     * 认不出是哪一个就不重试（重试也是同一个错），这一步到点由救援接手。
-     *
-     * @return true：摘了，该重试
-     */
     private boolean dropAbandoned(List<Target> targets) {
         List<ChannelRules.Out> dead = new ArrayList<>();
         for (Target target : targets) {
@@ -2927,10 +2124,6 @@ public class SingleCamera {
         return true;
     }
 
-    /**
-     * 从这一路的会话里丢掉一样输出（相机线程）：从要的那一组里摘掉它（{@code updateAndGet}，
-     * 主线程同时换了一组新的不会被盖回去），再报出去。
-     */
     private void dropOutput(ChannelRules.Out out, Drop why) {
         requested.updateAndGet(set -> without(set, out));
         CameraCallback cb = callback;
@@ -2939,7 +2132,6 @@ public class SingleCamera {
         }
     }
 
-    /** 要挂上共享预览流的那几块（预览、后视镜、盲区画面），照会话次序。 */
     private static List<ChannelRules.Out> sharedOuts(List<Target> targets) {
         List<ChannelRules.Out> shared = new ArrayList<>();
         for (Target target : targets) {
@@ -2951,7 +2143,6 @@ public class SingleCamera {
         return shared;
     }
 
-    /** 会话配不上丢输出时记的那一行（黑匣子；照丢的是什么写，和 2026-11-10 以前同样的话）。 */
     private void noteConfigDrop(List<ChannelRules.Out> drop) {
         ChannelRules.Out first = drop.get(0);
         if (ChannelRules.sideView(first.kind)) {
@@ -2995,7 +2186,6 @@ public class SingleCamera {
         return null;
     }
 
-    /** 共享预览流最多能挂几块画布：变了才记一行（第一次建会话时、换了车机）。 */
     private void noteSharedSurfaceLimit(int limit) {
         if (sharedSurfaceLimitNoted != limit) {
             sharedSurfaceLimitNoted = limit;
@@ -3004,7 +2194,6 @@ public class SingleCamera {
         }
     }
 
-    /** 会话重建这一件事只有一个任务：去抖后在相机线程上跑 {@link #createCameraPreviewSession}。 */
     private final Runnable recreateSessionRunnable = () -> {
         synchronized (sessionLock) {
             rebuildQueued = false;
@@ -3012,10 +2201,6 @@ public class SingleCamera {
         createCameraPreviewSession();
     };
 
-    /**
-     * 设备要没了（关相机 —— 含救援重开的关那一半 / 丢了）：排着的重建取消，在途的配置作废，等着的关闭不再接着建。
-     * 两条路都调这一个，别各自清一遍标志。
-     */
     private void voidSessionWork() {
         Handler handler = backgroundHandler;
         if (handler != null) {
@@ -3029,11 +2214,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 这一样输出此刻还挂在这台相机上：眼下的会话带着它，或者会话已经没了（关相机、丢了、重建）而设备还没关完 ——
-     * {@link #carried} 设备没了才清（{@link #forgetCarried}），关会话、关设备那几百毫秒到十几秒里相机还在往它写。
-     * 画布要被系统收走时据此判断交给谁放（ChannelScheduler.sessionCarries）。哪个线程都能调。
-     */
     public boolean stillCarries(ChannelRules.Out out) {
         if (out == null) {
             return false;
@@ -3046,13 +2226,11 @@ public class SingleCamera {
         }
     }
 
-    /** 会话没了（重建前关掉旧的、设备丢了、关相机）：快照清空，「本会话第一帧」归零。 */
     private void sessionGone() {
         sessionSnapshot = SessionOutputs.NONE;
         firstFrameAt = 0;
     }
 
-    /** 配好了一份会话（相机线程）：记下它带着的输出，再把谁都不用了的 Surface 放掉。 */
     private void carry(Map<ChannelRules.Out, Surface> built) {
         synchronized (outputLock) {
             carried.clear();
@@ -3061,7 +2239,6 @@ public class SingleCamera {
         tidySurfaces();
     }
 
-    /** 设备没了（丢了、关了）：会话带着的输出都不算了，谁都不用了的 Surface 放掉。 */
     private void forgetCarried() {
         synchronized (outputLock) {
             carried.clear();
@@ -3069,7 +2246,6 @@ public class SingleCamera {
         tidySurfaces();
     }
 
-    /** 声明变了：在这一路的相机线程上收一次（建会话也在那条线程上，收不到正在用的）；没有相机线程就当场收。 */
     private void tidyLater() {
         Handler handler = backgroundHandler;
         if (handler == null || !handler.post(this::tidySurfaces)) {
@@ -3077,10 +2253,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 我们建的 Surface（预览、后视镜、盲区画面），没声明着、会话里也没带着的放掉。配会话在途时不收（那一份会话可能正要用它），
-     * 配好时（{@link #carry}）再收。录制器给的 Surface 归录制器，这里不放。
-     */
     private void tidySurfaces() {
         synchronized (sessionLock) {
             if (isConfiguring || isSessionClosing) {
@@ -3110,14 +2282,9 @@ public class SingleCamera {
         try {
             surface.release();
         } catch (Exception ignored) {
-            // 已经放过了
         }
     }
 
-    /**
-     * 为了重建而关掉一份会话（旧的在用的、或建到一半被作废的）：关完（onClosed）接着建；
-     * 回调迟迟不来就到点自己建。HAL 不允许一个 Surface 同时绑到两条流，所以关完才能建。
-     */
     private void closeSessionForRebuild(CameraCaptureSession old, String why) {
         final int generation;
         synchronized (sessionLock) {
@@ -3129,7 +2296,6 @@ public class SingleCamera {
         try {
             old.stopRepeating();
         } catch (Exception ignored) {
-            // 没在跑就没得停
         }
         try {
             old.close();
@@ -3161,10 +2327,6 @@ public class SingleCamera {
         }, CLOSE_FALLBACK_MS);
     }
 
-    /**
-     * 相机层自己的重建请求都到这里（关完旧会话、配置失败重试、Surface 被弃、在途配置被作废；
-     * 调度的改输出、重建会话在 {@link #reconfigure} 里当场建）。同一时刻只排一个；正在关旧会话时任务会自己等。
-     */
     private void requestSessionRebuild(String why, long delayMs) {
         Handler handler = backgroundHandler;
         if (handler == null || cameraDevice == null) {
@@ -3172,22 +2334,18 @@ public class SingleCamera {
         }
         handler.removeCallbacks(recreateSessionRunnable);
         synchronized (sessionLock) {
-            rebuildQueued = true;   // 先记、再排：任务跑起来时清
+            rebuildQueued = true;
         }
         boolean posted = delayMs <= 0 ? handler.post(recreateSessionRunnable)
                 : handler.postDelayed(recreateSessionRunnable, delayMs);
         if (!posted) {
             synchronized (sessionLock) {
-                rebuildQueued = false;   // 线程在退了：这一轮已经关了，不会再建
+                rebuildQueued = false;
             }
         }
         AppLog.d(TAG, "Camera " + cameraId + " session rebuild requested (" + why + ", " + delayMs + "ms)");
     }
 
-    /**
-     * 帧捕获回调（复用实例，供动态 Surface 更新时 setRepeatingRequest 使用）。开始、结果、失败、丢缓冲都记进眼下这份会话的那一份
-     * （{@link #counts}；上一份会话晚到的不算）：没出画面时分得出是哪一种（2.11.4 第 1a 项）。
-     */
     private final CameraCaptureSession.CaptureCallback activeCaptureCallback = new CameraCaptureSession.CaptureCallback() {
         @Override
         public void onCaptureStarted(@NonNull CameraCaptureSession session,
@@ -3212,7 +2370,6 @@ public class SingleCamera {
                 noteFrameGap(lastCaptureUptimeMs, lastCaptureUptimeMs - previousCapture);
             }
             if (firstFrameAt == 0 && session == captureSession) {
-                // 这一份会话的第一帧（上一份会话晚到的那几帧不算）：开、改输出、救那一步做完了
                 firstFrameAt = lastCaptureUptimeMs;
                 CameraCallback cb = callback;
                 if (cb != null) {
@@ -3239,8 +2396,6 @@ public class SingleCamera {
             }
         }
 
-        // 下面两个只记账：一次请求失败、某一路输出没拿到这一帧。出问题时每帧都可能来一次，所以这里只计数 ——
-        // 卡顿监测那一份日志由 StallWatch 限流；这一份会话的那一份（counts）只在 15 秒判定、关掉时各写一行
         @Override
         public void onCaptureFailed(@NonNull CameraCaptureSession session,
                                     @NonNull CaptureRequest request,
@@ -3265,17 +2420,9 @@ public class SingleCamera {
         }
     };
 
-    /**
-     * 建拍照用的 JPEG 输出。
-     *
-     * <p>尺寸取这一路声明的<b>最大</b>那个 —— 拍照是单张，没有帧率压力，
-     * 没有理由拍得比相机能给的小。诊断报告里三路的 JPEG 尺寸列表和预览完全一致，
-     * 实测每一路每个尺寸都能出图，耗时 120–200ms。</p>
-     */
     private void prepareJpegReader(StreamConfigurationMap map) {
         closeJpegReader();
         if (jpegDropped) {
-            // 这一次会话已经因为它配不上了，别再往回加
             AppLog.d(TAG, "Camera " + cameraId + " 拍照通道本次已被丢弃，不再重建");
             return;
         }
@@ -3295,13 +2442,10 @@ public class SingleCamera {
                 largest = size;
             }
         }
-        // 配置里指定了拍照尺寸就用它；auto / max 时才是这一路的最大值。
-        // 不读配置的话，配置编辑里那个「拍照分辨率」是个摆设。
         String role = com.kooo.evcam.profile.ProfileSizes.roleForCameraKey(cameraPosition);
         Size configured = role == null ? null
                 : com.kooo.evcam.profile.ProfileSizes.photo(context, role, previewSize);
         jpegSize = configured != null ? configured : largest;
-        // maxImages 2：一张在读、一张在路上就够了，多了只是占内存
         jpegReader = ImageReader.newInstance(jpegSize.getWidth(), jpegSize.getHeight(),
                 android.graphics.ImageFormat.JPEG, 2);
         jpegReader.setOnImageAvailableListener(this::onJpegAvailable, backgroundHandler);
@@ -3323,7 +2467,7 @@ public class SingleCamera {
             AppLog.w(TAG, "Camera " + cameraId + " 读取 JPEG 失败: " + e);
         }
         if (callback == null) {
-            return;   // 没人等这张图（超时之后才到），丢掉
+            return;
         }
         if (data == null) {
             callback.onFailed("没有拿到图像数据");
@@ -3332,11 +2476,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 发一次静态拍照请求。
-     *
-     * @return 发出去了返回 true；通道没开或会话不在时返回 false，调用方该回退
-     */
     private boolean requestJpeg(JpegCallback callback) {
         ImageReader reader = jpegReader;
         CameraCaptureSession currentSession = captureSession;
@@ -3346,10 +2485,8 @@ public class SingleCamera {
             return false;
         }
         pendingJpeg = callback;
-        // 建请求、下发都是进相机服务的调用：放到这一路的相机线程上（以前在主线程，相机服务一卡主线程跟着卡）
         handler.post(() -> {
             if (stepInFlight() || captureSession != currentSession) {
-                // 调度的一步在途、或者会话已经换了：不往它上面发（R1，请求级的从不和调度的一步叠在一起），改抓预览
                 pendingJpeg = null;
                 callback.onFailed("a channel step is in flight");
                 return;
@@ -3378,7 +2515,6 @@ public class SingleCamera {
         pendingJpeg = null;
     }
 
-    /** 出帧口的 Surface；还没建就按预览尺寸建一个（相机线程上调）。建不出来返回 null。 */
     private Surface frameSinkSurface() {
         if (frameSink == null) {
             Size size = previewSize;
@@ -3390,7 +2526,6 @@ public class SingleCamera {
                 frameSink = ImageReader.newInstance(size.getWidth(), size.getHeight(),
                         ImageFormat.PRIVATE, 2);
                 frameSink.setOnImageAvailableListener(reader -> {
-                    // 帧只是为了让相机转起来：拿到就还回去
                     try {
                         Image image = reader.acquireLatestImage();
                         if (image != null) {
@@ -3417,21 +2552,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 拍照。
-     *
-     * <h3>为什么时间戳由调用方给</h3>
-     *
-     * <p>多路拍的是同一个瞬间，回看是按文件名里的时间戳分组的 —— 各自取各自的
-     * 时间，跨过一秒就会被拆成两组。</p>
-     *
-     * <h3>结果</h3>
-     *
-     * <p>存下了还是没拍成，都经 {@code done} 回报一次 —— 界面按它说话，而不是按了就说「已保存」。</p>
-     *
-     * @param timestamp 文件命名用的时间戳，由调用方统一生成
-     * @param done      这一路这一张的结果
-     */
     public void takePicture(String timestamp, PhotoDone done) {
         if (previewSize == null) {
             AppLog.e(TAG, "Camera " + cameraId + " preview size not available");
@@ -3439,8 +2559,6 @@ public class SingleCamera {
             return;
         }
 
-        // 图片通道优先：那是相机自己的 JPEG 输出，分辨率是这一路的最大值，
-        // 和预览缓冲区无关，主界面在不在前台都能拍。发不出去（通道没开、会话不在）就回退抓预览。
         if (requestJpeg(new JpegCallback() {
             @Override
             public void onJpeg(byte[] data) {
@@ -3458,13 +2576,6 @@ public class SingleCamera {
         grabPreview(timestamp, done);
     }
 
-    /**
-     * 把相机出的 JPEG 存下来。
-     *
-     * <p>要盖角标，所以得先解码成 Bitmap 再重新编码 —— 相机直出的那份字节
-     * 里没有我们的应用名、车牌和时间。EXIF 由 {@code saveBitmapAsJPEG} 之后
-     * 单独补写，重新编码会把相机写的标签丢掉。</p>
-     */
     private void saveJpeg(byte[] data, String timestamp, PhotoDone done) {
         Handler handler = backgroundHandler;
         if (handler == null) {
@@ -3494,10 +2605,6 @@ public class SingleCamera {
         });
     }
 
-    /**
-     * 老路子：从主界面的预览上抓一张。分辨率受预览缓冲区限制。
-     * 主界面不在前台就没有预览可抓（画面已被系统收回），这一路算没拍成。
-     */
     private void grabPreview(String timestamp, PhotoDone done) {
         Handler handler = backgroundHandler;
         TextureView view = textureView;
@@ -3528,16 +2635,10 @@ public class SingleCamera {
         });
     }
 
-    /**
-     * 将Bitmap保存为JPEG文件（使用指定的时间戳）
-     *
-     * @return 写完的那个文件；没写成是 null（EXIF 写不进不算失败，见 {@link #writeExif}）
-     */
     private File saveBitmapAsJPEG(android.graphics.Bitmap bitmap, String timestamp) {
         boolean saved = false;
         File photoDir = StorageHelper.getPhotoDir(context);
         if (photoDir == null) {
-            // 没有地方可存（没有 U 盘、开发者选项没开）：拍照入口已经拦过，走到这里是拍的途中盘没了
             AppLog.w(TAG, "Camera " + cameraId + " 没有地方存照片（没有 U 盘），这一路没存");
             return null;
         }
@@ -3545,42 +2646,34 @@ public class SingleCamera {
             photoDir.mkdirs();
         }
 
-        // 检查存储空间是否充足（至少需要 5MB）
         long availableSpace = StorageHelper.getAvailableSpace(photoDir);
         if (availableSpace >= 0 && availableSpace < 5 * 1024 * 1024) {
             AppLog.w(TAG, "Camera " + cameraId + " 存储空间不足，剩余: " + StorageHelper.formatSize(availableSpace));
-            // 仍然尝试保存，因为照片通常只有几百KB
         }
 
-        // 使用传入的时间戳命名：yyyyMMdd_HHmmss_摄像头位置.jpg
         String position = (cameraPosition != null) ? cameraPosition : cameraId;
         File photoFile = new File(photoDir,
                 timestamp + "_" + CameraSlots.suffixFor(position) + ".jpg");
 
         AppConfig appConfig = new AppConfig(context);
 
-        // 工程模式：先把没动过的这一张留一份，重排和角标都在这之后
         if (appConfig.isRawFrameDumpEnabled()) {
             com.kooo.evcam.zeekr.RawFrameDump.save(
                     context, bitmap, photoDir, timestamp, cameraId, position);
         }
 
-        // 四宫格：拍照拿到的是整张合成图（四个画面竖向一字排开），
-        // 与录制保持一致地重排成 2x2 再存盘。用的是同一套拆分几何。
         android.graphics.Bitmap sourceBitmap = bitmap;
         android.graphics.Bitmap gridBitmap = null;
-        // 照片跟着这一路录制的排列走：录像是 2×2，照片就该是 2×2
         if (com.kooo.evcam.profile.RecordSpecs.storedAsGrid(context, cameraPosition)) {
             gridBitmap = com.kooo.evcam.zeekr.CompositeBitmapComposer.toGrid(
                     cameraId, bitmap, null);
             if (gridBitmap != bitmap) {
                 sourceBitmap = gridBitmap;
             } else {
-                gridBitmap = null;  // 未发生重排，没有额外的 bitmap 需要回收
+                gridBitmap = null;
             }
         }
 
-        // 盖角标：左上角应用名（填了车牌号跟在后面）每一张都有；时间和尺寸那两行跟着「时间水印」开关
         android.graphics.Bitmap finalBitmap =
                 addWatermark(sourceBitmap, timestamp, appConfig.isTimestampWatermarkEnabled());
 
@@ -3605,8 +2698,6 @@ public class SingleCamera {
                 try {
                     output.close();
                 } catch (IOException e) {
-                    // 关闭流时的 ENOSPC 错误通常表示文件已保存，但空间紧张
-                    // 降低日志级别，避免误导用户以为保存失败
                     if (e.getMessage() != null && e.getMessage().contains("ENOSPC")) {
                         AppLog.w(TAG, "Camera " + cameraId + " 存储空间已满，请清理存储");
                     } else {
@@ -3614,11 +2705,9 @@ public class SingleCamera {
                     }
                 }
             }
-            // 如果创建了新的bitmap用于水印，需要回收
             if (finalBitmap != bitmap && finalBitmap != gridBitmap && finalBitmap != null) {
                 finalBitmap.recycle();
             }
-            // 四宫格重排产生的中间 bitmap 也要回收（原始 bitmap 由调用方负责）
             if (gridBitmap != null && !gridBitmap.isRecycled()) {
                 gridBitmap.recycle();
             }
@@ -3626,24 +2715,11 @@ public class SingleCamera {
         return saved ? photoFile : null;
     }
 
-    /**
-     * 把拍摄时间和相机信息写进 EXIF。
-     *
-     * <h3>为什么要自己写</h3>
-     *
-     * <p>照片要盖角标，所以拿到相机直出的 JPEG 之后必须解码成 Bitmap 再重新编码 ——
-     * 这一来一回，相机原本写在文件里的 EXIF 全部丢掉了。抓预览那条路更彻底：
-     * 那是一张屏幕截图，本来就没有任何标签。</p>
-     *
-     * <p>所以时间、机型、尺寸、是哪一路拍的，都在这里补回去。写不进去只记一条日志 ——
-     * 照片本身已经存好了，不该因为标签失败就当成保存失败。</p>
-     */
     private void writeExif(File file, String timestamp, int width, int height) {
         try {
             android.media.ExifInterface exif =
                     new android.media.ExifInterface(file.getAbsolutePath());
 
-            // 文件名里的 yyyyMMdd_HHmmss 转成 EXIF 要的 yyyy:MM:dd HH:mm:ss
             String when;
             try {
                 java.util.Date date = SharedSegmentName.parseTime(timestamp);
@@ -3666,12 +2742,10 @@ public class SingleCamera {
                 version = context.getPackageManager()
                         .getPackageInfo(context.getPackageName(), 0).versionName;
             } catch (Exception ignored) {
-                // 版本号取不到就不写，不影响其他标签
             }
             exif.setAttribute(android.media.ExifInterface.TAG_SOFTWARE,
                     context.getString(com.kooo.evcam.R.string.app_name)
                             + (version.isEmpty() ? "" : " " + version));
-            // 哪一路拍的、相机 id 是多少 —— 回头对照日志时这两样最有用
             exif.setAttribute(android.media.ExifInterface.TAG_USER_COMMENT,
                     "camera=" + cameraId + " position=" + cameraPosition);
             exif.saveAttributes();
@@ -3680,29 +2754,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 给照片盖角标。
-     *
-     * <h3>和录像盖的是同一套信息</h3>
-     *
-     * <p>以前照片只有一行时间，而录像有应用名、版本、车牌、尺寸 —— 同一台设备
-     * 记录的两种东西，角标写的内容却对不上。现在两边共用
-     * {@link WatermarkText} 拼字符串：</p>
-     *
-     * <pre>
-     *   极氪即刻 v0.36.2  京A12345     &lt;- 每一张都有；车牌号可选
-     *   2026-09-03 14:22:07            &lt;- 这一行和下一行跟着「时间水印」开关
-     *   2560x2560                      &lt;- 这张图真实的尺寸
-     * </pre>
-     *
-     * <p>照片没有帧率、码率、编码，那几项就不写 —— 为了「看起来一致」
-     * 硬凑几个数，比不写更糟。</p>
-     *
-     * <p>盖不上（复制整张图时内存不够之类）就存原图：没有角标的照片也比丢掉这张强。</p>
-     *
-     * @param timestamp 时间戳字符串（格式：yyyyMMdd_HHmmss）
-     * @param withTime 「时间水印」开着：画时间和尺寸两行
-     */
     private android.graphics.Bitmap addWatermark(
             android.graphics.Bitmap originalBitmap, String timestamp, boolean withTime) {
         android.graphics.Bitmap mutableBitmap = null;
@@ -3711,14 +2762,12 @@ public class SingleCamera {
                     buildPhotoBrandLine(), readableTime(timestamp),
                     originalBitmap.getWidth(), originalBitmap.getHeight(), withTime);
             if (lines.isEmpty()) {
-                return originalBitmap;  // 一行都没有，不必复制
+                return originalBitmap;
             }
 
             mutableBitmap = originalBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
             android.graphics.Canvas canvas = new android.graphics.Canvas(mutableBitmap);
 
-            // 字号跟着图片宽度走：四宫格 2560 和单路 1280 差一倍，
-            // 固定字号在其中一边一定不合适
             float textSize = mutableBitmap.getWidth() * 0.03f;
             textSize = Math.max(16f, Math.min(48f, textSize));
 
@@ -3734,7 +2783,6 @@ public class SingleCamera {
             textPaint.setAntiAlias(true);
             textPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
 
-            // 空行 photoLines 已经去掉了，这里每一行都画
             float x = textSize * 0.5f;
             float y = textSize * 1.2f;
             for (String line : lines) {
@@ -3748,15 +2796,13 @@ public class SingleCamera {
 
         } catch (Exception | OutOfMemoryError e) {
             AppLog.e(TAG, "Camera " + cameraId + " failed to add watermark", e);
-            // 复制出来但没画完的那张不要了
             if (mutableBitmap != null && mutableBitmap != originalBitmap) {
                 mutableBitmap.recycle();
             }
-            return originalBitmap;  // 失败时返回原图
+            return originalBitmap;
         }
     }
 
-    /** 和录像左上角那一行完全一样的拼法。 */
     private String buildPhotoBrandLine() {
         String version = "";
         try {
@@ -3770,10 +2816,8 @@ public class SingleCamera {
                 version, new AppConfig(context).getLicensePlate());
     }
 
-    /** yyyyMMdd_HHmmss -> yyyy-MM-dd HH:mm:ss；解析不了就用当前时间。 */
     private static String readableTime(String timestamp) {
         try {
-            // 画进照片的时间：数字固定 0–9，和录像水印一样不跟语言（项目所有者 2026-11-18）
             java.text.SimpleDateFormat out =
                     new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
             return out.format(SharedSegmentName.parseTime(timestamp));
@@ -3783,25 +2827,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 关闭摄像头：调用方不等。
-     *
-     * <p>关相机是一次进相机服务的调用，实测卡过 13.6 秒（2026-09-26，主线程）。以前它在调用方的
-     * 线程上做 —— 多半就是主线程 —— 而且拿着 {@link #deviceLock}：主线程一卡，主界面、
-     * 超级镜子、悬浮按钮全都跟着不动，分不清是界面的问题还是相机的问题。</p>
-     *
-     * <p>现在调用方这边只做不进相机服务的事：给手上这一轮下达关（{@link CameraRound#closeRequested}）、摘掉待办、
-     * 把要关的会话和设备、这一轮都从字段上摘下来。真正关的那几步交给<b>这一轮自己的相机线程</b>（卡顿监测里叫 {@code Camera-<id> closing}）。
-     * 关完了这一轮多半就结束了（{@link #finishRound}）；那一次 {@code openCamera} 还在等回调的，等它回音、晚到的设备关掉才结束，
-     * 「已关」那一行、{@link CameraCallback#onCameraClosed} 也等到那时。结束之前账本上这一台一直在关，谁都不开它；
-     * 相机服务再卡，卡的是那条线程，主线程照常。这一下没关到设备的（挂着的那一台已经丢了、开还没交来设备）不写「已关」那一行、
-     * 不记这一台的上一次关（{@link Round#closedDevice}），{@link CameraCallback#onCameraClosed} 照报。</p>
-     *
-     * <p>救援重开的关那一半也是这一下（第 2b 步，{@code why} 是 {@code reopen}）：配会话、关旧会话还挂着、排着一次重建的，
-     * 一起作废（{@link #voidSessionWork}，和以前重开时一样 —— 那几个标志只在相机回调里复位，而回调不来正是要救的原因）。</p>
-     *
-     * @param why 为什么关（英文短语，调度给的）。关完时往黑匣子记一行，带用时
-     */
     public void closeCamera(String why) {
         final Round r;
         final boolean accepted;
@@ -3811,33 +2836,27 @@ public class SingleCamera {
         synchronized (deviceLock) {
             r = round;
             accepted = r != null && r.state.closeRequested(now());
-            // 这一趟的标记都归零：设备报错的记号；排着的重建取消、在途的配置作废
             deviceLost = false;
             voidSessionWork();
 
-            // 要关的从字段上摘下来，交给相机线程去关
             session = captureSession;
             captureSession = null;
             device = cameraDevice;
             cameraDevice = null;
-            // 只清会话和设备，不清声明（预览、后视镜、盲区画面、录像的声明留着，下一次开照样带上）
             requested.set(Collections.emptySet());
             sessionGone();
 
-            // 这一轮也摘下来：之后来自它的回调就是过时的（会话的回调看 isStale，设备的回调看这一轮下达了关）
             round = null;
             backgroundThread = null;
             backgroundHandler = null;
             if (accepted) {
                 r.closeWhy = why;
                 r.closeRequestedAt = requestedAt;
-                // 这一台最后那一份会话配好以来回了什么（设备在的话）：关完时没出过画面就记一行
                 r.closeCounts = device == null ? null : counts.snapshot();
             }
         }
 
         if (!accepted) {
-            // 手上没有一轮：这一路眼下没开着，也就没有设备、会话要关，就地收拾完
             closeJpegReader();
             closeFrameSink();
             forgetCarried();
@@ -3855,23 +2874,17 @@ public class SingleCamera {
         StallWatch.watchLooper(watchName, r.handler);
         Runnable job = () -> closeJob(r, session, device, why, requestedAt);
         if (!r.handler.post(job)) {
-            // 线程已经在退了（这一轮没结束就不会这样）：另起一条线程做 —— 绝不在主线程上进相机服务
             new Thread(job, watchName + " fallback").start();
         }
     }
 
-    /** 关相机那一下（这一轮的相机线程）：关会话、关设备、放拍照通道和出帧口；做完这一轮多半就结束了。 */
     private void closeJob(Round r, CameraCaptureSession session, CameraDevice device, String why, long requestedAt) {
         closeSessionQuietly(session);
         closeDeviceTimed(device, why);
-        // 拍照通道、出帧口也要放，否则下次建会话会多一条悬着的流
         closeJpegReader();
         closeFrameSink();
-        // 会话随相机关了：它带着的输出不再算在会话里，我们建的 Surface 没声明着的放掉（下一轮要等这一轮结束才下达，不会撞上）
         forgetCarried();
         if (device != null) {
-            // 最近一次关完记进这一台的来历（跨进程留着：「离上次关」装新版、退出之后也算得出，2.11.5 第 D3 项）。
-            // 关到了设备才记：没碰到设备的（已经丢了：丢了之后那一次关记过了；开还没交来设备）记了就是盖掉真的那一次
             StepLog.deviceClosed(cameraId, SystemClock.elapsedRealtime() - requestedAt, why);
         }
         boolean ended;
@@ -3890,19 +2903,11 @@ public class SingleCamera {
         if (ended) {
             finishRound(r, true);
         } else {
-            // 打开途中被关的：那一次 openCamera 还在等回调。等它回音、晚到的设备关掉，这一轮才结束（不设时限，谁都不等它）
             AppLog.i(TAG, "Camera " + cameraId + " close job done, round " + r.state.number + " ends when its open answers ("
                     + r.state.status().kinds() + ")");
         }
     }
 
-    /**
-     * 这一轮现在结束吗（{@link CameraRound#takeEnd}）；结束了就在这把锁里把结束的那一声排上主线程（{@link #roundEnded}），
-     * 相机线程的字段摘下（还挂着的话）。拿着 {@link #deviceLock} 调。
-     *
-     * <p>排在锁里：之后谁报的哪一声都排在它后面 —— 这条线程上的关完、丢了之后关完、开不起来，主线程上关相机那一下要先拿这把锁，
-     * 它报的「关了」也一样。调度看到这一路关着的时候，账本上这一台已经空了。</p>
-     */
     private boolean takeEnd(Round r) {
         if (!r.state.takeEnd()) {
             return false;
@@ -3915,10 +2920,6 @@ public class SingleCamera {
         return true;
     }
 
-    /**
-     * 主线程：这一轮结束了 —— 账本上划掉（{@link CameraRounds#end}），手上还是它就摘下（手上这一轮只在主线程上换，和账本同一下：
-     * 主线程上的开、调度看不到「手上没有、账本上还有」的那一下），每一份调度都叫醒。
-     */
     private void roundEnded(Round r) {
         ROUNDS.end(r.state, now());
         synchronized (deviceLock) {
@@ -3926,16 +2927,9 @@ public class SingleCamera {
                 round = null;
             }
         }
-        // 等这一台的不只是这一份调度（管线重建时另一份在等它）：都叫醒
         ChannelScheduler.wakeAll();
     }
 
-    /**
-     * 这一轮结束了（{@link #takeEnd} 刚答 true，结束它的那一下所在的线程上）：相机线程退出；欠着的那几声现在报 ——
-     * 丢了之后关完（{@link Round#lossOwed}）、关相机那一下的「已关」。结束的那一声已经排在前面了（{@link #takeEnd}）。
-     *
-     * @param closedOwed 关相机那一下的结果还没报（{@link #reportClosed}）
-     */
     private void finishRound(Round r, boolean closedOwed) {
         StallWatch.unwatchLooper(r.watchName, r.handler);
         r.thread.quitSafely();
@@ -3948,10 +2942,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 关相机那一下的结果（这一轮结束时）：黑匣子「已关」一行、没出过画面的会话一行，报给调度。「已关」那两行只在这一下关掉过一台设备时写
-     * （{@link Round#closedDevice}）—— 和丢了之后那一次关前后脚的关，设备是丢了那一下关的，那几行另写；报给调度照报，一种规矩管每一种关。
-     */
     private void reportClosed(Round r) {
         long ms = SystemClock.elapsedRealtime() - r.closeRequestedAt;
         if (r.closedDevice) {
@@ -3967,7 +2957,6 @@ public class SingleCamera {
         }
     }
 
-    /** 这一次开不进 {@code openCamera} 了（这一轮还没开始就被关了）：只记账；关相机那一下已经做完的话，这一轮就此结束。 */
     private void abandonOpen(Round r) {
         boolean ended;
         boolean owed;
@@ -3981,12 +2970,6 @@ public class SingleCamera {
         }
     }
 
-    /**
-     * 回调来自已经关掉的那一轮：它的相机线程已经从字段上摘下来了。
-     *
-     * <p>相机的回调都在这一轮的相机线程上跑。关相机时这条线程被摘下（新一轮会起一条新的），
-     * 所以「当前线程不是现在这一轮的相机线程」就说明这是上一轮晚到的回调。</p>
-     */
     private boolean isStale() {
         Handler current = backgroundHandler;
         return current == null || current.getLooper() != android.os.Looper.myLooper();
@@ -3999,17 +2982,14 @@ public class SingleCamera {
         try {
             session.close();
         } catch (Exception e) {
-            // 忽略：车机 HAL 关会话时可能抛出
             AppLog.d(TAG, "Camera " + cameraId + " ignored exception while closing session: " + e.getMessage());
         }
     }
 
-    /** 调度的钟（uptime）：一轮的账都记在这个钟上。 */
     private static long now() {
         return SystemClock.uptimeMillis();
     }
 
-    /** 主线程的 Handler（账本只在主线程上改），用时才建。 */
     private static volatile Handler mainHandler;
 
     private static Handler mainHandler() {
@@ -4027,16 +3007,6 @@ public class SingleCamera {
     }
 
 
-    /**
-     * 开（含救援重开的开那一半）没进 {@code openCamera} 就没成（不在列表里、查参数抛了、没有输出尺寸，这一轮的相机线程）：这一次开就此作罢，
-     * 这一轮多半就此结束（结束的那一声先到主线程）。这一轮还是当前的（没被关）才收标记、报开不起来 —— 判断和改标记在同一把锁里；
-     * 被关了的什么都不报：那是关，不是开不起来，标记归关它的那一下（审查 2026-10-11：以前照报，调度把一路已经在关、或者已经又开了的
-     * 记成开不起来、关着，再判一次）。
-     *
-     * @param lost      记成丢了设备（{@link #deviceLost}）
-     * @param uiError   给界面相机状态的码（{@link CameraCallback#onCameraError}）；0 = 不报
-     * @param errorName 记进 {@link #lastErrorName} 的短名；null = 不改
-     */
     private void failOpen(Round r, CameraTaken.Reason reason, boolean lost, int uiError, String errorName) {
         boolean current;
         boolean ended;
@@ -4066,26 +3036,15 @@ public class SingleCamera {
         }
     }
 
-    // ==================== 亮度/降噪调节相关方法 ====================
-    
-    /**
-     * 设置是否启用亮度/降噪调节
-     * @param enabled true 表示启用
-     */
     public void setImageAdjustEnabled(boolean enabled) {
         this.imageAdjustEnabled = enabled;
         AppLog.d(TAG, "Camera " + cameraId + " image adjust: " + (enabled ? "ENABLED" : "DISABLED"));
     }
     
-    /**
-     * 从配置中读取并应用亮度/降噪调节参数
-     * @param requestBuilder 请求构建器
-     */
     private void applyImageAdjustParamsFromConfig(CaptureRequest.Builder requestBuilder) {
         try {
             AppConfig appConfig = new AppConfig(context);
             
-            // 应用曝光补偿
             int exposureComp = appConfig.getExposureCompensation();
             if (exposureComp != 0) {
                 Range<Integer> range = getExposureCompensationRange();
@@ -4096,7 +3055,6 @@ public class SingleCamera {
                 }
             }
             
-            // 应用白平衡模式
             int awbMode = appConfig.getAwbMode();
             if (awbMode >= 0) {
                 int[] supportedModes = getSupportedAwbModes();
@@ -4106,7 +3064,6 @@ public class SingleCamera {
                 }
             }
             
-            // 应用色调映射模式
             int tonemapMode = appConfig.getTonemapMode();
             if (tonemapMode >= 0) {
                 int[] supportedModes = getSupportedTonemapModes();
@@ -4116,7 +3073,6 @@ public class SingleCamera {
                 }
             }
             
-            // 应用边缘增强模式
             int edgeMode = appConfig.getEdgeMode();
             if (edgeMode >= 0) {
                 int[] supportedModes = getSupportedEdgeModes();
@@ -4126,7 +3082,6 @@ public class SingleCamera {
                 }
             }
             
-            // 应用降噪模式
             int noiseReductionMode = appConfig.getNoiseReductionMode();
             if (noiseReductionMode >= 0) {
                 int[] supportedModes = getSupportedNoiseReductionModes();
@@ -4136,7 +3091,6 @@ public class SingleCamera {
                 }
             }
             
-            // 应用特效模式
             int effectMode = appConfig.getEffectMode();
             if (effectMode >= 0) {
                 int[] supportedModes = getSupportedEffectModes();
@@ -4153,10 +3107,6 @@ public class SingleCamera {
         }
     }
     
-    /**
-     * 获取曝光补偿范围
-     * @return 曝光补偿范围 [min, max]，如果不支持返回 null
-     */
     public Range<Integer> getExposureCompensationRange() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4169,10 +3119,6 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取支持的白平衡模式
-     * @return 支持的白平衡模式数组，如果不支持返回 null
-     */
     public int[] getSupportedAwbModes() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4185,10 +3131,6 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取支持的色调映射模式
-     * @return 支持的色调映射模式数组，如果不支持返回 null
-     */
     public int[] getSupportedTonemapModes() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4201,10 +3143,6 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取支持的边缘增强模式
-     * @return 支持的边缘增强模式数组，如果不支持返回 null
-     */
     public int[] getSupportedEdgeModes() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4217,10 +3155,6 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取支持的降噪模式
-     * @return 支持的降噪模式数组，如果不支持返回 null
-     */
     public int[] getSupportedNoiseReductionModes() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4233,10 +3167,6 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取支持的特效模式
-     * @return 支持的特效模式数组，如果不支持返回 null
-     */
     public int[] getSupportedEffectModes() {
         try {
             CameraCharacteristics chars = getCameraCharacteristics();
@@ -4249,31 +3179,13 @@ public class SingleCamera {
         return null;
     }
     
-    /**
-     * 获取摄像头特性（带缓存）
-     */
-    /**
-     * 系统有没有把这台相机给预览的画面左右翻过一次。
-     *
-     * <h3>正常视角</h3>
-     *
-     * <p>定为<b>相机实际看到的样子、不镜像</b>。照片走 JPEG 通道，系统不翻，本来就是这样；
-     * 录像和预览吃到了系统那一下，所以在它们进来的地方各翻回一次（录像见
-     * {@code EglSurfaceEncoder.toNormalView}）。之后配置里的「镜像」只在显示时再翻一次。</p>
-     *
-     * <h3>系统那一下</h3>
-     *
-     * <p>安卓对朝向为「前置」的相机，默认把给 SurfaceTexture 的画面左右翻一次，好让预览像照镜子。
-     * 这台车上后座舱那一路报的是前置：它的预览被系统翻了一次、配置里的「镜像」又翻一次，
-     * 两下抵消 —— 前座舱开着镜像是镜像的，后座舱开着镜像反而是正的。</p>
-     */
     private boolean sourceMirrored() {
         if (sourceMirrored != null) {
             return sourceMirrored;
         }
         CameraCharacteristics chars = getCameraCharacteristics();
         if (chars == null) {
-            return false;   // 这次查不到，下次再查
+            return false;
         }
         Integer facing = chars.get(CameraCharacteristics.LENS_FACING);
         sourceMirrored = facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT;
@@ -4282,7 +3194,6 @@ public class SingleCamera {
         return sourceMirrored;
     }
 
-    /** 从预览抓的图也吃到了系统那一下（抓的是 SurfaceTexture 按它的矩阵画出来的样子），翻回来再存。 */
     private android.graphics.Bitmap toNormalView(android.graphics.Bitmap bitmap) {
         if (!sourceMirrored()) {
             return bitmap;
@@ -4308,8 +3219,6 @@ public class SingleCamera {
             return cached;
         }
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            // 主线程不进相机服务：它忙的时候这一问要等几秒到十几秒，2026-10-08 的 ANR 就卡在这种调用上。
-            // 相机打开时会把参数记进 CameraCapabilities，到那时再问就有了
             AppLog.w(TAG, "Camera " + cameraId + " characteristics not cached yet, not asking the camera service on the main thread");
             return null;
         }
@@ -4323,36 +3232,18 @@ public class SingleCamera {
         }
     }
     
-    /**
-     * 实时更新亮度/降噪调节参数
-     * 参数会立即应用到预览和录制
-     *
-     * <p>这是请求级的动作：只改重复请求，不改会话、不改输出 —— 调度之外唯一允许的相机调用（见类说明）。
-     * 在这一路的相机线程上做；这一路有一步在途（在开、在关、在配会话、在关旧会话）时先不发，
-     * 参数记下来，下一次建会话时带上（{@link #overlayLatestAdjust}）。</p>
-     *
-     * @param exposureCompensation 曝光补偿值（Integer.MIN_VALUE 表示不设置）
-     * @param awbMode 白平衡模式（-1 表示不设置）
-     * @param tonemapMode 色调映射模式（-1 表示不设置）
-     * @param edgeMode 边缘增强模式（-1 表示不设置）
-     * @param noiseReductionMode 降噪模式（-1 表示不设置）
-     * @param effectMode 特效模式（-1 表示不设置）
-     * @return true 表示成功，false 表示失败
-     */
     public boolean updateImageAdjustParams(int exposureCompensation, int awbMode, int tonemapMode,
                                            int edgeMode, int noiseReductionMode, int effectMode) {
         if (!imageAdjustEnabled) {
             AppLog.d(TAG, "Camera " + cameraId + " image adjust not enabled, skip update");
             return false;
         }
-        // 先记下：这一次发不出去（没开着、在途），下一次建会话时照样带上最新的
         latestAdjust = new int[]{exposureCompensation, awbMode, tonemapMode, edgeMode, noiseReductionMode, effectMode};
         Handler handler = backgroundHandler;
         if (cameraDevice == null || captureSession == null || currentRequestBuilder == null || handler == null) {
             AppLog.w(TAG, "Camera " + cameraId + " not ready for image adjust update");
             return false;
         }
-        // 改请求、重新提交都是进相机服务的调用：放到这一路的相机线程上（以前在主线程，画面调节窗口每拖一下都可能卡一下）
         handler.post(() -> applyImageAdjustParamsNow(exposureCompensation, awbMode, tonemapMode,
                 edgeMode, noiseReductionMode, effectMode));
         return true;
@@ -4364,7 +3255,6 @@ public class SingleCamera {
             return false;
         }
         if (stepInFlight()) {
-            // 手上这一步做完会建新会话，那时带上最新的参数；这会儿发，发的是一份马上作废的请求
             AppLog.d(TAG, "Camera " + cameraId + " image adjust deferred: a step is in flight, the next session carries it");
             return false;
         }
@@ -4372,8 +3262,6 @@ public class SingleCamera {
             putAdjustParams(currentRequestBuilder, exposureCompensation, awbMode, tonemapMode,
                     edgeMode, noiseReductionMode, effectMode);
 
-            // 重新提交请求（实时生效）；带上出帧回调 —— 以前传 null，这之后的帧不计数，
-            // 调度 8 秒后把好好的相机当成没画面去救
             captureSession.setRepeatingRequest(currentRequestBuilder.build(), activeCaptureCallback, backgroundHandler);
             AppLog.d(TAG, "Camera " + cameraId + " image adjust params updated successfully");
             return true;
@@ -4390,7 +3278,6 @@ public class SingleCamera {
         }
     }
 
-    /** 画面调节赶上在途时没发出去的参数，建会话时带上（相机线程）。 */
     private void overlayLatestAdjust(CaptureRequest.Builder builder) {
         int[] params = latestAdjust;
         if (!imageAdjustEnabled || params == null) {
@@ -4403,21 +3290,17 @@ public class SingleCamera {
         }
     }
 
-    /** 把画面调节的参数写进一个请求：不支持的模式不写，曝光补偿夹进相机声明的范围。 */
     private void putAdjustParams(CaptureRequest.Builder builder, int exposureCompensation, int awbMode,
                                  int tonemapMode, int edgeMode, int noiseReductionMode, int effectMode) {
-        // 应用曝光补偿
         if (exposureCompensation != Integer.MIN_VALUE) {
             Range<Integer> range = getExposureCompensationRange();
             if (range != null) {
-                // 确保值在有效范围内
                 int clampedValue = Math.max(range.getLower(), Math.min(exposureCompensation, range.getUpper()));
                 builder.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, clampedValue);
                 AppLog.d(TAG, "Camera " + cameraId + " set exposure compensation: " + clampedValue + " (range: " + range + ")");
             }
         }
 
-        // 应用白平衡模式
         if (awbMode >= 0) {
             int[] supportedModes = getSupportedAwbModes();
             if (supportedModes != null && isModeSupported(supportedModes, awbMode)) {
@@ -4428,7 +3311,6 @@ public class SingleCamera {
             }
         }
 
-        // 应用色调映射模式
         if (tonemapMode >= 0) {
             int[] supportedModes = getSupportedTonemapModes();
             if (supportedModes != null && isModeSupported(supportedModes, tonemapMode)) {
@@ -4439,7 +3321,6 @@ public class SingleCamera {
             }
         }
 
-        // 应用边缘增强模式
         if (edgeMode >= 0) {
             int[] supportedModes = getSupportedEdgeModes();
             if (supportedModes != null && isModeSupported(supportedModes, edgeMode)) {
@@ -4450,7 +3331,6 @@ public class SingleCamera {
             }
         }
 
-        // 应用降噪模式
         if (noiseReductionMode >= 0) {
             int[] supportedModes = getSupportedNoiseReductionModes();
             if (supportedModes != null && isModeSupported(supportedModes, noiseReductionMode)) {
@@ -4461,7 +3341,6 @@ public class SingleCamera {
             }
         }
 
-        // 应用特效模式
         if (effectMode >= 0) {
             int[] supportedModes = getSupportedEffectModes();
             if (supportedModes != null && isModeSupported(supportedModes, effectMode)) {
@@ -4473,9 +3352,6 @@ public class SingleCamera {
         }
     }
     
-    /**
-     * 检查模式是否在支持列表中
-     */
     private boolean isModeSupported(int[] supportedModes, int mode) {
         if (supportedModes == null) {
             return false;

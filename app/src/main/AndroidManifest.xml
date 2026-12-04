@@ -2,56 +2,33 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 摄像头权限 -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_LOGS" />
-    <!-- 定位：行驶信息条里的经纬度和 GPS 车速（试验项目，1.68.0） -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- 存储权限 -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <!-- Android 13+ 媒体权限 -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <!-- Android 11+ 所有文件访问权限（用于访问U盘公共目录） -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <!-- 网络权限：检查更新访问 GitHub；「发送到手机」在局域网里临时提供一个文件 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- 检查更新：下载回来的 APK 要交给系统安装器 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 前台服务权限（Android 9+） -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- 前台服务类型：摄像头（Android 10+） -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-    <!-- 开发者选项「录制声音」（试验）：环视录像带一路麦克风的声音。打开开关时才请求，不在启动时要 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- 录制声音开着时，前台服务试着带上麦克风类型（安卓 11 起后台用麦克风要它；带不上照旧） -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <!-- 截屏（悬浮按钮、灵动贴的动作，capture.ScreenCapture）：拿屏幕录制授权要一个「屏幕录制」类型的前台服务，
-         安卓 14 起还要这个权限 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <!-- CPU唤醒锁（保持CPU运行，不亮屏，用于息屏状态下拍照/录制） -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- 悬浮窗权限（绕过后台启动Activity限制，需要用户手动授权） -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- 周期任务（WorkManager）在车机重启后重新登记要它；我们自己不收开机广播 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 请求电池优化白名单（阻止休眠的关键） -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- 通知权限（Android 13+，用于显示前台服务通知） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 使用情况访问：开发者选项「记录可能占用摄像头的应用」查别的程序占用相机前后谁起停了前台服务、切了前后台；
-         要在系统设置里单独授予，开发者选项的权限页显示它的状态 -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- 蓝牙：灵动贴（button.SmartButtons，2026-10-30）。安卓 12 起扫描、连接各一个运行时权限（「附近的设备」），
-         neverForLocation 表示不拿蓝牙结果推位置（zeekr-shortcut-lab 在车上就是这么申请的，扫得到灵动贴）；
-         更早的安卓扫描要 BLUETOOTH_ADMIN 加定位 -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
         android:maxSdkVersion="30" />
@@ -61,7 +38,6 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- 声明使用摄像头功能 -->
     <uses-feature android:name="android.hardware.camera" android:required="true" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
@@ -78,7 +54,6 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Cam">
 
-        <!-- FileProvider for sharing video files -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -88,8 +63,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
-        <!-- 分辨率实测，只从开发者选项进 -->
 
 
         <activity
@@ -103,21 +76,15 @@
             </intent-filter>
         </activity>
 
-        <!-- 前台服务：用于后台录制保护 -->
         <service
             android:name=".CameraForegroundService"
             android:foregroundServiceType="camera"
             android:exported="false" />
 
-        <!-- 悬浮窗服务：显示悬浮录制按钮 -->
-
-        <!-- 摄像头录制服务 (D:\yuan重构新增) -->
-        <!-- 超级镜子：环视合成流里后方那一路的悬浮窗 -->
         <service
             android:name=".zeekr.RearViewMirrorService"
             android:exported="false" />
 
-        <!-- 盲区画面：打转向灯时显示该侧摄像头画面的悬浮窗 -->
         <service
             android:name=".zeekr.SideViewService"
             android:exported="false" />
@@ -128,18 +95,11 @@
             android:exported="false"
             android:foregroundServiceType="camera" />
 
-        <!-- 补盲悬浮窗服务 (D:\yuan重构新增) -->
-        <!-- 录制悬浮按钮服务 (后台录制控制) -->
         <service
             android:name=".service.RecordingFloatingService"
             android:enabled="true"
             android:exported="false" />
 
-        <!-- 连续时间轴回放（实验性）：把分段拼成一条时间轴，可跨文件拖动 -->
-        <!-- 视频回看。用 Theme.Cam 而不是全屏主题：全屏会把窗口铺到
-             状态栏底下，顶部的标题和列表被车机状态栏压住。
-             跟「软件设置」保持一致，由系统把状态栏那一条留出来。 -->
-        <!-- 图片回看：和连续回放一样是独立 Activity，打开它主界面就退到后台 -->
         <activity
             android:name=".playback.PhotoPlaybackActivity"
             android:label="@string/nav_photo_playback"
@@ -154,21 +114,18 @@
             android:screenOrientation="landscape"
             android:exported="false" />
 
-        <!-- 诊断信息：相机/屏幕/车辆信号/存储/日志，可导出 -->
         <activity
             android:name=".zeekr.DiagnosticsActivity"
             android:label="@string/set_diagnostics_title"
             android:theme="@style/Theme.Cam"
             android:exported="false" />
 
-        <!-- 关于与致谢：说明本应用两个功能来源及其许可证 -->
         <activity
             android:name=".zeekr.AboutActivity"
             android:label="@string/about_title"
             android:theme="@style/Theme.Cam"
             android:exported="false" />
 
-        <!-- 截屏：拿着屏幕录制授权的前台服务；弹系统同意框的透明界面（单独一个任务：弹框时主界面不跟着出来） -->
         <service
             android:name=".capture.ScreenCaptureService"
             android:foregroundServiceType="mediaProjection"
@@ -181,7 +138,6 @@
             android:excludeFromRecents="true"
             android:exported="false" />
 
-        <!-- 灵动贴扫描的结果（button.ScanReceiver，2026-11-04）：PendingIntent 扫描由系统用我们自己的身份送来，不导出 -->
         <receiver
             android:name=".button.ScanReceiver"
             android:exported="false" />

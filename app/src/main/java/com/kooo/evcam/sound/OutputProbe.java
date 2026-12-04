@@ -13,12 +13,6 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 
-/**
- * 试验（项目所有者 2026-10-22：想办法降低延迟，别先认定是车机的事）：车内喇叭那一路用哪种格式能拿到系统的低延迟通道。
- * 声浪用 48 kHz 浮点立体声，车上给的是普通混音；这里用几种格式（浮点 / 16 位 × 立体声 / 喇叭报的全部声道）各开一个试探输出，
- * 放一小段静音，看系统给的性能模式、缓冲、实际路由到哪。进程里只试一次（声浪开始以后、在自己的线程上），结果进诊断报告。
- * 不出声，不碰声浪正在用的那一路。
- */
 final class OutputProbe {
 
     private static volatile String result = "";
@@ -27,7 +21,6 @@ final class OutputProbe {
     private OutputProbe() {
     }
 
-    /** 试一次（进程里只一次），不等。 */
     static synchronized void runOnce(Context context, String address) {
         if (started) {
             return;
@@ -39,7 +32,6 @@ final class OutputProbe {
         thread.start();
     }
 
-    /** 结果（诊断报告用）；没试过是空的。 */
     static String result() {
         return result;
     }
@@ -91,7 +83,6 @@ final class OutputProbe {
             }
             track.setPreferredDevice(device);
             track.play();
-            // 一小段静音，让路由落定
             int samples = frames / 2 * channels;
             if (isFloat) {
                 track.write(new float[samples], 0, samples, AudioTrack.WRITE_NON_BLOCKING);
@@ -114,7 +105,6 @@ final class OutputProbe {
                     track.flush();
                     track.stop();
                 } catch (IllegalStateException ignored) {
-                    // 已经停了
                 }
                 track.release();
             }

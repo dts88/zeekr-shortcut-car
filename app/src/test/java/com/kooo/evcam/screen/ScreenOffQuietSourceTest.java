@@ -18,15 +18,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-/**
- * 人下车以后界面这一样只归停车管（{@link Parked}，lifecycle-spec §3.3「停车」第 1 步、「主界面」；项目所有者 2026-11-21）：
- * 主界面不再自己排「熄屏 15 秒退后台」，熄屏以后不弹提示（屏幕黑着没人看得到），系统催内存交给停车那一处。
- *
- * <p>照源码和文字资源查：以后有人把那一步、那两句加回来，这里会拦住。</p>
- */
 public class ScreenOffQuietSourceTest {
 
-    /** 主界面自己不排熄屏后的那一步：没有那个计时，也不因熄屏叫自己退到后台。 */
     @Test
     public void theMainScreenDoesNotLeaveByItselfAfterScreenOff() throws IOException {
         File module = module();
@@ -40,7 +33,6 @@ public class ScreenOffQuietSourceTest {
         assertFalse("熄屏的监听里不排计时", listener.contains("postDelayed"));
     }
 
-    /** 因熄屏停录不提示：那一格直接返回，不走下面的提示。 */
     @Test
     public void stoppingForScreenOffShowsNoMessage() throws IOException {
         File module = module();
@@ -51,7 +43,6 @@ public class ScreenOffQuietSourceTest {
         assertFalse(branch.contains("getString("));
     }
 
-    /** 那两句提示的文字四种语言里都没有了。 */
     @Test
     public void theTwoMessagesAreGoneInEveryLanguage() throws IOException {
         File module = module();
@@ -63,7 +54,6 @@ public class ScreenOffQuietSourceTest {
         }
     }
 
-    /** 应用入口：开着的界面一起来就记着；系统催内存交给停车那一处判。 */
     @Test
     public void theApplicationWiresScreensAndMemoryPressureToParking() throws IOException {
         File module = module();
@@ -74,10 +64,6 @@ public class ScreenOffQuietSourceTest {
         assertTrue(trim.contains("Parked.memoryTight(level)"));
     }
 
-    /**
-     * 停车那一下关掉的主界面到销毁完之前还查得到：接回界面时它不算还在（另起一个、带上记号），
-     * 它销毁时也只摘自己设在管线上的回调（新界面可能已经接上了）。
-     */
     @Test
     public void aClosingMainScreenCountsAsGone() throws IOException {
         File module = module();

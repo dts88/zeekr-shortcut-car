@@ -23,39 +23,27 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * zeekr.autos 上的限速包清单（项目本地文档 speed-limits/spec.md §四）。
- *
- * <p>整份只认 {@code format} 1；里面看不懂的一条跳过，不连累别的。包的地址照清单的地址相对解析，只认 https、只认 zeekr.autos。
- * 同一个国家写了几条的，留日期最新的。国家名不靠清单：界面照系统的叫法显示。</p>
- */
 public final class LimitCatalog {
 
-    /** 清单的地址。 */
     public static final String URL = "https://zeekr.autos/speed-limits/catalog.json";
     static final String HOST = "zeekr.autos";
-    /** 一个包最大这么多，再大当清单写错了。 */
     public static final long MAX_PACKAGE_BYTES = 200L * 1024 * 1024;
 
     private static final Pattern COUNTRY = Pattern.compile("[A-Z]{2}");
     private static final Pattern DATE = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})");
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
 
-    /** 清单整份看不懂。 */
     public static final class Invalid extends IOException {
         Invalid(String message) {
             super(message);
         }
     }
 
-    /** 清单里的一个包。 */
     public static final class Entry {
         public final String country;
-        /** yyyymmdd。 */
         public final int date;
         public final String url;
         public final long bytes;
-        /** 小写十六进制。 */
         public final String sha256;
 
         Entry(String country, int date, String url, long bytes, String sha256) {
@@ -82,10 +70,6 @@ public final class LimitCatalog {
         return null;
     }
 
-    /**
-     * @param json 清单原文
-     * @param base 清单的地址（包的地址照它相对解析）
-     */
     public static LimitCatalog parse(String json, String base) throws Invalid {
         JsonObject root;
         try {
@@ -120,7 +104,6 @@ public final class LimitCatalog {
         return new LimitCatalog(new ArrayList<>(newest.values()));
     }
 
-    /** 一条看不懂就是 null。 */
     private static Entry entry(JsonElement item, String base) {
         if (item == null || !item.isJsonObject()) {
             return null;
@@ -144,7 +127,6 @@ public final class LimitCatalog {
         return new Entry(country, day, url, bytes, sha);
     }
 
-    /** 「YYYY-MM-DD」→ yyyymmdd；不是一个真的日子返回 0。 */
     static int date(String text) {
         java.util.regex.Matcher m = DATE.matcher(text);
         if (!m.matches()) {
@@ -159,7 +141,6 @@ public final class LimitCatalog {
         return year * 10000 + month * 100 + day;
     }
 
-    /** 包的地址：照清单的地址相对解析，只认 https、只认 zeekr.autos、不带用户名和端口。不合格返回 null。 */
     static String resolve(String base, String file) {
         try {
             URL url = new URL(new URL(base), file);

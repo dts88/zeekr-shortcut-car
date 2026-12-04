@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：开关加下一层（SwitchNavPreference，ui-spec §三）。
-
-  行首是开关（和 pref_row 一样的位置），点它只开关；点这一行其余的地方进下一层，
-  所以行尾和 pref_row_value 一样写当前值再加 ›。开关那一块从行的左边缘一直到开关右边 18dp
-  都算点开关，手指不用对准开关本身。
-
-  id 照 androidx.preference 的默认布局（widget_frame / title / summary），当前值是 pref_value。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

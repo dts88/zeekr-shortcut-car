@@ -14,7 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** {@link LogcatNoise}：只按标签滤，格式认不出的一律留着。 */
 public class LogcatNoiseTest {
 
     @Test
@@ -35,7 +34,6 @@ public class LogcatNoiseTest {
         assertFalse(LogcatNoise.isNoise("09-26 08:16:02.4 I/MPEG4Writer( 9314): Received total/0-length"));
     }
 
-    /** 车辆接口 SDK 的流水账（标签带进程号）按开头滤（2.11.5 第 D4 项：10-14 21:52 的卡顿现场 logcat 一段全是它）。 */
     @Test
     public void dropsTheVehicleSdkChatterByTagPrefix() {
         assertTrue(LogcatNoise.isNoise(

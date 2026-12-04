@@ -19,19 +19,12 @@ import com.kooo.evcam.camera.ChannelRules.RecordStep;
 
 import org.junit.Test;
 
-/**
- * 熄屏时的录像只由相机管家判（项目所有者 2026-11-02「熄屏判断收归通道调度」）：录像停不停、什么时候停（{@link ChannelRules#recordInDark}）、
- * 黑着能不能开（{@link ChannelRules#startsInDark}）、决定变了录像那一侧做什么（{@link ChannelRules#onRecordVerdict}）、录制键下那行小字
- * （{@link ChannelRules#darkOutlook}）、车机要睡、在开车 —— 每一样只有一个定义。以前在录像协调器那张表（ScreenOffPlan）里，
- * 熄屏持续录制关着时屏幕黑 10 秒就停，车机要睡另有一个定义（还要哨兵模式关着）。
- */
 public class RecordInDarkTest {
 
     private static final boolean[] BOTH = {false, true};
     private static final Integer[] ANY_SENTRY = {0, 1, 2, null};
     private static final Cause[] ANY_CAUSE = {Cause.DARK_ONSET, Cause.SENTRY_ON, Cause.SENTRY_OFF, Cause.ANDROID_OFF, null};
 
-    /** 通道还没算黑（亮着、黑了不到 30 秒）：怎样都不停 —— 停录和相机放开是同一刻（以前熄屏持续录制关着时黑 10 秒就停）。 */
     @Test
     public void nothingStopsUntilTheChannelCountsTheScreenDark() {
         for (boolean sleeps : BOTH) {
@@ -48,7 +41,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /** 车机要睡：不管设置、计划、环视留没留，都停。 */
     @Test
     public void theHeadUnitSleepingStopsWhateverElse() {
         for (boolean keep : BOTH) {
@@ -60,7 +52,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /** 熄屏持续录制关着：黑满 30 秒停，在开车也一样，哨兵模式开没开都一样（项目所有者 2026-11-02：以前黑 10 秒）。 */
     @Test
     public void keepRecordingOffStopsAtThirtySecondsEvenWhileDriving() {
         for (boolean surround : BOTH) {
@@ -73,7 +64,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /** 计划里没有环视：黑满 30 秒座舱谁都不要，没有可录的 —— 停。 */
     @Test
     public void aPlanWithoutTheSurroundStopsAtThirtySeconds() {
         for (boolean driving : BOTH) {
@@ -83,7 +73,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /** 熄屏持续录制开着、计划里有环视：在开车、或者环视留着（哨兵模式开或布防）接着录环视；停着车、环视放开了就停。 */
     @Test
     public void drivingOrAKeptSurroundKeepsRecordingTheSurround() {
         assertEquals(RecordInDark.KEEP, ChannelRules.recordInDark(true, false, true, true, true, false));
@@ -99,7 +88,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /** 停了之后亮屏接不接：熄屏持续录制、启动自动录制开着一个就接。 */
     @Test
     public void aStopResumesOnLitWhenKeepRecordingOrAutoRecordIsOn() {
         assertTrue(ChannelRules.resumesOnLit(true, false));
@@ -108,10 +96,6 @@ public class RecordInDarkTest {
         assertFalse(ChannelRules.resumesOnLit(false, false));
     }
 
-    /**
-     * 车机要睡（唯一定义）：安卓熄屏了、没在开车。哨兵模式开着时安卓本来不熄屏，所以不另看它；在开车时安卓熄屏不算
-     * （照以前的做法，车机只在 P 挡断电）。
-     */
     @Test
     public void theHeadUnitSleepsWhenAndroidIsOffAndTheCarIsParked() {
         assertTrue(ChannelRules.headUnitSleeps(true, false));
@@ -120,10 +104,6 @@ public class RecordInDarkTest {
         assertFalse(ChannelRules.headUnitSleeps(false, true));
     }
 
-    /**
-     * 在开车（唯一定义）：挡位读得到、不是 P 就算 —— D 挡等红灯也算；读不到挡位时看车速：读得到、大于 0；都读不到按没在开车算
-     * （项目所有者 2026-10-11，大纲 §7 第 2 问）。
-     */
     @Test
     public void drivingMeansAKnownGearOtherThanParkOrElseAMovingSpeed() {
         assertFalse(ChannelRules.driving("P", 0f));
@@ -135,10 +115,6 @@ public class RecordInDarkTest {
         assertFalse("都读不到", ChannelRules.driving(null, null));
     }
 
-    /**
-     * 黑着能不能开（只录环视）：车机要睡、计划里没有环视、熄屏持续录制关着都不开；通道还没算黑、在开车 → 开（之后照停不停录到停）。
-     * 是不是哨兵模式变成开那一下、能不能用相机，这时都不看。
-     */
     @Test
     public void beforeTheChannelCountsTheScreenDarkTheStartRuleIsTheSettings() {
         for (boolean bySentryRise : BOTH) {
@@ -159,10 +135,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /**
-     * 通道算黑、停着车以后（项目所有者 2026-10-27）：环视没留着不开；留着的只有熄屏中哨兵模式变成开那一下的接回、能用相机才开 ——
-     * 别的时候来的要录不开（不为中间不明原因的启动去试着录）。
-     */
     @Test
     public void afterThirtySecondsOnlyASentryRiseWithAUsableCameraStarts() {
         for (boolean bySentryRise : BOTH) {
@@ -177,10 +149,6 @@ public class RecordInDarkTest {
                 ChannelRules.startsInDark(true, false, true, true, false, true, true, false));
     }
 
-    /**
-     * 决定变了录像那一侧做什么：亮着什么都不做；在录（含等开录、等自动接回）判成停就停；没在录 —— 只有熄屏中哨兵模式变成开、
-     * 录像能接着录环视时才开（R1：通道刚算黑那一下没在录的不开）。
-     */
     @Test
     public void theRecordingSideStopsOnAStopAndStartsOnlyOnASentryRise() {
         for (RecordInDark verdict : RecordInDark.values()) {
@@ -197,11 +165,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /**
-     * 录制键下那行小字和实际怎么录同一套规矩（项目所有者 2026-10-13：小字要说清车机休眠时还录不录）：熄屏持续录制开着、计划里有环视，
-     * 在开车、或者哨兵模式开或布防 → 接着录；不然黑满 30 秒停（停着车、哨兵模式没开的，车机下电之前环视已经放开）→ 亮屏接的「暂停」，
-     * 不接的「停止」。哨兵模式读不到（车辆接口没连着）按没开算。
-     */
     @Test
     public void theRecordButtonTextFollowsTheSameRules() {
         for (Integer sentry : ANY_SENTRY) {
@@ -217,10 +180,6 @@ public class RecordInDarkTest {
         }
     }
 
-    /**
-     * 录制键旁「开启哨兵模式」那个键（项目所有者 2026-11-13）：别的条件都满足、只差哨兵模式时才在 —— 熄屏持续录制开着、
-     * 计划里有环视、停着车、读得到哨兵模式是关着的。它在的时候小字一定不是「继续录制」，哨兵模式一开小字就是「继续录制」。
-     */
     @Test
     public void theSentryKeyShowsOnlyWhenSentryIsTheOneThingMissing() {
         for (boolean auto : BOTH) {

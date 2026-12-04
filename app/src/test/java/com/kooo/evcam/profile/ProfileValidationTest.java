@@ -14,15 +14,8 @@ import org.junit.Test;
 
 import java.util.List;
 
-/**
- * {@link ProfileValidation} 的单元测试。
- *
- * <p>这一关查的是「不用开相机就知道错」的配置。真正的带宽风险查不出来，
- * 那要靠实测 —— 所以这里只该报确定的错误，不该乱报。</p>
- */
 public class ProfileValidationTest {
 
-    /** 这台车的三路都声明 3840×2160，环视那一路还多一个 1280×5140。 */
     private static final ProfileValidation.Capabilities CAPS = role -> {
         if (CameraProfile.ROLE_COMPOSITE.equals(role)) {
             return new int[][]{{3840, 2160}, {1280, 5140}, {1920, 1080}};
@@ -57,7 +50,6 @@ public class ProfileValidationTest {
         assertEquals(ProfileValidation.Issue.Kind.NONE_ENABLED, issues.get(0).kind);
     }
 
-    /** 一路相机都没有，和一路都没开启是同一件事，也不能抛。 */
     @Test
     public void anEmptyProfileIsReportedAsNoneEnabled() {
         List<ProfileValidation.Issue> issues = ProfileValidation.check(new Profile(), CAPS);
@@ -66,7 +58,6 @@ public class ProfileValidationTest {
         assertEquals(ProfileValidation.Issue.Kind.NONE_ENABLED, issues.get(0).kind);
     }
 
-    /** 选了这一路没声明过的尺寸 —— 开下去就是会话配置失败。 */
     @Test
     public void anUndeclaredSizeIsReported() {
         List<ProfileValidation.Issue> issues =
@@ -81,14 +72,12 @@ public class ProfileValidationTest {
         assertEquals(1440, issue.height);
     }
 
-    /** auto 和 max 交给下游解析，这一关不该有意见。 */
     @Test
     public void autoAndMaxAreNotSecondGuessed() {
         assertTrue(ProfileValidation.check(
                 oneComposite(StreamSpec.RESOLUTION_AUTO, StreamSpec.RESOLUTION_MAX), CAPS).isEmpty());
     }
 
-    /** 查不到设备能力时不下结论 —— 猜一个「不支持」比不查更糟。 */
     @Test
     public void unknownCapabilitiesProduceNoIssue() {
         ProfileValidation.Capabilities blind = role -> null;

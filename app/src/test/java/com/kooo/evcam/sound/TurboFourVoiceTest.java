@@ -14,11 +14,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 「涡轮四缸」（试制）：峰值永远不超过 −3 dBFS、静音就是真的 0、同样的输入出同样的声音；点火阶次（2、4、6 阶）领先、半阶次填在中间；
- * 主体在 300–1000 Hz；涡轮低转起压慢、松油门很快泄掉但轴还转着；高转松油门才放炮；升挡掉 6 dB 左右；排气热了音色往上走；两根尾管。
- * 参考量出来的数在 docs/local/drive-sound-plan.md §13。
- */
 public class TurboFourVoiceTest {
 
     private static final int RATE = 48_000;
@@ -35,7 +30,6 @@ public class TurboFourVoiceTest {
         return p;
     }
 
-    /** 左、右各 {@code seconds} 长（交错的立体声）。 */
     private static float[] renderStereo(TurboFourVoice voice, VoiceParams p, float seconds) {
         int blocks = Math.round(seconds * RATE / BLOCK);
         float[] out = new float[2 * blocks * BLOCK];
@@ -47,7 +41,6 @@ public class TurboFourVoiceTest {
         return out;
     }
 
-    /** (左 + 右) / 2。 */
     private static float[] render(TurboFourVoice voice, VoiceParams p, float seconds) {
         float[] lr = renderStereo(voice, p, seconds);
         float[] m = new float[lr.length / 2];
@@ -70,7 +63,6 @@ public class TurboFourVoiceTest {
         return s1 * s1 + s2 * s2 - c * s1 * s2;
     }
 
-    /** {@code hz} 附近 ±1.5 % 里最响的那一格（dB）：线的位置有点抖。 */
     private static double lineDb(float[] x, int from, int n, double hz) {
         double best = 0;
         for (double f = hz * 0.985; f <= hz * 1.015; f += RATE / (double) n / 2) {
@@ -79,7 +71,6 @@ public class TurboFourVoiceTest {
         return 10 * Math.log10(best + 1e-30);
     }
 
-    /** {@code lo}–{@code hi} Hz 的能量（dB，汉宁窗 Goertzel 每一格加起来）。 */
     private static double bandDb(float[] x, int from, int n, double lo, double hi) {
         double sum = 0;
         for (int k = (int) Math.ceil(lo * n / RATE); k <= hi * n / RATE; k++) {
@@ -95,8 +86,6 @@ public class TurboFourVoiceTest {
         }
         return 10 * Math.log10(e / (to - from) + 1e-30);
     }
-
-    // ================================================================= 不出事
 
     @Test
     public void neverAboveTheCeilingAndAlwaysFinite() {
@@ -147,11 +136,8 @@ public class TurboFourVoiceTest {
                 render(new TurboFourVoice(RATE), params(3500f, 0.7f), 0.3f), 0f);
     }
 
-    // ================================================================= 发动机、排气
-
     @Test
     public void firingOrdersLeadAndHalfOrdersFillIn() {
-        // 直列四缸每 180° 点一次火：2、4、6 阶最响；缸和缸的细小差别、歧管长短让半阶次出来（参考比最响的低 13–30 dB）
         VoiceParams p = params(4500f, 1f);
         p.gain = 0.3f;
         float[] x = render(new TurboFourVoice(RATE), p, 3f);
@@ -176,7 +162,6 @@ public class TurboFourVoiceTest {
 
     @Test
     public void theBodySitsInTheMidrange() {
-        // 参考全油门：300–1000 Hz 最响，1–3 kHz 低约 15 dB，3–8 kHz 低 30 dB 以上（这里放宽到 20 dB）
         VoiceParams p = params(5000f, 1f);
         p.gain = 0.3f;
         float[] x = render(new TurboFourVoice(RATE), p, 3f);
@@ -212,14 +197,12 @@ public class TurboFourVoiceTest {
 
     @Test
     public void onlyAHighRevLiftCrackles() {
-        // 刚松油门、转速高的那一两秒排气里偶尔「噗」「啪」；低转松油门没有
         TurboFourVoice high = new TurboFourVoice(RATE);
         render(high, params(5000f, 1f), 1f);
         VoiceParams lift = params(5000f, 0f);
         lift.overrun = 1f;
         render(high, lift, 0.05f);
         assertTrue("高转松油门: " + high.burble(), high.burble() > 0.5f);
-        // 松油门那一下（消声器、气流噪声一下子收）不算：从 0.1 s 起数
         float[] after = render(high, lift, 1.5f);
         assertTrue("一炮一炮的高频: " + crackles(after, Math.round(0.05f * RATE)), crackles(after, Math.round(0.05f * RATE)) >= 2);
         render(high, lift, 3f);
@@ -235,11 +218,6 @@ public class TurboFourVoiceTest {
         assertTrue("没有一炮一炮的: " + crackles(quiet, Math.round(0.05f * RATE)), crackles(quiet, Math.round(0.05f * RATE)) <= 1);
     }
 
-    /**
-     * 从 {@code from} 起，5 ms 一格的二阶差分（高频）能量比前后半秒的中位数高 9 dB 以上的峰有几个（参考就是这么数的）。参考底下有路噪，
-     * 这里没有：涡轮哨声停了以后一下一下的排气脉冲在极低的高频上也能高出 9 dB —— 一炮是宽带的，那一格高频占全部能量的份额大，
-     * 只数高频不低于全部 40 dB 的。
-     */
     private static int crackles(float[] all, int from) {
         float[] x = java.util.Arrays.copyOfRange(all, from, all.length);
         int f = 240;
@@ -271,7 +249,6 @@ public class TurboFourVoiceTest {
 
     @Test
     public void anUpshiftDipsAboutSixDb() {
-        // 参考的 e-Shift 升挡：电平掉 4–7 dB、一百多毫秒
         TurboFourVoice v = new TurboFourVoice(RATE);
         VoiceParams p = params(5000f, 1f);
         p.gain = 0.3f;
@@ -285,7 +262,6 @@ public class TurboFourVoiceTest {
 
     @Test
     public void theExhaustWarmsUpAndOpensTheSound() {
-        // 同样的转速、负荷，排气热了以后管子、消声器的共振往上走（声速跟温度的平方根）
         TurboFourVoice v = new TurboFourVoice(RATE);
         render(v, params(900f, 0f), 4f);
         VoiceParams p = params(5000f, 1f);
@@ -313,7 +289,6 @@ public class TurboFourVoiceTest {
 
     @Test
     public void twoTailpipesButOneBass() {
-        // 两根尾管：高处各自有一点不同（出口的湍流各自独立），低频左右一样
         VoiceParams p = params(5000f, 1f);
         p.gain = 0.3f;
         float[] lr = renderStereo(new TurboFourVoice(RATE), p, 2f);

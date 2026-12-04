@@ -22,11 +22,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 熄屏判断的几条边。亮 = 人在车上，要有证据（项目所有者 2026-11-21）：黑着时车通电了、而且刚拉开过车门或刚碰过应用才亮；
- * 车辆读不到只认碰过应用；车自己通电、车自己醒来、读不到、连不上都还是黑；进程起来一律从黑起。亮着时有黑的证据才黑
- * （10-12 车上那几段：黑匣子 diag_18 20:04–20:57，diag_17 01:40 夜里醒来）。
- */
 public class ScreenTransitionsTest {
 
     private static final Integer ACC = Signal.IGNITION_ACC;
@@ -40,67 +35,55 @@ public class ScreenTransitionsTest {
     private static final long FRESH = ScreenTransitions.EVIDENCE_FRESH_MS;
     private static final long LOST = ScreenTransitions.LOST_MAX_MS;
 
-    /** 一段输入，记下跨过的边。时间是 elapsedRealtime（毫秒）。证据照 ScreenState 的记法（同一个 PersonEvidence）：先记这一批、再判。 */
     private static final class Run {
         ScreenTransitions.State s;
         final List<String> edges = new ArrayList<>();
         final PersonEvidence evidence = new PersonEvidence();
-        /** 上一批读数里有车门开着（熄屏那一下照它记；车辆接口没连着是 false）。 */
         boolean doorOpen;
-        /** 驾驶座此刻有人（照车辆读数：接口没连着时不算）。 */
         boolean seat;
 
         Run(boolean androidOff) {
             s = ScreenTransitions.initial(androidOff);
         }
 
-        /** 进程起来、人已经在车上亮着的那种起点（测亮着以后的事）：拉开车门、车通电。 */
         static Run lit() {
             Run r = new Run(false).door(false, ON, 1);
             r.edges.clear();
             return r;
         }
 
-        /** 车辆接口连着，读到这两项，车门都关着。 */
         Run car(Boolean event, Integer ignition, long now) {
             return doors(false, now).judge(CONNECTED, event, ignition, now);
         }
 
-        /** 车辆接口连着，读到这两项，这一批里有一扇车门开着。 */
         Run door(Boolean event, Integer ignition, long now) {
             return doors(true, now).judge(CONNECTED, event, ignition, now);
         }
 
-        /** 人碰了应用，照此刻的读数再判一次（车门照上一批）。 */
         Run touch(Telemetry.CarLink link, Boolean event, Integer ignition, long now) {
             evidence.touched(now);
             return judge(link, event, ignition, now);
         }
 
-        /** 车辆接口连着，两项都读不到（或者时限到了再看一次），车门也读不到。 */
         Run unreadable(long now) {
             return doors(false, now).judge(CONNECTED, null, null, now);
         }
 
-        /** 驾驶座从这一下起有人 / 没人。 */
         Run seated(boolean taken) {
             seat = taken;
             return this;
         }
 
-        /** 车辆接口连着的一批读数里车门开没开着。 */
         Run doors(boolean open, long now) {
             doorOpen = open;
             evidence.doors(open ? "door_driver" : null, now);
             return this;
         }
 
-        /** 车辆接口没连着（断了、在连、连不上）。 */
         Run linkDown(long now) {
             return judge(Telemetry.CarLink.FAILED, null, null, now);
         }
 
-        /** 这台车机没有车辆接口。 */
         Run noInterface(long now) {
             return judge(Telemetry.CarLink.UNAVAILABLE, null, null, now);
         }
@@ -109,7 +92,6 @@ public class ScreenTransitionsTest {
             return to(ScreenTransitions.androidOff(s));
         }
 
-        /** 安卓亮了，醒来那一遍读到这两项（读不到、没读回来都是 null），车门关着。 */
         Run androidOn(Boolean event, Integer ignition, long now) {
             return to(ScreenTransitions.verdict(ScreenTransitions.androidOn(s), CONNECTED, event, ignition,
                     evidence.door(now), evidence.touch(now), seat, evidence.touchAtMs(), now));
@@ -141,11 +123,6 @@ public class ScreenTransitionsTest {
         }
     }
 
-    /**
-     * 10-12 哨兵模式没开离车（diag_18）：车门关上就黑（事件 0 → 1、点火 ON → ACC 同一毫秒）；4 秒后车门又开，点火先回 ON
-     * （事件晚 0.1 秒才回 0）；又黑；点火 ACC → 0x00200102（不是边）；安卓熄屏 = 车机要睡；早上人快到了车机先醒（没有证据：
-     * 车机醒着、屏幕黑着），拉开车门、车通电才是亮屏。
-     */
     @Test
     public void sentryOffLeaveAndMorningReturn() {
         Run r = new Run(false)
@@ -163,7 +140,6 @@ public class ScreenTransitionsTest {
         assertFalse(r.s.dark());
     }
 
-    /** 10-12 哨兵模式开着离车 20 分钟：安卓一直没熄屏，只有车辆说黑、拉开车门（点火先回 ON）才亮。 */
     @Test
     public void sentryOnParkTwentyMinutes() {
         Run r = Run.lit()
@@ -173,7 +149,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK, LIT), r.edges);
     }
 
-    /** 车自己通电（没人拉车门、没人碰应用）：还是黑。之后有人拉开车门才亮。 */
     @Test
     public void theCarPoweringOnByItselfStaysDark() {
         Run r = Run.lit().car(true, ACC, 1_000);
@@ -185,7 +160,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(LIT), r.edges);
     }
 
-    /** 拉开了车门、车没通电：还是黑；一分钟之内车通电了才亮，过了一分钟不算。 */
     @Test
     public void anOpenDoorNeedsThePowerSoonAfter() {
         Run soon = Run.lit().car(true, ACC, 1_000);
@@ -202,7 +176,6 @@ public class ScreenTransitionsTest {
         assertTrue(late.edges.isEmpty());
     }
 
-    /** 下车时开过的车门不算回来的证据：熄屏那一下证据清掉，再亮要再拉一次车门。 */
     @Test
     public void theDoorOpenedToLeaveDoesNotCountForTheReturn() {
         Run r = Run.lit().door(false, ON, 5_000).car(true, ACC, 8_000);
@@ -212,10 +185,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK), r.edges);
     }
 
-    /**
-     * 熄屏那一下车门还读到开着（车门信号比屏幕、点火晚到，或者车门就那么开着）：这一扇不算，车自己通电还是黑；
-     * 读到关上、再读到开着才算。
-     */
     @Test
     public void aDoorStillOpenWhenItWentDarkDoesNotCount() {
         Run r = Run.lit().door(true, ACC, 8_000);
@@ -226,7 +195,6 @@ public class ScreenTransitionsTest {
         assertEquals("关上再拉开：算", Arrays.asList(DARK, LIT), r.edges);
     }
 
-    /** 点火读不到、屏幕电源事件说熄着：碰了应用也不算（照它亮了下一眼就又黑）；事件说亮着的，碰了就亮，亮了不来回。 */
     @Test
     public void aTouchDoesNotCountWhileTheCarSaysTheScreenIsOff() {
         Run off = Run.lit().car(true, ACC, 0);
@@ -244,10 +212,6 @@ public class ScreenTransitionsTest {
         assertEquals("亮了以后不来回", Arrays.asList(LIT), on.edges);
     }
 
-    /**
-     * 驾驶座有人也是证据（项目所有者 2026-11-21）：行驶中进程重启，第一份读数里车通电、驾驶座有人就亮；
-     * 人坐在车里没下车（熄屏时就坐着），车通电就亮，不用开车门、不用碰应用。
-     */
     @Test
     public void someoneInTheDriversSeatIsEvidence() {
         Run restart = new Run(false).seated(true);
@@ -263,7 +227,6 @@ public class ScreenTransitionsTest {
         assertEquals("车通电了：亮，不用开车门", Arrays.asList(DARK, LIT), resting.edges);
     }
 
-    /** 驾驶座没人、车自己通电：还是黑。车辆接口没连着时座椅读不到，不算证据（那时只认碰过应用）。 */
     @Test
     public void anEmptySeatOrAnUnreadableOneIsNotEvidence() {
         Run empty = Run.lit().car(true, ACC, 1_000);
@@ -276,7 +239,6 @@ public class ScreenTransitionsTest {
         assertTrue(down.edges.isEmpty());
     }
 
-    /** 夜里车机自己醒：安卓亮了，没有人的证据 —— 车机醒着、屏幕黑着；两分钟后安卓又熄屏 = 车机又要睡。 */
     @Test
     public void nightWakeStaysDark() {
         Run r = Run.lit().car(true, ACC, 0).androidOff();
@@ -289,7 +251,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(WOKE, SLEEPS), r.edges);
     }
 
-    /** 安卓刚亮、醒来那一遍读不到（或者等满了没读回来）：还是黑，不再只看安卓判成亮屏。 */
     @Test
     public void anUnreadableWakeReadStaysDark() {
         Run r = Run.lit().car(true, ACC, 0).androidOff();
@@ -300,7 +261,6 @@ public class ScreenTransitionsTest {
         assertEquals(Boolean.TRUE, r.s.vehicle);
     }
 
-    /** 醒来那一遍读到车通电了、车门没开过：还是黑（车自己醒来、自己通电）。醒来时车门正开着、车通电了：亮屏。 */
     @Test
     public void aWakeNeedsTheSameEvidence() {
         Run alone = Run.lit().car(true, ACC, 0).androidOff();
@@ -315,7 +275,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(LIT), person.edges);
     }
 
-    /** 黑着时车辆接口断了、两项读不到：一直黑，没有边（以前过了 6 秒只看安卓，哨兵模式开着时就判成亮屏）。 */
     @Test
     public void aLostLinkWhileDarkStaysDark() {
         Run awake = Run.lit().car(true, ACC, 0);
@@ -326,10 +285,6 @@ public class ScreenTransitionsTest {
         assertEquals(0, awake.s.unknownSinceMs);
     }
 
-    /**
-     * 亮着时（人在车上）车辆读不到：照亮着算，读回来了时限作废；一直读不到，满了时限按人不在算。
-     * 行驶中车机服务抖一下不能把录像停了；哨兵模式开着时也不能一直拿着相机。
-     */
     @Test
     public void unreadableWhileLitIsKeptThenCountsAsGone() {
         Run r = Run.lit();
@@ -344,7 +299,6 @@ public class ScreenTransitionsTest {
         assertEquals(Boolean.TRUE, r.s.vehicle);
     }
 
-    /** 读不到的那一段里人碰过应用：时限从那一下重新算。 */
     @Test
     public void aTouchRestartsTheUnreadableLimit() {
         Run r = Run.lit();
@@ -356,10 +310,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK), r.edges);
     }
 
-    /**
-     * 人碰了应用（项目所有者 2026-11-21）：车通电了就亮（没赶上车门那一下）；车辆读不到也亮，从那一刻起算读不到的时限；
-     * 车没通电还是黑（2026-10-27：人在车里、车没通电时点亮屏幕照黑着算）。
-     */
     @Test
     public void aTouchIsEvidenceUnlessTheCarIsUnpowered() {
         Run powered = Run.lit().car(true, ACC, 0);
@@ -383,7 +333,6 @@ public class ScreenTransitionsTest {
         assertTrue(unpowered.edges.isEmpty());
     }
 
-    /** 碰应用也只算一分钟：一分多钟以后车才通电，不算。 */
     @Test
     public void aTouchGoesStaleToo() {
         Run r = Run.lit().car(true, ACC, 0);
@@ -392,7 +341,6 @@ public class ScreenTransitionsTest {
         assertTrue(r.s.dark());
     }
 
-    /** 黑的那一下两项分两次到：先到的一项判不出黑（且），后到的那一下才黑 —— 还是一条熄屏边。亮的那一下点火先到就亮。 */
     @Test
     public void edgesSplitAcrossTwoPublishesGiveOneTransition() {
         Run eventFirst = Run.lit().car(true, ON, 10).car(true, ACC, 20);
@@ -403,10 +351,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK, LIT), lit.edges);
     }
 
-    /**
-     * 进程起来时一律从黑起，不是边：安卓亮着、车通电着（人多半在车上）也要等证据 —— 分不出是人在开车时进程重启，还是车自己醒来
-     * 时被拉起来。安卓熄屏着起来的同样。
-     */
     @Test
     public void aProcessAlwaysStartsDark() {
         Run on = new Run(false);
@@ -424,7 +368,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(WOKE), asleep.edges);
     }
 
-    /** 安卓熄屏着时车辆读数怎么变都不是边；黑着时安卓熄屏是车机要睡，不是第二次熄屏。 */
     @Test
     public void onlyAndroidChangesMoveWithinTheDark() {
         Run r = new Run(true).door(false, ON, 0).car(true, ACC, 10).door(false, ON, 20);
@@ -433,7 +376,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK, SLEEPS), v.edges);
     }
 
-    /** 亮着时安卓熄屏（车辆没来得及说黑）：熄屏和车机要睡一起来；醒来不算人还在，要重新有证据。 */
     @Test
     public void androidOffEndsTheLitState() {
         Run r = Run.lit().androidOff();
@@ -444,10 +386,6 @@ public class ScreenTransitionsTest {
         assertTrue(r.s.dark());
     }
 
-    /**
-     * 10-24 15:43:58 远程开空调（或远程看车）：黑着，屏幕电源事件 1 → 0 亮了整 60 秒，点火一直 ACC，然后事件回到 1 ——
-     * 车没通电，从头到尾都是黑，一条边都没有。
-     */
     @Test
     public void aLitScreenWithTheCarNotPoweredStaysDark() {
         Run r = Run.lit().car(true, ACC, 1_000);
@@ -460,7 +398,6 @@ public class ScreenTransitionsTest {
         assertTrue(r.s.dark());
     }
 
-    /** 人在车里、一直没黑过：点火掉到 ACC、事件还是 0，照两项「且」还是亮着；事件变 1 才熄屏。 */
     @Test
     public void aLitStateAtAccStaysLit() {
         Run r = Run.lit().car(false, ACC, 1_000);
@@ -470,10 +407,6 @@ public class ScreenTransitionsTest {
         assertEquals(Arrays.asList(DARK), r.edges);
     }
 
-    /**
-     * 这台车机没有车辆接口（不是极氪 7X）：没有证据可看，只看安卓 —— 接口的结果一到就照安卓算，安卓熄屏是熄屏和车机要睡
-     * 一起来，安卓亮就是亮屏（和以前一样）。
-     */
     @Test
     public void withoutTheCarInterfaceItIsAndroidOnly() {
         Run r = new Run(false).noInterface(100);
@@ -487,7 +420,6 @@ public class ScreenTransitionsTest {
         assertFalse(ScreenTransitions.litNeedsEvidence(r.s));
     }
 
-    /** 亮要不要人的证据（诊断报告里写）：黑着、有车辆接口时要。 */
     @Test
     public void litNeedsEvidenceWhileDarkWithACarInterface() {
         assertTrue(ScreenTransitions.litNeedsEvidence(new Run(false).s));
@@ -496,10 +428,6 @@ public class ScreenTransitionsTest {
         assertEquals(Collections.emptyList(), Run.lit().edges);
     }
 
-    /**
-     * 等车辆接口的那一段什么时候有了着落（进程刚起来；安卓刚亮、连不上的先再连了一次）：读到屏幕或点火就算；还在连、核心还没登记
-     * 不算；连不上、这台车机没有也算有了结果；连上了的那一下读数还是空的（连上的通知比读数早约 40 ms），等发布出有值的那一份。
-     */
     @Test
     public void waitingForTheLinkEndsOnTheFirstReadingOrAResult() {
         assertTrue(ScreenTransitions.linkSettled(Telemetry.CarLink.CONNECTED, true, 2));

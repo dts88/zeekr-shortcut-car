@@ -23,26 +23,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 车外喇叭放一遍礼让语音（悬浮按钮、灵动贴能选的动作，项目所有者 2026-11-01）。
- *
- * <p>语音是 {@code res/raw/outside_voice_go_first.wav}（48 kHz、16 位、单声道）。怎么往车外喇叭放都用模拟声浪现成的：
- * 输出是 {@link SoundOutput}，到喇叭之前过 {@link ExteriorMix}，线路和音量是「模拟声浪」页的「车外线路」「车外音量」
- * （车外只有一个喇叭，不另设一套）。放不了就提示一句、记进黑匣子，不换另一路。</p>
- *
- * <p>不看挡位、车速，按了就放；正在放时再按不算。</p>
- */
 public final class OutsideVoice {
 
     private static final String TAG = "OutsideVoice";
 
-    /** 语音前垫的静音：车外喇叭这一路刚打开时要不要时间没测过，别吃掉第一个字。 */
     static final int LEAD_IN_MS = 200;
-    /** 语音后垫的静音：{@link SoundOutput#close} 会丢掉还在缓冲里的，缓冲最多 {@link SoundOutput#MAX_BUFFER_MS}。 */
     static final int TAIL_MS = 300;
-    /** 一次写多少帧（10 毫秒）。 */
     private static final int BLOCK = SoundOutput.RATE / 100;
-    /** 写多少块看一眼输出（{@link SoundOutput#watch}）。 */
     private static final int WATCH_BLOCKS = 25;
 
     private static final AtomicBoolean playing = new AtomicBoolean();
@@ -50,7 +37,6 @@ public final class OutsideVoice {
     private OutsideVoice() {
     }
 
-    /** 放一遍（主线程上叫，马上返回）。 */
     public static void play(Context context) {
         if (!playing.compareAndSet(false, true)) {
             AppLog.i(TAG, "already playing");
@@ -126,12 +112,10 @@ public final class OutsideVoice {
         return SoundOutput.RATE * ms / 1000;
     }
 
-    /** 一遍一共写多少帧：垫的静音加语音。 */
     static int totalFrames(int voiceFrames) {
         return framesOf(LEAD_IN_MS) + voiceFrames + framesOf(TAIL_MS);
     }
 
-    /** 从语音的第 {@code from} 帧起填一块（左右一样）；{@code from} 是负的、或者过了语音末尾的地方是静音。 */
     static void fill(float[] voice, int from, float[] lr, int frames) {
         for (int i = 0; i < frames; i++) {
             int at = from + i;
@@ -141,11 +125,6 @@ public final class OutsideVoice {
         }
     }
 
-    /**
-     * WAV 的样本（−1 到 1）。只认 48 kHz、16 位、单声道的 PCM：别的放出来会变调，不如说放不了。
-     *
-     * @throws IllegalArgumentException 不是这种格式
-     */
     static float[] parseWav(byte[] wav) {
         if (wav.length < 12 || !tag(wav, 0, "RIFF") || !tag(wav, 8, "WAVE")) {
             throw new IllegalArgumentException("not a WAV");
@@ -171,7 +150,6 @@ public final class OutsideVoice {
                 }
                 return samples;
             }
-            // 单数大小的块后面补一个字节
             at = body + size + (size & 1);
         }
         throw new IllegalArgumentException("no data");

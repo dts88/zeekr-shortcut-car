@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：开关加下一层（SwitchNavPreference.showSentryStatus），行尾的当前值下面多一行哨兵模式此刻的状态
-  （SentryStatusView 自己读、自己换字）。用在「熄屏持续录制」上：它录不录看哨兵模式，下一层是熄屏后的帧率（2026-11-04）。
-  其余和 pref_row_switch_nav 一样。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

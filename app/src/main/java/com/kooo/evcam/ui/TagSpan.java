@@ -22,12 +22,6 @@ import androidx.core.content.ContextCompat;
 
 import com.kooo.evcam.R;
 
-/**
- * 名称旁的小标签（ui-spec §三「试验性标签」，项目所有者 2026-11-12）：试验性的功能不在名称后面写「（试验性）」，
- * 改成名称后面跟一个描边、两头圆的小标签。行名、组名都是一段文字，所以做成文字里的一段（{@link #append}），不用另加控件。
- *
- * <p>字是说明那一档（{@code TextAppearance.Cam.Micro}），次要文字色；描边是最弱一级文字色。</p>
- */
 public final class TagSpan extends ReplacementSpan {
 
     private final float textSize;
@@ -52,7 +46,6 @@ public final class TagSpan extends ReplacementSpan {
         stroke = Math.max(1f, density);
     }
 
-    /** {@code name} 后面跟一个标签。 */
     public static CharSequence append(Context context, CharSequence name, int tagRes) {
         SpannableStringBuilder out = new SpannableStringBuilder(name == null ? "" : name);
         int start = out.length();

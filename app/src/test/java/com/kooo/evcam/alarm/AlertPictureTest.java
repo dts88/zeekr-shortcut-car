@@ -32,12 +32,6 @@ import com.kooo.evcam.alarm.media.PictureBudget;
 
 import java.util.Random;
 
-/**
- * 提醒附带的那张图（{@link AlertPicture}）：压进 100 KB、压不进就不附，盖时间不动源图，开关关着不掰直。
- *
- * The picture attached to an alert ({@link AlertPicture}): squeezed under 100 KB or not attached at all,
- * the time stamp drawn on a copy, and no straightening when the switch is off.
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,7 +48,6 @@ public class AlertPictureTest {
 
     @Test
     public void nothingIsAttachedWhenNoStepFits() {
-        // 满屏噪点、预算只有 1 KB：哪一档都压不进去，宁可不附图
         assertNull(AlertPicture.jpegUnder(noise(800, 800), 1024));
     }
 
@@ -77,7 +70,6 @@ public class AlertPictureTest {
         assertNull(AlertPicture.straighten(null, true, 120f, null));
     }
 
-    /** 像一张四宫格：四块不同的底色，上面几道线。Four tinted cells with a few lines, like a 2x2 grid. */
     private static Bitmap scene(int width, int height) {
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);

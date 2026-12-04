@@ -22,18 +22,6 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 日间与夜间两份 colors.xml 必须同名、同数量。
- *
- * <h3>为什么要钉</h3>
- *
- * <p>日间加了一个颜色、夜间忘了加，编译不会报错 —— 夜间会安静地借用日间的值。
- * 表现是「夜里某一块突然是白的」，而那往往是在车上、晚上、开着车时才看到。
- * 以前那份夜间配色就是这样一点点和日间漂开的。</p>
- *
- * <p>还有一条：夜间主题文件不许再出现。主题只有一份，颜色靠语义名分昼夜 ——
- * 多一份主题就又多一处要「记得两边都改」的地方。</p>
- */
 public class ColorResourceParityTest {
 
     private static final Pattern COLOR_NAME = Pattern.compile("<color\\s+name=\"([^\"]+)\"");

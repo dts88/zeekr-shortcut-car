@@ -30,7 +30,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/** 设置的每一页画成图片：白天、夜间各一套，另加一套可选功能全开的（{@link Shots}）。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,16 +50,11 @@ public class SettingsShotsTest {
         shoot(Shots.DAY_EN, "day-en");
     }
 
-    /**
-     * 从右往左的语言：设置这类文字界面跟着镜像 —— 左栏到了右边（行尾的 › 翻过来看图）；
-     * ① 标题区不镜像，菜单键还在左上、标题紧跟着（项目所有者 2026-11-19；ui-spec §十七）。
-     */
     @Test
     public void everySectionRightToLeft() {
         rightToLeft(shoot(Shots.DAY_RTL, "day-rtl"));
     }
 
-    /** 阿拉伯语：同上，文字是阿拉伯文、数字 0–9。 */
     @Test
     public void everySectionInArabic() {
         rightToLeft(shoot(Shots.DAY_AR, "day-ar"));
@@ -85,7 +79,6 @@ public class SettingsShotsTest {
         shoot(Shots.NIGHT, "night");
     }
 
-    /** 可选的功能都打开：关着时只有一行的那几页，展开以后是什么样。 */
     @Test
     public void everySectionWithEverythingOn() {
         AppConfig config = new AppConfig(RuntimeEnvironment.getApplication());
@@ -139,11 +132,6 @@ public class SettingsShotsTest {
         shoot(Shots.DAY_EN, "day-on-en");
     }
 
-    /**
-     * 「按键」页里绑定的灵动贴（项目所有者 2026-11-14「名称 / 位置」）：起了名字的显示名字、默认名（带短编号）挪到下面那一行；
-     * 没起的照旧是默认名。存着的名字再怪（这里直接往存储里塞一段带标签、格式符、换行、方向控制符的长字，像是从改过的
-     * 备份里来的），显示出来也只是最多 20 个字的一行字。地址是随便编的。
-     */
     @Test
     public void namedSmartButtons() {
         namedSmartButtons(Shots.DAY, "");
@@ -164,7 +152,6 @@ public class SettingsShotsTest {
         knobRows(Shots.DAY_EN, "-en");
     }
 
-    /** 从右往左：展开的行尾箭头照样朝上、收着的朝下（ValueActionPreference.chevronRotation）。 */
     @Test
     public void knobRowsInArabic() {
         knobRows(Shots.DAY_AR, "-ar");
@@ -334,10 +321,6 @@ public class SettingsShotsTest {
         assertTrue(file + " 是空的", file.length() > 10_000);
     }
 
-    /**
-     * 「通用」的「模拟声浪」一组：听感、转速变化方式、变速箱所有人都有（4.0.0 收进过开发者选项，项目所有者 2026-11-13
-     * 上车后要回来）；听感、变速箱跟着声音风格出现。这一组在第一屏下面，滚到它另出一张图。
-     */
     @Test
     public void driveSoundRowsAreThereForEveryone() {
         driveSoundRows(Shots.DAY, "");
@@ -371,7 +354,6 @@ public class SettingsShotsTest {
         File file = Shots.save(activity, "settings-general-day-sound" + suffix);
         assertTrue(file + " 是空的", file.length() > 10_000);
 
-        // 超音速（旧版）：没有听感（只有美式 V8 分车内车外）、没有变速箱（固定 8 速）
         Preference style = section.findPreference("pref_drive_sound_style");
         assertNotNull(style);
         style.callChangeListener(AppConfig.DRIVE_SOUND_STYLE_JET_OLD);
@@ -381,10 +363,6 @@ public class SettingsShotsTest {
         assertTrue(shown(section, "pref_drive_sound_rpm"));
     }
 
-    /**
-     * 开发者选项「文件维护」一组里的「录像回放：逐个读取片段时长」（项目所有者 2026-11-14：打开文件读时长作后备，
-     * 放进开发者选项）：默认关。开发者选项在这里直接拨开（不走密码），看完拨回去。
-     */
     @Test
     public void developerFileRows() throws Exception {
         java.lang.reflect.Field unlocked = DeveloperMode.class.getDeclaredField("unlocked");
@@ -420,10 +398,6 @@ public class SettingsShotsTest {
                 new AppConfig(RuntimeEnvironment.getApplication()).isPlaybackReadDurations());
     }
 
-    /**
-     * 测试环境里没有外置存储目录，系统查「所有文件访问权限」的那一句会抛（{@code Environment.isExternalStorageManager}
-     * 取第一个外置目录）：这里照「没给」答。
-     */
     @org.robolectric.annotation.Implements(android.os.Environment.class)
     public static class NoAllFilesAccess extends org.robolectric.shadows.ShadowEnvironment {
         @org.robolectric.annotation.Implementation
@@ -432,10 +406,6 @@ public class SettingsShotsTest {
         }
     }
 
-    /**
-     * 开发者选项 → 权限设置：「忽略电池优化」灰着、点不动（项目所有者 2026-11-21「变灰」）—— 停车时应用交给车机处置，
-     * 不再带人去给这一条；名字和状态那一行照旧。别的几条不变：没给的能点。
-     */
     @Test
     @Config(shadows = NoAllFilesAccess.class)
     public void batteryOptimisationRowIsGreyedOut() {
@@ -478,12 +448,9 @@ public class SettingsShotsTest {
         assertNotNull(overlay);
         assertTrue("别的没给的照旧能点", overlay.isEnabled() && overlay.isSelectable());
         assertNotNull(overlay.getOnPreferenceClickListener());
-        // 回到前台重建过的行也是别的设置页那种卡片：能点的行尾 ›，点不动的（灰着的、已给的）没有
         assertEquals(R.layout.pref_row_nav, overlay.getLayoutResource());
         assertEquals(R.layout.pref_row_info, battery.getLayoutResource());
 
-        // 这一页回到前台时把各行拿掉重建一遍（授权是去系统设置里点的），新的一行是淡入的：先排一遍，等淡入放完再画。
-        // 那一行在最下面，滚到它
         Shots.save(activity, "settings-permissions-" + tag);
         page.scrollToPreference(battery);
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600));
@@ -491,7 +458,6 @@ public class SettingsShotsTest {
         assertTrue(file + " 是空的", file.length() > 10_000);
     }
 
-    /** 权限设置页的行没有 key，照名字找。 */
     private static Preference permissionRow(PermissionsPreferenceFragment page, String title) {
         androidx.preference.PreferenceScreen screen = page.getPreferenceScreen();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
@@ -506,10 +472,6 @@ public class SettingsShotsTest {
         return null;
     }
 
-    /**
-     * 「录制」最下面的「哨兵提醒」一组（项目所有者 2026-11-17 / 11-18）：「关闭」时只有一行；选 ntfy 时附带画面、话题、服务器，
-     * 说明下面一行写上一次提醒；Telegram 那一段置灰、点不动。截图里的话题是这里现生成的随机名，二维码也是它。
-     */
     @Test
     public void sentryAlertRows() {
         sentryAlertRows(Shots.DAY, "");
@@ -536,7 +498,6 @@ public class SettingsShotsTest {
                 shell.getChildFragmentManager().findFragmentById(R.id.settings_detail);
         assertNotNull(section);
 
-        // 关着：只有「手机订阅模式」一行
         assertTrue(shown(section, SentryAlertRows.MODE_KEY));
         assertFalse(shown(section, SentryAlertRows.PICTURE_KEY));
         assertFalse(shown(section, SentryAlertRows.TOPIC_KEY));
@@ -545,7 +506,6 @@ public class SettingsShotsTest {
         File off = Shots.save(activity, "settings-recording-day-alerts-off" + suffix);
         assertTrue(off + " 是空的", off.length() > 10_000);
 
-        // 第一次选 ntfy：先问，停在「关闭」
         Preference mode = section.findPreference(SentryAlertRows.MODE_KEY);
         assertNotNull(mode);
         assertFalse("先问再开", mode.callChangeListener(com.kooo.evcam.alarm.AlertStore.SERVICE_NTFY));
@@ -558,7 +518,6 @@ public class SettingsShotsTest {
         risk.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).performClick();
         Shots.settle();
 
-        // 开启以后：话题有了、开着，弹「用手机订阅」框
         com.kooo.evcam.alarm.AlertStore store = com.kooo.evcam.alarm.AlertStore.of(app);
         assertTrue(store.ready());
         androidx.appcompat.app.AlertDialog subscribe =
@@ -571,7 +530,6 @@ public class SettingsShotsTest {
         subscribe.dismiss();
         Shots.settle();
 
-        // 选 ntfy 时四行；说明下面写上一次提醒
         store.noteResult(1_763_384_700_000L, com.kooo.evcam.alarm.AlertChannel.Result.ok());
         shell.showSection("screen_recording");
         Shots.settle();
@@ -586,7 +544,6 @@ public class SettingsShotsTest {
         File on = Shots.save(activity, "settings-recording-day-alerts" + suffix);
         assertTrue(on + " 是空的", on.length() > 10_000);
 
-        // 服务器填错：框不关，下面写「仅支持 https」
         Preference server = section.findPreference(SentryAlertRows.SERVER_KEY);
         assertNotNull(server);
         server.getOnPreferenceClickListener().onPreferenceClick(server);
@@ -604,13 +561,11 @@ public class SettingsShotsTest {
         assertTrue(editShot + " 是空的", editShot.length() > 10_000);
         edit.dismiss();
 
-        // 选「关闭」：话题、同意留着，几行收起
         assertTrue(mode.callChangeListener("off"));
         Shots.settle();
         assertFalse(store.isOn());
         assertTrue("话题、同意留着", store.ntfyAccepted());
         assertFalse(shown(section, SentryAlertRows.TOPIC_KEY));
-        // Telegram 那一段点不动
         assertFalse(mode.callChangeListener(com.kooo.evcam.alarm.AlertStore.SERVICE_TELEGRAM));
     }
 
@@ -636,7 +591,6 @@ public class SettingsShotsTest {
         return row.isVisible();
     }
 
-    /** 状态能点（ui-spec §十三）：从主界面带着「去哪一行」打开设置，停在那一行所在的分区；已经开着就在里面换过去。 */
     @Test
     public void openingAtARowLandsOnItsSection() {
         RuntimeEnvironment.setQualifiers(Shots.DAY);

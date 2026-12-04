@@ -12,10 +12,6 @@ import static org.junit.Assert.assertEquals;
 import org.junit.After;
 import org.junit.Test;
 
-/**
- * 车辆信号上一次真变了是什么时候（2.11.4 第 1a 项：开座舱那一行写「点火、主驾门、屏幕电源事件多久以前变过」）。
- * 起点（第一次读到）、读不到的进出都不算变化 —— 不然进程一起来、对账读不到一下，就像刚开过车门。
- */
 public class SignalAgesTest {
 
     @After

@@ -18,9 +18,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-/**
- * 「分享到 zeekr.autos」（{@link SiteShare}）：请求体只有这串码；网站的几种回话怎么读；分享过的记在本机。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class SiteShareTest {
@@ -35,7 +32,6 @@ public class SiteShareTest {
                 SiteShare.body(bad);
                 fail("不是码的不发：" + bad);
             } catch (IllegalArgumentException expected) {
-                // 对
             }
         }
     }

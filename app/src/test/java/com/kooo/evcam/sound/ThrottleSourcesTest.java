@@ -13,7 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 油门两路来源赛跑（{@link ThrottleSources}）：谁先带来新值用谁，快读的旧值不收，记下谁先、领先多少。 */
 public class ThrottleSourcesTest {
 
     @Test
@@ -53,13 +52,11 @@ public class ThrottleSourcesTest {
 
     @Test
     public void anOlderValueFromTheFastReadIsNotTakenBack() {
-        // 推送 20 → 40；快读晚一拍读到 20（旧的）：不能把油门拉回 20
         ThrottleSources s = new ThrottleSources();
         s.offer(1L, 20f, 1000L, 1L, 20f, 1000L);
         s.offer(2L, 40f, 1200L, 1L, 20f, 1000L);
         assertFalse(s.offer(2L, 40f, 1200L, 2L, 20f, 1220L));
         assertEquals(40f, s.sample, 0f);
-        // 很久以后真回到 20，快读带来的照收
         assertTrue(s.offer(2L, 40f, 1200L, 3L, 20f, 2000L));
     }
 }

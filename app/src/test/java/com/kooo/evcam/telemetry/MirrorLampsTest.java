@@ -15,7 +15,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** {@link MirrorLamps}：值怎么算亮、一次换一盏、按值相等；信号表里那四行各对一盏。 */
 public class MirrorLampsTest {
 
     @Test
@@ -49,7 +48,6 @@ public class MirrorLampsTest {
         assertEquals("blindSpot L? R?, doorWarning L1 R?", a.toString());
     }
 
-    /** 「车辆信号」页、信息条按信号表的那四行取：一行对一盏；别的信号不是灯。 */
     @Test
     public void theSignalTableRowsReadTheirLamp() {
         MirrorLamps lamps = MirrorLamps.UNKNOWN
@@ -65,10 +63,6 @@ public class MirrorLampsTest {
         assertEquals(0, MirrorLamps.UNKNOWN.knownCount());
     }
 
-    /**
-     * 信号表里车机设置服务那几行（{@link Signal.Kind#SETTING}）就是读灯的来源读的四盏：常量名、区域和来源用的一样，
-     * 每一行都对得上一盏灯；号不写死，车辆接口不读。别的行都是车辆接口读的，没有常量名。
-     */
     @Test
     public void theSettingRowsAreTheFourLampsTheSourceReads() {
         assertEquals(MirrorLampSource.BLIND_SPOT, Signal.BLIND_SPOT_RIGHT.property);

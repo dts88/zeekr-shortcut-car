@@ -1,88 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  字号体系。
-
-  以前每个布局各写各的 sp：核心界面里同时存在 12 / 13 / 14 / 15 / 17 / 18 / 20 / 24 八档，
-  其中 13 与 14、14 与 15、17 与 18 差一个 sp —— 那不是设计意图，是没人管。
-
-  这里收成几档，每一档对应一个角色，改一次就全改。
-
-  车机屏幕（3200×2000）比手机远，比手机大，所以最小一档也有 16sp：
-  再小的字在驾驶位上是读不了的，也就不该存在。
-
-  0.41.0 整体上调一档（12/13/15/18/22/24 → 14/16/18/21/26/28）：
-  实车上比对，原来的字比车机系统设置界面的略小。图标按同样的比例跟着放大，
-  它们都是矢量，放大不会有锯齿。
-
-  2026-10-23（项目所有者）：主界面和设置之前靠 EVCam 的 1.2 倍整体放大（2026-10-20 去掉），
-  去掉后偏小。改成表里的值本身放大约 1.2 倍，取最近的常用字号（偶数，24 以内每 2 一档、往上每 4 一档）：
-  14/16/18/21/26 → 16/20/22/24/32，所有界面共用。第六档（28sp，计时、张数）没有地方用，去掉。
-
-  设置界面比这套低一档（行标题用「正文」、说明用「角标」）：它是停着读的
-  密集列表，一屏十几行，按开车时瞟一眼的尺寸排会挤得满屏都是字。
-
-  用法：布局里写 android:textAppearance，不要再写 android:textSize。
-  TypeScaleTest 会拦下新的硬编码字号（开发者工具和自定义车型的布局不在此列）。
--->
 <resources>
 
-    <!-- 五档的取值（docs/ui-spec.md「字号」）。样式和代码都引用这里，改一个数就全改 -->
     <dimen name="text_micro">16sp</dimen>
     <dimen name="text_caption">20sp</dimen>
     <dimen name="text_body">22sp</dimen>
     <dimen name="text_row">24sp</dimen>
     <dimen name="text_title">32sp</dimen>
 
-    <!--
-      每一档的行高（docs/ui-spec.md「字号」，项目所有者 2026-10-30）：字号 × 1.4，取最近的偶数。只管多行之间的距离，
-      单行的高度不变。不写就继承 Material 的 20sp：24sp 的字排在 20sp 的行里，英文挤成一团。布局里不要再写行距：
-      MaterialTextView 用这里的行高盖掉 android:lineSpacingMultiplier。
-    -->
     <dimen name="text_micro_line">22sp</dimen>
     <dimen name="text_caption_line">28sp</dimen>
     <dimen name="text_body_line">30sp</dimen>
     <dimen name="text_row_line">34sp</dimen>
     <dimen name="text_title_line">44sp</dimen>
 
-    <!--
-      字重和字距和主题里保持一致：父样式（Material3）自带的那份会盖掉主题设的，
-      于是「只改字号」会变成顺手改了全应用的字重。这里显式钉住。
-    -->
     <style name="TextAppearance.Cam" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0.03</item>
     </style>
 
-    <!-- 角标、计数：贴在画面或缩略图上的那种 -->
     <style name="TextAppearance.Cam.Micro">
         <item name="android:textSize">@dimen/text_micro</item>
         <item name="android:lineHeight">@dimen/text_micro_line</item>
         <item name="lineHeight">@dimen/text_micro_line</item>
     </style>
 
-    <!-- 说明、状态条、副标题：解释上一行是什么 -->
     <style name="TextAppearance.Cam.Caption">
         <item name="android:textSize">@dimen/text_caption</item>
         <item name="android:lineHeight">@dimen/text_caption_line</item>
         <item name="lineHeight">@dimen/text_caption_line</item>
     </style>
 
-    <!-- 正文：段落、画面角标、列表次要行 -->
     <style name="TextAppearance.Cam.Body">
         <item name="android:textSize">@dimen/text_body</item>
         <item name="android:lineHeight">@dimen/text_body_line</item>
         <item name="lineHeight">@dimen/text_body_line</item>
     </style>
 
-    <!-- 行标题、分区标题、对话框正文：一眼扫过去先看见的那一行 -->
     <style name="TextAppearance.Cam.Row">
         <item name="android:textSize">@dimen/text_row</item>
         <item name="android:lineHeight">@dimen/text_row_line</item>
         <item name="lineHeight">@dimen/text_row_line</item>
     </style>
 
-    <!-- 页面标题、对话框标题、录制键上的那一行 -->
     <style name="TextAppearance.Cam.Title">
         <item name="android:textSize">@dimen/text_title</item>
         <item name="android:lineHeight">@dimen/text_title_line</item>

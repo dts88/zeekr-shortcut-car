@@ -25,24 +25,7 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * 跟一台灵动贴的一次连接：只在长按（约 3 秒、背光闪）时连（车主 2026-11-04）。连上以后订按键通知、查版本、读电量、查序列号，
- * 之后一直连着：灵动贴最后一下按完 15 秒自己断开（Lab findings §2.61、§2.93 车上又看到一次）。我们不主动断开，
- * 除了出错、蓝牙关了、车机要睡、退出、关了灵动贴、删了它、要连另一台。
- *
- * <p>顺序（Lab findings §2.93）：连上 → 找服务 → 隔一会儿订 0x2A60 的通知（订上算连好，绑定在这一刻算成）
- * → 查版本 → 订电量通知、读一次电量 → 查序列号；两条查询之前各隔 {@link #QUERY_GAP_MS}。</p>
- *
- * <p>安卓的 GATT 同时只做一件事：一件做完（它的回调来了）再做下一件，回调要对得上是哪一种、而且这件真的开始了才算；
- * 排不上（方法回 false，多半是 GATT 还忙）隔 {@link #BUSY_RETRY_MS} 再排，{@link #BUSY_TRIES} 次为止；一件 {@link #OP_TIMEOUT_MS}
- * 没回就断开：安卓这时会把 GATT 卡 30 秒，后面的都排不上（Lab 3.5.3）。</p>
- *
- * <p>一次 {@link #CONNECT_TIMEOUT_MS} 没连上算没连上，最多连 {@link #MAX_ATTEMPTS} 次、两次之间至少隔 {@link #RETRY_GAP_MS}；
- * 连上 {@link #READY_TIMEOUT_MS} 还没订好按键通知也算没连上。</p>
- *
- * <p>只在灵动贴自己的线程上用（{@code SmartButtons} 的 bt 线程）：蓝牙回调在别的线程上来，一律转过去。</p>
- */
-@SuppressWarnings("deprecation") // 车机是安卓 12，GATT 的读写只有旧的那一套
+@SuppressWarnings("deprecation")
 final class ButtonLink {
 
     static final long CONNECT_TIMEOUT_MS = 10_000L;
@@ -52,35 +35,26 @@ final class ButtonLink {
     static final long OP_TIMEOUT_MS = 3_000L;
     static final long BUSY_RETRY_MS = 200L;
     static final int BUSY_TRIES = 3;
-    /** 每条查询之前隔这么久（一条一条来）。 */
     static final long QUERY_GAP_MS = 150L;
 
     static final UUID NOTIFY = uuid16(0x2a60);
     static final UUID WRITE = uuid16(0x2a70);
     static final UUID BATTERY_LEVEL = uuid16(0x2a19);
     static final UUID CCCD = uuid16(0x2902);
-    /** 订按键通知那一件的名字：它没成就断开再连。 */
     private static final String LABEL_SUBSCRIBE = "subscribe 0x2A60";
 
-    /** 给 {@code SmartButtons} 的（都在 bt 线程上）。 */
     interface Listener {
-        /** 第 {@code n} 次开始连（连之前）。 */
         void attempt(ButtonLink link, int n);
 
-        /** 按键通知订上了：从这时起按键从通知来。 */
         void ready(ButtonLink link);
 
-        /** 0x2A60 来了一条。 */
         void reply(ButtonLink link, SmartButtonAd.Reply reply, byte[] raw);
 
-        /** 读到、推来一个电量（%）。 */
         void battery(ButtonLink link, int percent);
 
-        /** 断了、没连上、关掉了：之后这个对象不再用。 */
         void closed(ButtonLink link, String why);
     }
 
-    /** 排着的一件事。 */
     private static final class Op {
         static final int DESCRIPTOR = 0;
         static final int WRITE = 1;
@@ -90,7 +64,6 @@ final class ButtonLink {
         final int type;
         final long delay;
         final Runnable run;
-        /** 真的开始了（隔的那一会儿过了、调了安卓的方法）：没开始时来的回调不算它的。 */
         boolean started;
         int busyTries;
 
@@ -106,13 +79,9 @@ final class ButtonLink {
     final Accessory kind;
     boolean boosted;
     private int tint = -1;
-    /** 这是在绑新的（订上通知就算绑上）。 */
     final boolean binding;
-    /** 连了几次。 */
     int attempts;
-    /** 连上过（不管订没订好）：断开以后它记着的计数作废（{@code SmartButtons}）。 */
     boolean everConnected;
-    /** 第二次起连之前先停着扫描（{@code SmartButtons#ensureScan}）：车上一边扫一边连失败过（Lab 2.14.3），看是不是这个原因。 */
     boolean pausesScan;
 
     private final Context app;
@@ -152,23 +121,19 @@ final class ButtonLink {
         return closed;
     }
 
-    /** 订好过按键通知（关掉以后也照实答）。 */
     boolean wasReady() {
         return ready;
     }
 
-    /** 从开始连到现在多久（毫秒）。 */
     long ageMs() {
         return SystemClock.elapsedRealtime() - startedAt;
     }
 
-    /** 开始连（第一次）。 */
     void start() {
         startedAt = SystemClock.elapsedRealtime();
         connect();
     }
 
-    /** 断开、收尾（不再重试）。{@code why} 是给黑匣子的英文。 */
     void close(String why) {
         if (closed) {
             return;
@@ -177,8 +142,6 @@ final class ButtonLink {
         dropGatt();
         listener.closed(this, why);
     }
-
-    // ================================================================= 连
 
     private void connect() {
         retryPending = false;
@@ -215,7 +178,6 @@ final class ButtonLink {
         }, CONNECT_TIMEOUT_MS);
     }
 
-    /** 没连上、或者连上了还没订好通知就出了事：隔一会儿再连，{@link #MAX_ATTEMPTS} 次为止。同一条链路连着报几回断开，只排一次。 */
     private void retryOrClose(String why) {
         if (closed || retryPending) {
             return;
@@ -230,7 +192,6 @@ final class ButtonLink {
         bt.postDelayed(this::connect, wait);
     }
 
-    /** 这一条链路不要了（换下一次连、或者收尾）：排着的事、找到的特征都清掉。 */
     private void dropGatt() {
         if (opTimeout != null) {
             bt.removeCallbacks(opTimeout);
@@ -247,13 +208,10 @@ final class ButtonLink {
                 gatt.disconnect();
                 gatt.close();
             } catch (RuntimeException ignored) {
-                // 关不了就算了
             }
             gatt = null;
         }
     }
-
-    // ================================================================= 一件一件做
 
     private void enqueue(Op op) {
         ops.addLast(op);
@@ -291,12 +249,10 @@ final class ButtonLink {
         }
     }
 
-    /** 现在这件是这一种、而且已经开始了：来的回调是它的。 */
     private boolean expecting(int type) {
         return current != null && current.started && current.type == type;
     }
 
-    /** 这件做完了（回调来了、或者做不成），做下一件。 */
     private void done() {
         if (current == null) {
             return;
@@ -308,7 +264,6 @@ final class ButtonLink {
         next();
     }
 
-    /** 安卓的方法回 false（多半是 GATT 还忙）：隔一会儿再排，{@link #BUSY_TRIES} 次还不行就算没做成。 */
     private void busy() {
         Op op = current;
         if (op == null) {
@@ -326,7 +281,6 @@ final class ButtonLink {
         }
     }
 
-    /** 这件没做成：订按键通知那一件没成就断开再连（没它连着也没用），别的跳过、做下一件。 */
     private void failed(String why) {
         Op op = current;
         if (op != null && op.type == Op.DESCRIPTOR && !ready && notifyCh != null && op.label.equals(LABEL_SUBSCRIBE)) {
@@ -385,8 +339,6 @@ final class ButtonLink {
         }
     }
 
-    // ================================================================= 连上以后的顺序
-
     private void onServices() {
         try {
             for (BluetoothGattService service : gatt.getServices()) {
@@ -412,7 +364,6 @@ final class ButtonLink {
         enqueue(new Op(LABEL_SUBSCRIBE, Op.DESCRIPTOR, kind.subscribeDelayMs, () -> subscribe(ch)));
     }
 
-    /** 按键通知订上了：算连好了，接着查版本、读电量、查序列号。 */
     private void onReady() {
         ready = true;
         listener.ready(this);
@@ -495,8 +446,6 @@ final class ButtonLink {
         }
     }
 
-    // ================================================================= 回调（别的线程 → bt 线程）
-
     private final BluetoothGattCallback callback = new BluetoothGattCallback() {
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
@@ -549,7 +498,7 @@ final class ButtonLink {
             UUID ch = d.getCharacteristic().getUuid();
             bt.post(() -> {
                 if (g != gatt || closed || !expecting(Op.DESCRIPTOR)) {
-                    return; // 不是这一条链路的、或者晚到的
+                    return;
                 }
                 if (NOTIFY.equals(ch) && !ready) {
                     if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -596,7 +545,6 @@ final class ButtonLink {
         }
     };
 
-    /** 安卓 13 起的新回调和老回调都接：哪个版本只会叫其中一个。 */
     private void read(BluetoothGatt g, UUID uuid, byte[] value, int status) {
         byte[] copy = value == null ? null : value.clone();
         bt.post(() -> {

@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  车机系统式开关：圆角矩形轨道（开是橙色）+ 白色圆角方块滑块。
-
-  id 必须是 switchWidget（SwitchPreferenceCompat 按它找控件）。
-  样式显式指定 AppCompat 的那一份：Material 主题默认的开关样式带 thumbTint / trackTint，
-  会把这里的轨道和滑块重新着色。
-  宽是 pref_switch_width（两个滑块宽）：没有开关的行照这个宽在行首留空位，名字才对得齐（values/dimens.xml）。
--->
 <androidx.appcompat.widget.SwitchCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/switchWidget"

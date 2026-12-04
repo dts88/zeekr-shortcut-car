@@ -22,10 +22,6 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.util.Collections;
 
-/**
- * 匹配（{@link LimitMatcher}）：用例里手写的场景 —— 双向两个方向不同的限速、单行逆着走、横着过、跨瓦片、
- * 没限速标签的路离得最近、service 不收、不限速、精度太差、够不着、抽稀后的弯。
- */
 public class LimitMatcherTest {
 
     @Rule

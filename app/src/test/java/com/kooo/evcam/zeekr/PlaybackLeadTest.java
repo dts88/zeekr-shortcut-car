@@ -16,19 +16,12 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * {@link PlaybackLead}：录像回放里谁领着时间走（2026-10-10：进度条跟着环视）。
- *
- * <p>判断错了，车上看到的是「放大座舱之后进度条跳了几分钟」「放到一半整个停了」
- * 「拖过去画面卡住不动」—— 看得出不对，看不出是哪一条判断错了，所以在这里钉死。</p>
- */
 public class PlaybackLeadTest {
 
     private static final long T0 = 1_790_000_000_000L;
     private static final long MIN = 60_000L;
     private static final long SEC = 1_000L;
 
-    /** 环视：一条 10 分钟的录制，两段各 5 分钟。 */
     private static RecordingTimeline.Session session() {
         List<RecordingTimeline.Session> sessions = RecordingTimeline.build(Arrays.asList(
                 new RecordingTimeline.Source("s1.mp4", T0, 5 * MIN, 10),
@@ -38,11 +31,6 @@ public class PlaybackLeadTest {
         return sessions.get(0);
     }
 
-    /**
-     * 后座舱：比环视晚 1 秒开录；第 3 分钟被别的程序占用、停下，第 6 分钟单独接回（缺 3 分钟）；
-     * 接回后的第一段到第 7 分钟，下一段算出来空了 3 秒（文件名只精确到秒，比画面早一点），
-     * 一直录到第 9 分 30 秒，比环视早结束半分钟。
-     */
     private static LaneTrack rear() {
         return LaneTrack.of(Arrays.asList(
                 new RecordingTimeline.Source("a.mp4", T0 + SEC, 3 * MIN - SEC, 1),
@@ -51,15 +39,12 @@ public class PlaybackLeadTest {
                         2 * MIN + 27 * SEC, 1)));
     }
 
-    // ---------- 放大的座舱此时能不能领 ----------
-
     @Test
     public void aCabinLeadsInsideItsFootage() {
         assertTrue(PlaybackLead.cabinLeads(rear(), session(), T0 + MIN));
         assertTrue(PlaybackLead.cabinLeads(rear(), session(), T0 + 8 * MIN));
     }
 
-    /** 开录差一两秒、分段之间算出来空几秒：仍然算有录像，和环视判断「同一次录制」同一个数。 */
     @Test
     public void shortGapsCountAsFootage() {
         assertTrue("比环视晚 1 秒开录", PlaybackLead.cabinLeads(rear(), session(), T0));
@@ -75,7 +60,6 @@ public class PlaybackLeadTest {
         assertFalse("这一条里没有这一路", PlaybackLead.cabinLeads(LaneTrack.EMPTY, session(), T0));
     }
 
-    /** 环视之外的座舱录像存着、不放：环视结束之后开头的不算，环视结束那一刻及以后一律不领。 */
     @Test
     public void footageAfterTheSurroundEndsDoesNotLead() {
         LaneTrack startsAfter = LaneTrack.of(Arrays.asList(
@@ -88,19 +72,14 @@ public class PlaybackLeadTest {
         assertFalse(PlaybackLead.cabinLeads(runsPast, session(), T0 + 10 * MIN));
     }
 
-    // ---------- 夹进这一条录制 ----------
-
     @Test
     public void clampKeepsTheMomentInsideTheRecording() {
         RecordingTimeline.Session session = session();
         assertEquals(T0, PlaybackLead.clamp(session, T0 - 3 * SEC));
         assertEquals(T0 + 4 * MIN, PlaybackLead.clamp(session, T0 + 4 * MIN));
-        // 结束那一刻不在任何一段里：夹到它前 1 毫秒，环视还找得到要放的文件
         assertEquals(T0 + 10 * MIN - 1, PlaybackLead.clamp(session, T0 + 10 * MIN));
         assertEquals(T0 + 10 * MIN - 1, PlaybackLead.clamp(session, T0 + 12 * MIN));
     }
-
-    // ---------- 领头的一段放完之后 ----------
 
     @Test
     public void theSurroundGoesOnUntilItsLastClip() {
@@ -111,7 +90,6 @@ public class PlaybackLeadTest {
         assertEquals(PlaybackLead.AfterClip.END, PlaybackLead.afterClip(true, surround, 1, session));
     }
 
-    /** 以前：放大的座舱跳过缺的 3 分钟直接接下一段，进度条跟着跳。现在交回环视。 */
     @Test
     public void aCabinWithMinutesMissingHandsBackToTheSurround() {
         assertEquals(PlaybackLead.AfterClip.SURROUND,
@@ -124,14 +102,12 @@ public class PlaybackLeadTest {
                 PlaybackLead.afterClip(false, rear(), 1, session()));
     }
 
-    /** 以前：座舱最后一段放完整个停下，环视那半分钟看不到。现在交回环视。 */
     @Test
     public void aCabinEndingBeforeTheSurroundHandsBackToTheSurround() {
         assertEquals(PlaybackLead.AfterClip.SURROUND,
                 PlaybackLead.afterClip(false, rear(), 2, session()));
     }
 
-    /** 各路的最后一段本来就差一两秒结束：不为这一两秒收回网格，就是放完了。 */
     @Test
     public void aCabinEndingWithTheSurroundEndsTheRecording() {
         LaneTrack almost = LaneTrack.of(Arrays.asList(

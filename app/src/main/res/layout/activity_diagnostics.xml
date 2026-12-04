@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  诊断信息。统一骨架：① 标题区（返回在左上）+ 一排操作 + ③ 报告正文。
-
-  返回键接用了原来行末那个「关闭」的 id（diagnostics_close），点击逻辑不用改；
-  那个「关闭」本身就不再需要了 —— 同一件事有两个入口，只会让人找哪个才是。
-  颜色走语义色、文字走 strings：以前是写死的白字和中文，日间看不见、英文界面读不懂。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,7 +6,6 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <!-- ① 标题区不镜像：菜单 / 返回键永远在左上，标题紧跟着（ui-spec §十七） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/title_bar_height"
@@ -58,7 +50,6 @@
         android:layout_height="1dp"
         android:background="@color/line" />
 
-    <!-- 操作按钮 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -86,7 +77,6 @@
             android:layout_weight="1"
             android:text="@string/diag_btn_copy" />
 
-        <!-- 和照片、视频回看同一个「发送到手机」：扫码，手机上点下载 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/diagnostics_send_phone"
             style="@style/Widget.Cam.RailSmall"
@@ -106,7 +96,6 @@
             android:text="@string/diag_btn_refresh" />
     </LinearLayout>
 
-    <!-- 报告正文：等宽字体，横竖都能滚，垫在一块卡片上 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

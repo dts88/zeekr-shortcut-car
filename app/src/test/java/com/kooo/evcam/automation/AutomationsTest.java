@@ -27,13 +27,8 @@ import java.util.Map;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
-/**
- * 地点与自动化跑起来的那一个（{@link Automations}），对着假的车。上车、空调重新打开、陡坡缓降那几种情形照 Calvin 的
- * DriveStartTest、ClimateOnTest、HillDescentTest（PR 261），现在它们是三条规则。
- */
 public class AutomationsTest {
 
-    /** 假的外面：钟一下一下往前走，车上的值放在 {@link #car} 里。 */
     static final class FakeWorld implements Automations.World {
         long now;
         private long seq;
@@ -42,7 +37,6 @@ public class AutomationsTest {
         boolean link = true;
         Integer ignition = Signal.IGNITION_ON;
         String gear = "P";
-        /** 写车的线程上现读到的挡位；null 就照 {@link #gear}。 */
         String liveGear;
         Integer battery = 80;
         int minute = 10 * 60;
@@ -64,14 +58,12 @@ public class AutomationsTest {
         Long fixAt;
         Float speed = 0f;
 
-        /** 一次新的定位（此刻定的）。 */
         void at(double latitude, double longitude) {
             lat = latitude;
             lon = longitude;
             fixAt = now;
         }
 
-        /** 往前走 {@code ms}，到点的事照先后做。 */
         void run(long ms) {
             long end = now + ms;
             while (true) {
@@ -242,8 +234,6 @@ public class AutomationsTest {
         return rule(trigger, Collections.emptyList(), false, changes);
     }
 
-    // ================================================================= 上车（Calvin：上车时切驾驶模式）
-
     @Test
     public void getInWritesOnceAfterSettling() {
         FakeWorld w = new FakeWorld();
@@ -285,7 +275,6 @@ public class AutomationsTest {
         assertTrue("挂回 P 挡也不写", w.writes.isEmpty());
     }
 
-    /** 临写之前从车上现读到不是 P：不写，这一次就此不写（不等发布出来的挡位跟上）。 */
     @Test
     public void theGearReadFromTheCarJustBeforeWritingEndsIt() {
         FakeWorld w = new FakeWorld();
@@ -386,8 +375,6 @@ public class AutomationsTest {
         assertTrue(w.awaiting);
     }
 
-    // ================================================================= 车辆状态（Calvin：空调重新打开后恢复）
-
     @Test
     public void climateBackOnRestoresCirculationAndRearClimate() {
         FakeWorld w = new FakeWorld();
@@ -407,7 +394,6 @@ public class AutomationsTest {
         w.run(3_000);
         assertEquals(Arrays.asList("circulation=inner", "rear_climate=on"), w.writes);
 
-        // 空调关着时下车、进程没了；回来打开空调照样恢复（确认过的值存着）
         w.writes.clear();
         w.car.put(Setting.FRONT_CLIMATE, 0);
         w.car.put(Setting.CIRCULATION, CarMoves.CIRCULATION_AUTO);
@@ -420,7 +406,6 @@ public class AutomationsTest {
         assertEquals(Arrays.asList("circulation=inner", "rear_climate=on"), w.writes);
     }
 
-    /** 读一次关着不算（车机没数据时也读成 0）；读不到不算变化。 */
     @Test
     public void oneReadingIsNotAChange() {
         FakeWorld w = new FakeWorld();
@@ -439,7 +424,6 @@ public class AutomationsTest {
         assertTrue(w.writes.isEmpty());
     }
 
-    /** 没有开着的规则要看：不读车，也不要电量。 */
     @Test
     public void nothingIsWatchedWithoutRulesThatNeedIt() {
         FakeWorld w = new FakeWorld();
@@ -453,7 +437,6 @@ public class AutomationsTest {
         assertFalse(w.readingsWanted);
     }
 
-    /** 自动化写的值不算车辆状态的变化：不连锁；人改的照样算。 */
     @Test
     public void ownWritesDoNotTriggerOtherRules() {
         FakeWorld w = new FakeWorld();
@@ -474,8 +457,6 @@ public class AutomationsTest {
         w.run(3_000);
         assertEquals(Arrays.asList("drive_mode=sport", "rear_climate=on"), w.writes);
     }
-
-    // ================================================================= 挡位、结束时恢复
 
     @Test
     public void reversingTurnsLowSpeedBrakingOffAndBackOn() {
@@ -498,9 +479,6 @@ public class AutomationsTest {
         assertEquals(1, (int) w.car.get(Setting.LOW_SPEED_BRAKING));
     }
 
-    /**
-     * 只在人在车上时运作（项目所有者 2026-11-22）：熄屏时挂挡（车主遥控挪车，车里没人）不触发；人上车以后照常。
-     */
     @Test
     public void aGearChangeWithNobodyInTheCarDoesNotFire() {
         FakeWorld w = new FakeWorld();
@@ -526,7 +504,6 @@ public class AutomationsTest {
         assertEquals(Collections.singletonList("sentry=on"), w.writes);
     }
 
-    /** 熄屏那一下：还在走的、等着恢复的一律放下，不写车 —— 关掉的安全功能也不在人下车以后去恢复（车自己会重新打开）。 */
     @Test
     public void leavingTheCarDropsEverythingWithoutWriting() {
         FakeWorld w = new FakeWorld();
@@ -548,7 +525,6 @@ public class AutomationsTest {
         assertEquals(1, w.writes.size());
     }
 
-    /** 本来就是关着的（人自己关的）：不写，也不恢复。 */
     @Test
     public void nothingIsRestoredWhenItWasAlreadySo() {
         FakeWorld w = new FakeWorld();
@@ -567,7 +543,6 @@ public class AutomationsTest {
         assertTrue(w.restores.isEmpty());
     }
 
-    /** 没勾恢复的普通动作：离开那一挡不恢复。 */
     @Test
     public void untickedRestoreLeavesItAlone() {
         FakeWorld w = new FakeWorld();
@@ -586,8 +561,6 @@ public class AutomationsTest {
         w.run(100);
         assertTrue(w.restores.isEmpty());
     }
-
-    // ================================================================= 条件
 
     @Test
     public void conditionsAreCheckedOnce() {
@@ -691,7 +664,6 @@ public class AutomationsTest {
         assertFalse(weekdays.holds(facts));
     }
 
-    /** 要读电量的规则开着、屏幕亮着才要电量（浮点读数要登记完整的车辆信号）。 */
     @Test
     public void batteryIsWantedOnlyWhileARuleNeedsIt() {
         FakeWorld w = new FakeWorld();
@@ -704,8 +676,6 @@ public class AutomationsTest {
         a.screenWentDark();
         assertFalse(w.readingsWanted);
     }
-
-    // ================================================================= 等能用（Calvin：陡坡缓降）
 
     @Test
     public void hillDescentWaitsUntilItCanBeSwitchedOn() {
@@ -721,7 +691,6 @@ public class AutomationsTest {
         w.run(4_000);
         assertEquals(Collections.singletonList("hill_descent=on"), w.writes);
 
-        // 之后人关掉、又能用了：这一次上车不再写
         w.car.put(Setting.HILL_DESCENT, 0);
         w.run(10_000);
         assertEquals(1, w.writes.size());
@@ -742,9 +711,6 @@ public class AutomationsTest {
         assertTrue(w.writes.isEmpty());
     }
 
-    // ================================================================= 先后
-
-    /** 同一下有几条改同一项：照列表的先后写，后面的为准。 */
     @Test
     public void rulesRunInListOrder() {
         FakeWorld w = new FakeWorld();
@@ -757,13 +723,10 @@ public class AutomationsTest {
         assertEquals(Signal.DRIVE_MODE_SPORT, (int) w.car.get(Setting.DRIVE_MODE));
     }
 
-    // ================================================================= 地点
-
-    /** 地点「家」：中心 (10, 20)，半径 200 m（余量 25 m）。纬度差 0.001° 约 111 m。 */
     private static final Place HOME = Place.of("home", "家", 10d, 20d, 200);
-    private static final double INSIDE = 10.0005;   // 约 56 m
-    private static final double EDGE = 10.0019;     // 约 211 m：误差 10 m 时判不清
-    private static final double OUTSIDE = 10.0100;  // 约 1.1 km
+    private static final double INSIDE = 10.0005;
+    private static final double EDGE = 10.0019;
+    private static final double OUTSIDE = 10.0100;
 
     private FakeWorld placeWorld(Rule rule) {
         FakeWorld w = new FakeWorld();
@@ -772,7 +735,6 @@ public class AutomationsTest {
         return w;
     }
 
-    /** 亮屏后第一次判出来的只当起点；之后从外到里是到达，从里到外是离开，到达那几次跟着结束、恢复。 */
     @Test
     public void arrivingAndLeavingAPlace() {
         FakeWorld w = placeWorld(rule(Trigger.arrive("home"), Collections.emptyList(), true,
@@ -821,7 +783,6 @@ public class AutomationsTest {
         assertTrue(w.writes.isEmpty());
     }
 
-    /** 判不清（误差大、在边上）不变：不当成到达，也不当成离开。 */
     @Test
     public void anUnsureFixChangesNothing() {
         FakeWorld w = placeWorld(rule(Trigger.leave("home"), Change.of(Setting.SENTRY, "on")));
@@ -843,7 +804,6 @@ public class AutomationsTest {
         assertEquals(Collections.singletonList("sentry=on"), w.writes);
     }
 
-    /** 熄屏忘掉这一趟判出来的：下一次亮屏在外面，是新的起点，不算离开。 */
     @Test
     public void darkForgetsWhereWeWere() {
         FakeWorld w = placeWorld(rule(Trigger.leave("home"), Change.of(Setting.SENTRY, "on")));
@@ -864,7 +824,6 @@ public class AutomationsTest {
         assertTrue(w.writes.isEmpty());
     }
 
-    /** 「停在常用地点以外就开启哨兵模式」：挂入 P 挡 + 不在家。在家不开；判不清等，一直判不清算了。 */
     @Test
     public void notInPlacesCondition() {
         FakeWorld w = placeWorld(rule(Trigger.gear("P"),
@@ -915,7 +874,6 @@ public class AutomationsTest {
         assertEquals(Collections.singletonList("sentry=on"), w.writes);
     }
 
-    /** 关掉安全功能的动作配「离开某个地点」（不会结束、恢复不了）：整条不跑。 */
     @Test
     public void aSafetyOffRuleNeedsATriggerThatEnds() {
         assertFalse(rule(Trigger.leave("home"), Change.of(Setting.LOW_SPEED_BRAKING, "off")).complete());
@@ -925,9 +883,6 @@ public class AutomationsTest {
                 rule(Trigger.leave("home"), Collections.emptyList(), true, Change.of(Setting.SENTRY, "on")).restores());
     }
 
-    // ================================================================= 尾门开启上限（issue 155）
-
-    /** 每写一次车尾响两声：写不成也不再写（只写一次）。 */
     @Test
     public void tailgateLimitIsWrittenOnceEvenWhenItFails() {
         FakeWorld w = new FakeWorld();
@@ -946,7 +901,6 @@ public class AutomationsTest {
         assertTrue(w.noted("写了 1 次都没成"));
     }
 
-    /** 结束时恢复：尾门开启上限不写回（又要响，离开 P 挡时写也没测过）；同一条里别的照样恢复。 */
     @Test
     public void tailgateLimitIsNotRestored() {
         FakeWorld w = new FakeWorld();
@@ -989,7 +943,6 @@ public class AutomationsTest {
         assertTrue(s.parkOnly());
     }
 
-    /** 黑匣子写第几条、什么触发；不写名字。 */
     @Test
     public void notesNameTheRuleByNumberOnly() {
         FakeWorld w = new FakeWorld();

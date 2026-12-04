@@ -11,10 +11,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * 可展开的行尾 ›：展开朝上、收着朝下，从右往左时也一样（› 已经翻成 ‹，转的方向跟着反过来）。
- * 从左往右：› 逆时针 90° 朝上、顺时针 90° 朝下；从右往左：‹ 顺时针 90° 朝上、逆时针 90° 朝下。
- */
 public class ChevronRotationTest {
 
     @Test

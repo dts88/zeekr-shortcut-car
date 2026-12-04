@@ -27,10 +27,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * 哨兵的警戒、报警（{@link Sentry}，项目所有者 2026-11-28「先读取、记录在信息条、log中，确认了之后，再动相机管家」）：
- * 读得出来、记得下来；做判断的地方照旧看不到它们。
- */
 public class SentryTest {
 
     @Test
@@ -69,10 +65,6 @@ public class SentryTest {
         assertFalse(Sentry.triggered(null));
     }
 
-    /**
-     * 第一步的界线：主代码里直接读哨兵读数的地方只有这几处（显示、记录），做判断的地方都经 {@link Sentry#forDecisions}。
-     * 新加一处读它的，要先想清楚是显示还是判断，再加进这里。
-     */
     @Test
     public void decisionsGoThroughOnePlace() throws IOException {
         Path root = Paths.get("src/main/java/com/kooo/evcam");
@@ -92,10 +84,10 @@ public class SentryTest {
             }
         }
         List<String> shown = Arrays.asList(
-                "telemetry/VehicleStateMapper.java",     // 快照：信息条、设置里那一行照实显示
-                "zeekr/DiagnosticsCollector.java",       // 诊断报告
-                "screen/ScreenState.java",               // 遥控挪车那一段只记录
-                "ui/SentryStatusView.java");             // 设置里「熄屏持续录制」下面那一行
+                "telemetry/VehicleStateMapper.java",
+                "zeekr/DiagnosticsCollector.java",
+                "screen/ScreenState.java",
+                "ui/SentryStatusView.java");
         for (String f : raw) {
             if (!shown.contains(f)) {
                 fail(f + " 直接读了哨兵读数：做判断的话要经 Sentry.forDecisions，只是显示、记录就加进这个测试的名单");

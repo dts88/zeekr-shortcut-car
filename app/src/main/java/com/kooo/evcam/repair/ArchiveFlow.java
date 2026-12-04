@@ -34,36 +34,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 「归档到其他 U 盘」这个开发者入口的全部流程：把录像、照片、日志从录像盘搬到另一个盘。
- *
- * <p>项目所有者的用法（2026-09-27）：平时录在 USB-A 口的盘上（熄屏后只有这个口还能用），
- * 定期把东西归档到 Type-C 口的固态盘统一管理。</p>
- *
- * <h3>规矩</h3>
- *
- * <ul>
- *   <li><b>录制中不归档</b>：正在写的那一段搬不得。</li>
- *   <li><b>只搬本应用的目录</b>：{@code DCIM/EVCam_Video}、{@code DCIM/EVCam_Photo}、
- *       {@code Download/EVCam_Log}（诊断报告），盘上别人的东西一律不碰。
- *       应用自己的运行日志（内部存储）是<b>复制</b>不是搬 —— 它还在写。</li>
- *   <li><b>搬 = 复制、核对大小、再删源文件</b>；目标盘上同名同大小的文件当作搬过了，只删源文件；
- *       复制失败的源文件原样留着，写了一半的目标文件删掉。</li>
- *   <li><b>两分钟内动过的文件当成还在写，跳过。</b></li>
- *   <li>目标盘剩余空间不够就不开始。</li>
- * </ul>
- */
 public final class ArchiveFlow {
 
     private static final String TAG = "ArchiveFlow";
 
-    /** 这么短时间内动过的文件，当成还在写，不碰。 */
     private static final long FRESH_MS = 120_000L;
 
     private ArchiveFlow() {
     }
-
-    // ================================================================= 入口
 
     public static void start(Activity activity, boolean recording) {
         if (recording) {
@@ -99,7 +77,6 @@ public final class ArchiveFlow {
             scan(activity, source, targets.get(0));
             return;
         }
-        // 和「存储位置」列表里同一种写法：盘名 · 剩余 / 共
         String[] labels = new String[targets.size()];
         for (int i = 0; i < targets.size(); i++) {
             File target = targets.get(i);
@@ -112,9 +89,6 @@ public final class ArchiveFlow {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    // ================================================================= 清点
-
-    /** 一个要搬的文件：在源盘的哪里、搬到目标盘的哪里、搬还是只复制。 */
     private static final class Item {
         final File from;
         final File to;
@@ -150,7 +124,6 @@ public final class ArchiveFlow {
                     new File(dcimTo, StorageHelper.PHOTO_DIR_NAME), true);
             plan.logs = collect(plan, new File(downloadFrom, StorageHelper.LOG_DIR_NAME),
                     new File(downloadTo, StorageHelper.LOG_DIR_NAME), true);
-            // 应用自己的运行日志还在写：只复制，放在目标盘日志目录下的 app-logs 里
             plan.logs += collect(plan, new File(activity.getFilesDir(), "logs"),
                     new File(new File(downloadTo, StorageHelper.LOG_DIR_NAME), "app-logs"), false);
             activity.runOnUiThread(() -> {
@@ -160,7 +133,6 @@ public final class ArchiveFlow {
         }, "archive-scan").start();
     }
 
-    /** 把一个目录里的文件（含子目录）加进清单，返回加进去的个数。 */
     private static int collect(Plan plan, File fromDir, File toDir, boolean move) {
         File[] files = fromDir.listFiles();
         if (files == null) {
@@ -220,8 +192,6 @@ public final class ArchiveFlow {
                 .setNegativeButton(R.string.action_cancel, null));
     }
 
-    // ================================================================= 搬
-
     private static void run(Activity activity, File source, File target, Plan plan) {
         ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
@@ -275,7 +245,6 @@ public final class ArchiveFlow {
                     if (item.to.exists() && !item.to.delete()) {
                         AppLog.w(TAG, "写了一半的目标文件删不掉：" + item.to.getAbsolutePath());
                     }
-                    // 原因说得清（空间不足之类）就写上；说不清的只列文件名，原文在上面那行日志里
                     String reason = com.kooo.evcam.ui.FailureReason.of(activity, e);
                     failed.add(reason == null ? item.from.getName()
                             : activity.getString(R.string.dev_tool_file_result, item.from.getName(), reason));
@@ -311,7 +280,6 @@ public final class ArchiveFlow {
         }, "archive").start();
     }
 
-    /** 复制一个文件：写完落盘、核对大小、保留修改时间（回看按时间排序靠它）。 */
     private static void copy(File from, File to, byte[] buffer) throws IOException {
         File dir = to.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
@@ -332,8 +300,6 @@ public final class ArchiveFlow {
             AppLog.w(TAG, "修改时间没保住：" + to.getAbsolutePath());
         }
     }
-
-    // ================================================================= 零碎
 
     private static String size(long bytes) {
         if (bytes >= 1024L * 1024 * 1024) {
@@ -398,7 +364,6 @@ public final class ArchiveFlow {
         try {
             dialog.dismiss();
         } catch (Exception ignored) {
-            // 界面已经没了
         }
     }
 }

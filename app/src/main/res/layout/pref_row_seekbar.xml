@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：拖动条。
-
-  seekbar / seekbar_value 两个 id 和 androidx.preference 的默认布局一致，
-  SeekBarPreference 按它们找控件。整行不可点（拖的是条，不是行），所以用没有涟漪的卡片。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

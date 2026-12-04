@@ -15,11 +15,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 「哨兵模式被触发」从读数里怎么认（{@link SentryWatch}）：读数变成警戒、报警的那一下。
- *
- * How "Sentry Mode was triggered" is recognised from readings ({@link SentryWatch}).
- */
 public class SentryWatchTest {
 
     private static final int OFF = 0;
@@ -64,7 +59,6 @@ public class SentryWatchTest {
         assertNull(watch.update(ON));
     }
 
-    /** 锁车以后车辆接口可能读不到：读不到不算变化，照上一次真读到的算。 */
     @Test
     public void aMissingReadingKeepsTheLastOne() {
         watch.update(ARMED);
@@ -74,7 +68,6 @@ public class SentryWatchTest {
         assertEquals("读不到之后再读到警戒，照样是一下", SentryWatch.Trigger.ALERT, watch.update(ALERT));
     }
 
-    /** 进程起来后头一次读到就是报警：不知道是不是刚变的，宁可报。 */
     @Test
     public void theFirstReadingCanBeATrigger() {
         assertEquals(SentryWatch.Trigger.ALARM, watch.update(ALARM));

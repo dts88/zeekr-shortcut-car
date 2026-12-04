@@ -15,10 +15,6 @@ import org.junit.Test;
 
 import java.util.Random;
 
-/**
- * 合成器：听起来对不对要上车听，这里钉的是听不出来、但一错就出事的几件 —— 峰值永远不超过 −3 dBFS、转速突变不出「咔哒」、
- * 静音就是真的 0、点火阶次是主体、各层（起动机、倒挡啸叫、阀门、负荷提亮）真的起作用、同样的输入出同样的声音。
- */
 public class EngineVoiceTest {
 
     private static final int RATE = 48_000;
@@ -43,7 +39,6 @@ public class EngineVoiceTest {
         return out;
     }
 
-    /** 跳过开头那一段（平滑还没到位），从 {@code fromSeconds} 起。 */
     private static float[] tail(float[] x, float fromSeconds) {
         int from = Math.round(fromSeconds * RATE);
         float[] out = new float[x.length - from];
@@ -51,7 +46,6 @@ public class EngineVoiceTest {
         return out;
     }
 
-    /** 某一个频率上的功率（Goertzel）。 */
     private static double power(float[] x, double hz) {
         double c = 2.0 * Math.cos(2.0 * Math.PI * hz / RATE);
         double s1 = 0;
@@ -89,7 +83,6 @@ public class EngineVoiceTest {
 
     @Test
     public void theFiringOrderCarriesTheSound() {
-        // 3000 rpm：曲轴 50 Hz，V8 点火阶次（4 阶）200 Hz，2 阶 100 Hz；237.5 Hz 夹在阶次之间
         float[] x = tail(render(new EngineVoice(P, RATE), params(3000f, 1f, 1f, 0.5f), 1.2f), 0.2f);
         double gap = power(x, 237.5);
         assertTrue("点火阶次是主体", power(x, 200) > 1000 * gap);
@@ -178,13 +171,11 @@ public class EngineVoiceTest {
         closed.toneHz = 400f;
         float[] open = tail(render(new EngineVoice(P, RATE), params(4000f, 1f, 1f, 1f), 0.5f), 0.1f);
         float[] muffled = tail(render(new EngineVoice(P, RATE), closed, 0.5f), 0.1f);
-        // 4000 rpm：16 阶 1066.7 Hz
         assertTrue(power(open, 4000.0 / 60 * 16) > 10 * power(muffled, 4000.0 / 60 * 16));
     }
 
     @Test
     public void withoutFireItIsMuchQuieterAndFadesAtTheEnd() {
-        // 熄火转着停下来、行驶中电机刚带起来：没有燃烧（起动机带着转的那一段照旧）
         VoiceParams unfired = params(900f, 0f, 0.1f, 1f);
         unfired.fire = 0f;
         float[] on = tail(render(new EngineVoice(P, RATE), params(900f, 0f, 0.1f, 1f), 0.5f), 0.1f);
@@ -208,7 +199,6 @@ public class EngineVoiceTest {
     public void loadBrightensTheHighOrders() {
         float[] full = tail(render(new EngineVoice(P, RATE), params(3000f, 1f, 1f, 1f), 0.6f), 0.1f);
         float[] light = tail(render(new EngineVoice(P, RATE), params(3000f, 0.1f, 1f, 1f), 0.6f), 0.1f);
-        // 12 阶 600 Hz 相对 4 阶 200 Hz
         double fullRatio = power(full, 600) / power(full, 200);
         double lightRatio = power(light, 600) / power(light, 200);
         assertTrue("负荷大时高阶次相对更响", fullRatio > 2 * lightRatio);

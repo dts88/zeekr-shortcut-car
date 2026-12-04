@@ -12,42 +12,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 一份配置：用哪几路相机、每条流什么参数、画面怎么摆。
- *
- * <h3>和 {@code StreamLayoutTable} 的分工</h3>
- *
- * <p>那张表装的是<b>设备事实</b>——某相机 + 某分辨率下像素怎么排、拆出来哪一格是
- * 前后左右、录制流最终怎么摆。用户改不了，因为那不是一个选择。</p>
- *
- * <p>这里装的是<b>用户选择</b>——在设备允许的范围里，你要怎么用它。</p>
- *
- * <h3>为什么摊平成键值对而不是 JSON</h3>
- *
- * <p>配置最终落在 SharedPreferences 里，本来就是键值对；摊平之后不需要任何
- * 序列化库，诊断报告里能直接逐行看，单元测试也不必和 Android 的 JSON 桩实现打交道。
- * 键长这样：{@code cam.composite.record.resolution}。</p>
- */
 public final class Profile {
 
-    /** 内置预设：极氪 7X，只录环视合成流那一路。 */
     public static final String PRESET_COMPOSITE = "zeekr_7x";
 
-    /** 内置预设：环视 + 两路座舱。 */
     public static final String PRESET_COMPOSITE_MULTI = "zeekr_7x_multi";
 
-    /** 配置 id，也是存储时的命名空间。 */
     public String id = PRESET_COMPOSITE;
 
-    /** 显示名。用户另存时自己起。 */
     public String name = "";
 
-    /**
-     * 三档里选的是哪一档。
-     *
-     * <p>单独存，不从各路的参数倒推：单独改过一路之后就推不出来了，
-     * 而「自定义」标记要比的、哪张卡该亮着，问的都是它（见 {@link QualityPreset}）。</p>
-     */
     public QualityPreset quality = QualityPreset.BALANCED;
 
     public final List<CameraProfile> cameras = new ArrayList<>();
@@ -60,8 +34,6 @@ public final class Profile {
         }
         return null;
     }
-
-    // ------------------------------------------------------------------ 摊平
 
     public Map<String, String> toMap() {
         Map<String, String> out = new LinkedHashMap<>();
@@ -109,7 +81,6 @@ public final class Profile {
             }
             String base = "cam." + role + ".";
             CameraProfile camera = new CameraProfile(role);
-            // 缺这个键时按「启用」处理：配置里出现过的相机，默认就是要用的
             camera.enabled = !"false".equals(values.get(base + "enabled"));
             camera.preview = StreamSpec.fromMap(slice(values, base + "preview."));
             camera.record = StreamSpec.fromMap(slice(values, base + "record."));
@@ -126,7 +97,6 @@ public final class Profile {
             }
             profile.cameras.add(camera);
         }
-        // 这个键是后加的：早先存下的配置里没有它，只能按各路的参数倒推
         String quality = values.get("quality");
         profile.quality = quality != null
                 ? QualityPreset.fromKey(quality) : QualityPreset.inferredFrom(profile);
@@ -154,7 +124,6 @@ public final class Profile {
         return value == null ? fallback : value;
     }
 
-    /** 一份可读的全文，给日志和诊断报告用。 */
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

@@ -12,7 +12,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** {@link SideViewPlacement}：左灯在左、右灯在右，大小固定，放得进屏幕。 */
 public class SideViewPlacementTest {
 
     @Test
@@ -44,8 +43,6 @@ public class SideViewPlacementTest {
         SideViewPlacement.Rect r = SideViewPlacement.compute(0, 0, LaneCycle.RIGHT);
         assertTrue(r.width >= 1 && r.height >= 1);
     }
-
-    // ------------------------------------------------------------------ 设置里存的位置和大小（2026-11-03）
 
     @Test
     public void aSavedSpecMirrorsAndRoundTrips() {

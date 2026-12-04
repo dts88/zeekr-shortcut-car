@@ -13,31 +13,26 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 录制键那一行怎么分（{@link RecordKeyRow}）和第二行的时长怎么写（{@link RecordButtonUi#clock}）。 */
 public class RecordKeyRowTest {
 
-    /** 实车：动作栏 380 dp、一道缝 12 dp，密度 2.0。 */
     private static final int ROW = 760;
     private static final int GUTTER = 24;
 
-    /** 那个键最宽是这一行去掉一道缝之后的四分之一（92 dp）。 */
     @Test
     public void theKeyIsAtMostAQuarterOfTheRow() {
         assertEquals(184, RecordKeyRow.widestKey(ROW, GUTTER));
         assertEquals(0, RecordKeyRow.widestKey(0, GUTTER));
     }
 
-    /** 没分时录制键占满；分完让出那个键的宽加一道缝；过渡中按比例。 */
     @Test
     public void theRecordKeyGivesUpTheKeyAndAGutter() {
-        int key = 144;  // 那个键：72 dp
+        int key = 144;
         assertEquals(ROW, RecordKeyRow.recordWidth(ROW, GUTTER, key, 0f));
         assertEquals(ROW - key - GUTTER, RecordKeyRow.recordWidth(ROW, GUTTER, key, 1f));
         assertEquals(ROW - (key + GUTTER) / 2, RecordKeyRow.recordWidth(ROW, GUTTER, key, 0.5f));
         assertEquals("那个键看不见时量出来是 0：不让", ROW, RecordKeyRow.recordWidth(ROW, GUTTER, 0, 0f));
     }
 
-    /** 收回是 500 ms，比出来慢（项目所有者 2026-11-14：放慢一倍）；出来 300 ms、先等 300 ms。 */
     @Test
     public void leavingTakesTwiceAsLongAsItUsedTo() {
         assertEquals(500, RecordKeyRow.LEAVE_MS);
@@ -45,7 +40,6 @@ public class RecordKeyRowTest {
         assertEquals(300, RecordKeyRow.ENTER_DELAY_MS);
     }
 
-    /** 亮着的键：没在往外滑时一直点得到；往外滑，滑出去一半之前还点得到（反悔），过了一半点不到。 */
     @Test
     public void theLitKeyCanBeTappedUntilItIsHalfwayOut() {
         assertTrue(RecordButtonUi.withinReach(false, 1f));
@@ -56,10 +50,6 @@ public class RecordKeyRowTest {
         assertTrue("拉回来的路上（没在往外滑）都点得到", RecordButtonUi.withinReach(false, 0.2f));
     }
 
-    /**
-     * 点亮时红的灯芯像警灯一样转：一个窗口每一圈从灯芯左边外面进来、到右边外面出去，转三圈；之后从左边进来铺满、定住。
-     * 窗口两边一样就是不露。
-     */
     @Test
     public void theRedLampSweepsThreeTimesThenStays() {
         float[] w = new float[2];
@@ -91,7 +81,6 @@ public class RecordKeyRowTest {
                 && RecordButtonUi.SENTRY_RAYS_BY < 1f);
     }
 
-    /** 点亮的过渡按段走：每一段在它那一截里从 0 走到 1，截外不动。 */
     @Test
     public void eachPartOfTheLightingRunsInItsOwnSpan() {
         assertEquals(0f, RecordButtonUi.part(0f, 0.35f, 0.8f), 0f);
@@ -102,7 +91,6 @@ public class RecordKeyRowTest {
         assertEquals(1f, RecordButtonUi.part(0.45f, 0f, 0.45f), 0f);
     }
 
-    /** 已录多久：不到一小时「mm:ss」，满一小时「h:mm:ss」。 */
     @Test
     public void recordedTimeGrowsAnHourField() {
         assertEquals("00:00", RecordButtonUi.clock(0));

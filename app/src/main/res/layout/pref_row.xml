@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：开关类。
-
-  开关放在最前面 —— 车机系统设置就是这么摆的：先看到开没开，再看它是什么。
-  整行是一块灰底卡片，行与行之间留 8dp 缝，不再用分隔线。
-
-  id 必须和 androidx.preference 的默认布局一致（widget_frame / title / summary），
-  Preference 按这些 id 找控件；开关控件由 PreferenceRows 塞进 widget_frame。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

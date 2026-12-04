@@ -1,10 +1,7 @@
 <resources>
-    <!-- 马来语界面。键名与顺序跟 values-en 一致，字号不单独定义，和英文共用 values/dimens.xml -->
     <string name="app_name">Zeekr Shortcut</string>
-    <!-- 完整名只有中文才带「（车机版）」，这边两条一样 -->
     <string name="app_name_full">Zeekr Shortcut</string>
 
-    <!-- Tetapan -->
     <string name="set_back_to_recording">Kembali ke skrin utama</string>
     <string name="set_check_update_title">Semak kemas kini</string>
     <string name="set_check_update_summary">Versi semasa %1$s</string>
@@ -12,7 +9,6 @@
     <string name="upd_none_release">Tiada keluaran stabil yang boleh dipasang</string>
     <string name="set_section_recording">Rakaman</string>
     <string name="set_section_storage">Storan</string>
-    <!-- 设置页里的分组标题（项目所有者 2026-10-19） -->
     <string name="set_group_auto_record">Rakaman automatik</string>
     <string name="set_group_window">Tetingkap</string>
     <string name="set_group_appearance">Penampilan</string>
@@ -121,7 +117,6 @@
     <string name="floating_action_toggle_drive_sound">Hidupkan / matikan bunyi pemanduan simulasi</string>
     <string name="floating_action_play_outside_voice">Mainkan mesej budi bahasa pada pembesar suara luar</string>
     <string name="msg_outside_voice_failed">Pembesar suara luar tidak memainkan mesej</string>
-    <!-- 灵动贴（试验性，2026-10-30 项目所有者批准，button.SmartButtons） -->
     <string name="dlg_smart_button_bind_connecting">Menyambung ke butang pintar…</string>
     <string name="smart_button_name">Butang pintar %1$s</string>
     <string name="smart_button_battery">Bateri %1$d%%</string>
@@ -322,11 +317,6 @@
     <string name="set_auto_start_summary">Selepas unit kepala dimulakan semula atau sistem menutup apl, memulakannya semula; ciri yang dihidupkan dipulihkan apabila anda masuk ke dalam kenderaan. Jika dimatikan, apl tidak dimulakan semula.</string>
     <string name="set_auto_record_title">Rakam semasa dibuka</string>
     <string name="set_auto_record_summary">Mula merakam apabila apl dibuka, dan menyambung rakaman yang berhenti kerana skrin padam apabila skrin hidup semula; rakaman yang anda hentikan tidak dimulakan semula</string>
-    <!-- Screen-off recording was switched off on 2026-11-02 and removed from the developer options; restore these with it -->
-    <!-- <string name="set_screen_off_title">Rakaman skrin padam (kekal berjaga)</string> -->
-    <!-- <string name="set_screen_off_summary">Jika sedang merakam semasa skrin padam, terus merakam paparan sekeliling dan kekalkan unit kepala berjaga sehingga tempoh yang ditetapkan</string> -->
-    <!-- <string name="set_screen_off_wake_title">Kekal berjaga sehingga (jam)</string> -->
-    <!-- <string name="set_screen_off_wake_value">Sehingga %1$s jam</string> -->
     <string name="set_screen_off_keep_title">Terus merakam apabila skrin padam</string>
     <string name="set_screen_off_keep_summary">Terus merakam paparan sekeliling selepas anda keluar dari kereta. Memerlukan Mod Sentry supaya unit kepala kekal berjaga.</string>
     <string name="set_screen_off_fps_title">Kadar bingkai skrin padam</string>
@@ -366,12 +356,10 @@
     <string name="settings_import_action">Import dan keluar</string>
     <string name="settings_import_failed">Tidak dapat mengimport tetapan</string>
     <string name="settings_imported_reopen">Tetapan diimport; berkuat kuasa selepas apl dibuka semula</string>
-    <!-- Vehicle signals (experimental): groups, signal names, values -->
     <string name="set_vehicle_info_title">Isyarat kenderaan</string>
     <string name="vi_legend">Item yang ditanda dipaparkan pada Bar maklumat pemanduan (memerlukan Tetapan → Rakaman → Bar maklumat pemanduan): sebagai ikon jika ada, jika tidak sebagai teks buat masa ini, seperti dinyatakan di bawah setiap baris; item yang tidak muat tidak dipaparkan. Warna label menunjukkan tahap pengesahan: warna teks biasa, konsisten dalam ujian di kereta (masih disemak silang); kelabu, boleh digunakan, butiran belum muktamad; kelabu pudar, boleh dibaca tetapi belum disahkan, hanya boleh ditanda apabila pilihan pembangun dihidupkan.</string>
     <string name="vi_position">Kedudukan (lat/long)</string>
     <string name="vi_position_source">Lokasi sistem</string>
-    <!-- Vehicle signals status line under the legend (VehicleInfoFragment.status); how each signal ID is read (VehicleInfoFragment.address; IDs and zones stay hex) -->
     <string name="vi_status_known">Data untuk %1$d/%2$d isyarat</string>
     <string name="vi_status_car_connected">Antara muka kenderaan: disambungkan</string>
     <string name="vi_status_car_unavailable">Antara muka kenderaan: tidak tersedia</string>
@@ -385,7 +373,6 @@
     <string name="vi_kind_sensor_value">nilai sensor</string>
     <string name="vi_kind_setting">perkhidmatan tetapan</string>
     <string name="vi_kind_setting_zone">perkhidmatan tetapan·zon %1$s</string>
-    <!-- Under each Vehicle signals row: how a tick shows on the info bar (InfoBarLayout.cellsFor); info bar cell names (InfoBarLayout.Cell) -->
     <string name="vi_bar_icon">Ikon bar maklumat: %1$s</string>
     <string name="vi_bar_text">Teks bar maklumat (belum ada ikon)</string>
     <string name="vi_bar_join">", "</string>
@@ -527,12 +514,10 @@
     <string name="lang_ms">Bahasa Melayu</string>
     <string name="lang_ar">العربية</string>
 
-    <!-- Pilihan tetapan -->
     <string name="opt_mode_auto">Automatik (disyorkan)</string>
     <string name="opt_model_zeekr">Sekeliling</string>
     <string name="opt_model_zeekr_multi">Sekeliling + kabin belakang</string>
 
-    <!-- Gesaan dan dialog tetapan -->
     <string name="msg_stream_changed">Profil strim ditetapkan kepada “%1$s”.</string>
     <string name="dlg_internal_title">Guna storan dalaman?</string>
     <string name="dlg_internal_msg">Rakaman menulis data secara berterusan. Storan dalaman mempunyai hayat tulis yang terhad dan biasanya tidak boleh diganti.\n\nPemacu USB disyorkan: ia boleh diganti jika rosak, dan boleh dicabut untuk menyalin fail.</string>
@@ -548,8 +533,6 @@
     <string name="dlg_internal_locked_msg">Rakaman menulis data secara berterusan. Storan dalaman mempunyai hayat tulis yang terhad dan biasanya tidak boleh diganti, jadi tanpa pilihan pembangun, rakaman disimpan ke pemacu USB sahaja.\n\nUntuk menggunakannya juga, pergi ke Tetapan → Kemas kini &amp; perihal → Perihal &amp; penghargaan dan ketik Safety notice untuk menghidupkan pilihan pembangun.</string>
     <string name="msg_storage_changed">Lokasi storan ditetapkan kepada “%1$s”. Berkuat kuasa pada rakaman seterusnya.</string>
     <string name="msg_enter_number">Masukkan nombor</string>
-    <!-- Only the screen-off recording hours box used this (switched off on 2026-11-02); restore it with it -->
-    <!-- <string name="msg_enter_positive_number">Masukkan nombor lebih daripada 0</string> -->
     <string name="info_unlimited">Tiada had</string>
     <string name="info_reading">Membaca…</string>
     <string name="info_read_failed">Tidak dapat dibaca</string>
@@ -565,7 +548,6 @@
     <string name="msg_need_overlay">Berikan kebenaran paparan di atas apl lain dahulu</string>
     <string name="dlg_language_title">Pilih bahasa</string>
 
-    <!-- Pemetaan kamera dan gesaan bahasa -->
     <string name="msg_camera_list_failed">Senarai kamera tidak tersedia</string>
     <string name="opt_camera_auto">Automatik</string>
     <string name="opt_camera_id">Kamera %1$s</string>
@@ -580,7 +562,6 @@
     <string name="msg_mapping_saved">Pemetaan kamera disimpan.</string>
     <string name="msg_mapping_cleared">Penetapan automatik dipulihkan.</string>
 
-    <!-- Antara muka utama -->
     <string name="about_title">Perihal &amp; penghargaan</string>
     <string name="zeekr_composite_not_found">Tiada strim komposit sekeliling ditemui. Unit kepala ini mungkin tidak disokong.</string>
     <string name="msg_no_camera_available">Tiada kamera tersedia</string>
@@ -589,13 +570,11 @@
     <string name="zeekr_lane_left">Kiri</string>
     <string name="zeekr_lane_right">Kanan</string>
 
-    <!-- Panduan mula pertama -->
     <string name="guide_title">Sebelum anda mula</string>
     <string name="guide_1">Perisian percubaan tidak rasmi tanpa pensijilan keselamatan kenderaan. Ia tidak menggantikan kamera papan pemuka kilang, kamera undur atau pemantau titik buta. Jangan mengendalikannya semasa memandu, dan jangan bergantung pada paparannya untuk menilai keadaan jalan.</string>
     <string name="guide_2">Video dan foto disimpan ke pemacu USB sahaja; tanpanya, rakaman tidak bermula dan foto tidak dapat diambil. Penulisan berterusan akan menghauskan storan dalaman unit kepala, yang biasanya tidak boleh diganti. Video dan foto tidak disulitkan: sesiapa yang memegang pemacu boleh membacanya.</string>
     <string name="guide_4">Jika ada yang tidak kena, mulakan semula apl. Jika berterusan, eksport laporan dari Tetapan → Umum → Maklumat diagnostik dan lampirkannya pada isu.</string>
 
-    <!-- Skrin utama, pemberitahuan, main balik -->
     <string name="msg_need_camera_storage">Kebenaran kamera dan storan diperlukan</string>
     <string name="msg_camera_access_failed">Tidak dapat mengakses kamera</string>
     <string name="msg_storage_full_stopped">Pemacu USB penuh. Rakaman dihentikan. Tiada had storan video ditetapkan, jadi rakaman lama tidak dibersihkan secara automatik.</string>
@@ -668,7 +647,6 @@
     <string name="msg_recording_interrupted_resuming">Rakaman terganggu: %1$s. Menyambung semula…</string>
     <string name="rec_reason_unknown">punca tidak diketahui</string>
     <string name="rec_reason_write_stalled">tidak dapat menulis ke fail</string>
-    <!-- Sebab dalam "X gagal: sebab", dipilih daripada pengecualian oleh ui/FailureReason; jika tiada, sebab tidak ditunjukkan -->
     <string name="reason_no_network">tiada sambungan rangkaian</string>
     <string name="reason_timeout">sambungan tamat masa</string>
     <string name="reason_no_space">ruang storan tidak cukup</string>
@@ -727,7 +705,6 @@
     <string name="msg_no_share_target">Tiada apl untuk berkongsi</string>
     <string name="msg_file_unreadable">Fail hilang atau tidak boleh dibaca</string>
 
-    <!-- Laci navigasi dan pemain -->
     <string name="nav_recording">Skrin utama</string>
     <string name="nav_video_playback">Video</string>
     <string name="nav_photo_playback">Foto</string>
@@ -742,7 +719,6 @@
     <string name="action_close">Tutup</string>
     <string name="nav_header_version">Versi %1$s</string>
 
-    <!-- Semakan kemas kini -->
     <string name="upd_checking">Menyemak kemas kini…</string>
     <string name="upd_check_failed">Semakan kemas kini gagal: %1$s</string>
     <string name="upd_cannot_check">Tidak dapat menyemak kemas kini. Cuba lagi</string>
@@ -777,12 +753,10 @@
     <string name="msg_keep_one_camera_refuse">Tiada kamera dihidupkan. Hidupkan satu dalam Edit profil strim.</string>
     <string name="msg_refuse_no_external">Tiada pemacu USB ditemui. Rakaman bermula apabila pemacu dimasukkan.</string>
 
-    <!-- Skrin perihal -->
     <plurals name="date_group_count">
         <item quantity="other">%1$d kumpulan</item>
     </plurals>
 
-    <!-- Main balik foto -->
     <string name="photo_mode_multi">Semua kamera</string>
     <string name="photo_mode_single">%1$s</string>
     <plurals name="photo_share_count">
@@ -794,7 +768,6 @@
     <string name="msg_share_failed">Tidak dapat berkongsi foto</string>
     <string name="msg_share_path_unsupported">Perkongsian gagal: laluan fail ini tidak disokong</string>
 
-    <!-- Skrin main balik foto -->
     <string name="action_refresh">Muat semula</string>
     <string name="action_multi_select">Pilih</string>
     <string name="action_select_all">Pilih semua</string>
@@ -806,7 +779,6 @@
     <string name="photo_tap_hint">Ketik satu paparan untuk membesarkannya</string>
     <string name="photo_fisheye">Luruskan</string>
 
-    <!-- Hantar ke telefon -->
     <string name="action_send_to_phone">Hantar ke telefon</string>
     <string name="share_phone_title">Hantar ke telefon</string>
     <string name="share_phone_steps">Imbas kod QR dengan telefon → fail dibuka dalam pelayar → tekan lama dan pilih Simpan</string>
@@ -819,7 +791,6 @@
     <string name="share_phone_need_hotspot_title">Sambung ke rangkaian dahulu</string>
     <string name="share_phone_need_hotspot_msg">Unit kepala tidak disambungkan ke Wi-Fi dan hotspotnya dimatikan.</string>
 
-    <!-- Gesaan perkongsian -->
     <string name="share_phone_network_hint">Telefon dan unit kepala mesti berada pada rangkaian yang sama. Hidupkan hotspot telefon dan sambungkan unit kepala kepadanya.</string>
     <string name="share_video_segment_note">Hanya menghantar klip semasa (%1$s setiap satu). Dalam paparan semua kamera atau paparan sekeliling (walaupun satu kamera dibesarkan), rakaman sekeliling dihantar; jika melihat kamera kabin sahaja, klip kamera itu dihantar. Untuk menghantar bahagian lain, seret bar kemajuan ke situ dahulu.</string>
     <string name="share_minutes">%1$d minit</string>
@@ -839,7 +810,6 @@
     <string name="msg_plate_cleaned">Disimpan sebagai %1$s</string>
     <string name="msg_restart_required">Berkuat kuasa selepas apl dimulakan semula</string>
 
-    <!-- Skrin utama (rangka kongsi) -->
     <string name="main_title">Zeekr Shortcut</string>
     <string name="record_start">Mula rakam</string>
     <string name="record_stop">Henti rakam</string>
@@ -861,7 +831,6 @@
     <string name="opt_rail_right">Kanan</string>
     <string name="opt_rail_left">Kiri</string>
 
-    <!-- Bahagian antara muka · soalan sebelah semasa mula pertama · rakaman tidak tersedia · bar status -->
     <string name="set_reduce_motion_title">Kurangkan animasi semasa merakam</string>
     <string name="set_reduce_motion_summary">Mematikan peralihan dan animasi hiasan lain semasa merakam supaya GPU digunakan oleh pengekod. Butang rakam dan gelang kemajuan masih beranimasi.</string>
     <string name="set_vehicle_status_title">Status kenderaan</string>
@@ -878,7 +847,6 @@
     <string name="record_unavailable_detail">Tiada pemacu USB</string>
     <string name="record_waiting_cameras">Menunggu kamera</string>
     <string name="record_waiting_detail">Disambung semula secara automatik apabila tersedia</string>
-    <!-- 配置名只做中英两种：马来文界面也用英文名 -->
     <string name="status_profile_composite">Sekeliling</string>
     <string name="status_profile_composite_multi">Sekeliling + kabin belakang</string>
     <string name="status_fps">≤%1$s fps</string>
@@ -895,7 +863,6 @@
     <string name="status_internal_storage">storan dalaman</string>
     <string name="nav_group_switches">Suis</string>
 
-    <!-- Editor profil strim -->
     <string name="editor_reset">Set semula</string>
     <string name="editor_resolution">Resolusi</string>
     <string name="editor_reset_msg">Pulihkan profil ini kepada tetapan asal? Perubahan di sini akan hilang.</string>
@@ -988,7 +955,6 @@
     <string name="editor_camera_summary">Kamera %1$s</string>
     <string name="editor_splits">dibahagi empat</string>
 
-    <!-- Main balik berterusan -->
     <plurals name="player_session_title">
         <item quantity="other">%1$s · %2$d klip · %3$s</item>
     </plurals>
@@ -1007,7 +973,6 @@
         <item quantity="other">%1$d klip</item>
     </plurals>
 
-    <!-- Buka pilihan pembangun -->
     <string name="dev_unlock_hint">Kata laluan</string>
     <string name="dev_unlock_title">Pilihan pembangun</string>
     <string name="dev_unlock_msg">Ciri yang belum siap dan alat penyelesaian masalah. Ia kekal hidup sehingga anda ketik Safety notice sekali lagi.</string>
@@ -1018,30 +983,24 @@
     <string name="dev_lock_confirm">Matikan</string>
     <string name="dev_locked">Pilihan pembangun dimatikan</string>
 
-    <!-- Pemberitahuan -->
     <string name="notif_recording_title">Merakam</string>
     <string name="notif_waiting_cameras_title">Menunggu kamera. Rakaman disambung semula secara automatik apabila kamera tersedia.</string>
     <string name="notif_recording_tap">Ketik untuk kembali ke apl</string>
     <string name="notif_background_title">Berjalan di latar belakang</string>
     <string name="notif_tap_to_return">Ketik untuk kembali ke apl</string>
 
-    <!-- Volum storan -->
     <string name="storage_volume_desc">%1$s · %2$s kosong daripada %3$s</string>
     <string name="storage_external_named">Pemacu USB (%1$s)</string>
     <string name="storage_external_n">Pemacu USB %1$d</string>
     <string name="storage_external_n_named">Pemacu USB %1$d (%2$s)</string>
     <string name="storage_external_missing">Pemacu USB (tidak ditemui)</string>
 
-    <!-- Main balik foto -->
     <plurals name="photo_count_badge">
         <item quantity="other">%1$d foto</item>
     </plurals>
     <string name="cd_expand">Kembang atau kuncup</string>
     <string name="cd_selected">Pilih</string>
 
-    <!-- Pembangun: pembetulan pratonton · profil semasa -->
-
-    <!-- Skrin utama: ringkasan strim keliling pada bar status · pandangan super · lapisan nyahpepijat -->
     <string name="composite_summary">Sekeliling %1$d×%2$d · %3$s</string>
     <string name="composite_split">grid 2×2</string>
     <string name="composite_whole">bingkai penuh</string>
@@ -1058,7 +1017,6 @@
     <string name="debug_model">Profil: %1$s · kamera: %2$d</string>
     <string name="debug_version">Versi: %1$s</string>
 
-    <!-- Maklumat diagnostik -->
     <string name="diag_subtitle">Kamera, paparan, storan dan log. Simpan atau salin laporan untuk menghantarnya. Laporan dalam bahasa Cina.</string>
     <string name="diag_btn_save">Simpan</string>
     <string name="diag_btn_copy">Salin</string>
@@ -1077,7 +1035,6 @@
     <string name="diag_copy_failed">Tidak dapat menyalin ke papan keratan</string>
     <string name="diag_exporting">Mengeksport…</string>
 
-    <!-- Tetingkap pelarasan gambar -->
     <string name="adj_title">Pelarasan imej</string>
     <string name="adj_unsupported">Kamera ini tidak menyokong pelarasan imej</string>
     <string name="adj_exposure">Pampasan dedahan</string>
@@ -1108,7 +1065,6 @@
     <string name="effect_sepia">Sepia</string>
     <string name="effect_aqua">Akua</string>
 
-    <!-- Bahagian pilihan pembangun -->
     <string name="set_section_developer">Pilihan pembangun</string>
     <string name="dev_permissions_title">Kebenaran</string>
     <string name="dev_permissions_summary">Urus kebenaran yang diperlukan apl</string>
@@ -1251,7 +1207,6 @@
     <string name="set_rearview_camera_label_title">Label arah</string>
     <string name="set_rearview_camera_label_summary">Menunjukkan arah paparan semasa di penjuru kiri atas tetingkap</string>
 
-    <!-- 4.0 设置的结构（ui-spec §十六；项目所有者 2026-11-12 批准中文，英文、马来文 2026-11-12 整理过一遍，待项目所有者看） -->
     <string name="set_section_keys">Butang</string>
     <string name="set_section_general">Umum</string>
     <string name="set_section_update_about">Kemas kini &amp; perihal</string>
@@ -1292,10 +1247,8 @@
     <plurals name="set_record_quality_hours">
         <item quantity="other">Kira-kira %1$s GB sejam; kira-kira %2$s jam lagi pada pemacu USB</item>
     </plurals>
-    <!-- 主界面动作栏的四块开关（ui-spec §十三） -->
     <string name="quick_on">Hidup</string>
     <string name="quick_off">Mati</string>
-    <!-- 4.0 初始设置（ui-spec §十五） -->
     <string name="setup_skip">Langkau persediaan</string>
     <string name="setup_back">Kembali</string>
     <string name="setup_next">Seterusnya</string>
@@ -1318,7 +1271,6 @@
     <string name="setup_features_note">Hidupkan yang diperlukan. Boleh ditukar dalam Tetapan → Cermin super, Tetapan → Paparan titik buta dan Tetapan → Butang</string>
     <string name="setup_done_title">Persediaan selesai</string>
 
-    <!-- Amaran Sentry (bahagian bawah Tetapan → Rakaman) -->
     <string name="set_group_sentry_alerts">Amaran Sentry</string>
     <string name="set_sentry_alerts_mode_title">Langganan telefon</string>
     <string name="set_sentry_alerts_mode_summary">Menghantar amaran ke telefon apabila Mod Sentry dicetuskan (amaran atau penggera). Memerlukan Terus merakam apabila skrin padam dan rakaman berjalan semasa kereta dikunci. Amaran dihantar terus, tidak melalui pelayan pembangun.</string>
@@ -1357,7 +1309,6 @@
     <string name="sentry_alerts_reason_refused">pelayan menolaknya (HTTP %1$d)</string>
     <string name="sentry_alerts_qr_failed">Tidak dapat mencipta kod QR</string>
     <string name="msg_ntfy_server_address_only">Masukkan alamat pelayan sahaja, contohnya ntfy.sh</string>
-    <!-- 地点与自动化（ui-spec §十六、§十八） -->
     <string name="set_section_automation">Tempat dan automasi</string>
     <string name="auto_group_rules">Automasi</string>
     <string name="auto_add">Tambah automasi</string>
@@ -1449,7 +1400,6 @@
     <string name="auto_pick_then_climate_desc">Peredaran udara, penyaman udara baris kedua</string>
     <string name="auto_pick_then_scenes_desc">Mod Sentry</string>
 
-    <!-- 地点与自动化：地点（ui-spec §十六「地点」） -->
     <string name="auto_group_places">Tempat</string>
     <string name="auto_place_here">Tempat semasa: %1$s</string>
     <string name="auto_place_no_fix">Tiada lokasi</string>
@@ -1496,7 +1446,6 @@
     <string name="auto_template_away_desc">Apabila masuk gear P dan bukan di mana-mana tempat anda, hidupkan Mod Sentry</string>
     <string name="auto_template_away_unavailable">Hidupkan Mod Sentry apabila diletak di luar tempat anda (tambah tempat di bawah Tempat dahulu)</string>
 
-    <!-- 地点与自动化：尾门开启上限（issue 155） -->
     <string name="auto_setting_tailgate_limit">Had bukaan but belakang</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">Had bukaan but belakang</string>
@@ -1506,7 +1455,6 @@
     <string name="auto_template_tailgate_unavailable">Tetapkan had bukaan but belakang mengikut tempat (tambah tempat di bawah Tempat dahulu)</string>
     <string name="auto_tailgate_beep">Dua bunyi pendek dari bahagian belakang kabin bermakna had bukaan but belakang telah dilaraskan</string>
 
-    <!-- Tempat & automasi: kod kongsi (ui-spec §18; diluluskan 2026-11-27) -->
     <string name="action_add">Tambah</string>
     <string name="auto_share_label">Kod kongsi</string>
     <string name="auto_share_title">Kongsi automasi ini</string>
@@ -1515,7 +1463,6 @@
     <string name="auto_share_too_many_places">Tidak boleh dikongsi: menggunakan lebih daripada %1$d tempat</string>
     <string name="auto_share_place_conditions">Tidak boleh dikongsi: paling banyak satu syarat di tempat dan satu syarat bukan di tempat</string>
     <string name="auto_share_unsupported">Tidak boleh dikongsi</string>
-    <!-- Kongsi ke zeekr.autos (pemilik 2026-11-28). Diluluskan oleh pemilik 2026-11-28 -->
     <string name="auto_share_site">Kongsi ke zeekr.autos</string>
     <string name="auto_share_site_note">Kongsi ke zeekr.autos hanya menghantar kod kongsi ini (%1$d aksara), kira-kira 6 KB data termasuk sambungan selamat. Tiada nama, tempat, maklumat kereta atau maklumat peribadi dihantar; zeekr.autos hanya menyimpan kod kongsi dan bilangan kali setiap kod dikongsi.</string>
     <string name="auto_share_site_sending">Berkongsi…</string>
@@ -1533,14 +1480,12 @@
         <item quantity="other">Yang ini menggunakan %1$d tempat. Tambahnya di bawah Tempat dahulu</item>
     </plurals>
     <string name="auto_import_pick">Pilih tempat</string>
-    <!-- Had laju (ditambah pada pilihan pembangun oleh pemilik 2026-11-28, dipindahkan ke Tetapan → Butang pada hari yang sama selepas diuji dalam kereta). Diluluskan oleh pemilik 2026-11-28 -->
     <string name="set_speed_limit_title">Tunjukkan had laju pada butang terapung</string>
     <string name="set_speed_limit_summary">Menunjukkan had laju jalan semasa di tengah butang terapung dan pada panel instrumen, daripada data had laju yang dimuat turun</string>
     <string name="set_cluster_limit_size_title">Saiz had laju pada panel instrumen (sementara)</string>
     <string name="set_speed_limit_data_title">Data had laju</string>
     <string name="set_speed_limit_data_none">Belum dimuat turun</string>
     <string name="set_speed_limit_data_some">Dimuat turun: %1$s</string>
-    <!-- Notis had laju: ditunjukkan sekali pada skrin utama selepas versi ini dipasang (ui-spec §15, pemilik 2026-11-28). Diluluskan oleh pemilik 2026-11-28 -->
     <string name="notice_speed_limit_msg">Pengguna di Singapura, Malaysia dan Hong Kong boleh memuat turun data had laju untuk menunjukkan had laju jalan semasa di tengah butang terapung. Muat turun data dan hidupkannya dalam Tetapan → Butang → Tunjukkan had laju pada butang terapung. Pengguna di negara dan wilayah lain yang memerlukan data had laju boleh menghantar permintaan di halaman Issues GitHub.\n\ngithub.com/dts88/zeekr-shortcut-car/issues</string>
     <string name="sl_network_title">Rangkaian</string>
     <string name="sl_network_checking">Menyemak…</string>

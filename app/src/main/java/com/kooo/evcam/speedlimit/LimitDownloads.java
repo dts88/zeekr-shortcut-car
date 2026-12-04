@@ -22,15 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-/**
- * 限速数据的出网：问出网地址、取清单、下一个国家的包（项目本地文档 speed-limits/spec.md §二）。
- *
- * <p>只去 zeekr.autos、只走 https，跳转也不能跳出这个站；不带任何设备信息，也不上传任何东西。都是阻塞的，在后台线程上调。
- * 只在 Wi-Fi 下 —— 调之前先 {@link #network}，不是 Wi-Fi 就别调后面两个（界面那边管）。</p>
- */
 public final class LimitDownloads {
 
-    /** 下回来的东西和清单对不上、或者包本身有毛病：没有启用。 */
     public static final class Unverified extends IOException {
         public Unverified(String message, Throwable cause) {
             super(message, cause);
@@ -51,7 +44,6 @@ public final class LimitDownloads {
     private LimitDownloads() {
     }
 
-    /** 现在是不是 Wi-Fi：问一次出网地址再判断（{@link WifiGate}）。问不到算无法判断，没见过的要用户确认。 */
     public static WifiGate.Result network(WifiGate gate) {
         String prefix;
         try {
@@ -62,15 +54,10 @@ public final class LimitDownloads {
         return gate.judge(prefix);
     }
 
-    /** 取清单。 */
     public static LimitCatalog catalog() throws IOException {
         return LimitCatalog.parse(getText(LimitCatalog.URL, MAX_CATALOG_BYTES), LimitCatalog.URL);
     }
 
-    /**
-     * 下一个国家的包并换上：边收边算 sha256，大小、sha256 对上清单，再交给 {@link LimitStore#install} 整个解一遍。
-     * 哪一步不过都不启用、残件删掉；对不上的抛 {@link Unverified}，网络的照原样抛。
-     */
     public static void download(LimitCatalog.Entry entry, LimitStore store, Progress progress) throws IOException {
         File part = store.part(entry.country);
         MessageDigest hash = DownloadIntegrity.sha256();
@@ -143,7 +130,6 @@ public final class LimitDownloads {
         }
     }
 
-    /** 发一个 GET；跳转自己跟，每一跳都要是 https、还在 zeekr.autos。 */
     private static HttpURLConnection open(String url) throws IOException {
         URL next = checked(url);
         for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {

@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  设置行：有一个当前值、点进去改，行尾再带一个直接做的动作（ValueActionPreference，ui-spec §三）。
-
-  名字和说明在行首，当前值和 › 在后面（和 pref_row_value 一样）；隔一道竖线，最后是按钮（pref_action）。
-  点这一行进下一层；点按钮只做按钮那件事，不算点行。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

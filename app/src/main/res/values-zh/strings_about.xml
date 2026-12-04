@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  关于页的文字：只有中文和英文两份。中文界面用中文（values-zh），其他界面一律用英文（values 默认那一份）。
-  和只做了中英两套的图片同一条规则（drawable-zh-nodpi / drawable-nodpi）。关于页文字长、改得勤，
-  不再逐种语言翻译，免得应用越来越大。条目对不对得上由 StringResourceParityTest 管。
--->
-<!-- 中文界面用这一份 -->
 <resources>
     <string name="about_tagline">极氪车机环视记录仪：录制 360° 环视画面（可选同时录制前后座舱画面），并提供回放、超级镜子等功能。</string>
     <string name="about_project_title">项目地址</string>

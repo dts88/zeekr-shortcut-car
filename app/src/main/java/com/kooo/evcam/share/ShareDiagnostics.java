@@ -13,19 +13,6 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.List;
 
-/**
- * 「发送到手机」这条链路的实测情况，写进诊断报告。
- *
- * <h3>为什么要单独一节</h3>
- *
- * <p>扫码打不开时，问题可能在三个地方：<b>网卡上根本没有可用地址</b>、
- * <b>地址挑错了</b>、或者<b>端口起不来</b>。这三件事在车上都看不出来，
- * 从截图更看不出来 —— 只能让报告把它们分开写清楚。</p>
- *
- * <p>报告是随时导出的，不要求分享服务正在运行，所以这里不去碰
- * {@link FileShareServer} 的实例，只做两件不干扰任何东西的事：
- * 列地址、试着占一个端口再立刻放掉。</p>
- */
 public final class ShareDiagnostics {
 
     private ShareDiagnostics() {
@@ -57,12 +44,6 @@ public final class ShareDiagnostics {
         sb.append('\n');
     }
 
-    /**
-     * 试着让系统分配一个端口再立刻放掉。
-     *
-     * <p>回答的是「这台车机允许应用监听端口吗」。有些车机的防护策略会拦下来，
-     * 那时候地址再对也没用，而现象同样是「扫了码打不开」。</p>
-     */
     private static String probePort() {
         ServerSocket socket = null;
         try {
@@ -77,7 +58,6 @@ public final class ShareDiagnostics {
                 try {
                     socket.close();
                 } catch (IOException ignored) {
-                    // 关不掉也没什么可做的，报告本身已经拿到结论
                 }
             }
         }
