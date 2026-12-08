@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  阿拉伯文（从右往左，ui-spec §十七）。术语和写法见 docs/ui-text-style.md §7「阿拉伯文」与 §10 术语表；
-  数字一律 0–9（§4）。关于页没有阿拉伯文，显示英文那份。条目和占位符由 StringResourceParityTest 对。
--->
 <resources>
     <string name="app_name">Zeekr Shortcut</string>
     <string name="app_name_full">Zeekr Shortcut</string>
@@ -1369,14 +1365,6 @@
     <string name="setup_features_note">شغّل ما يلزم. يمكن تغيير هذه الخيارات من الإعدادات ← المرآة الفائقة، والإعدادات ← رؤية النقطة العمياء، والإعدادات ← الأزرار.</string>
     <string name="setup_done_title">اكتمل الإعداد</string>
 
-    <!-- 下面几条在其他语言里也是注释掉的（开发者「熄屏录制（阻止休眠）」停用，留着备用） -->
-    <!-- <string name="set_screen_off_title">التسجيل عند انطفاء الشاشة (منع السكون)</string> -->
-    <!-- <string name="set_screen_off_summary">يتابع تسجيل الرؤية المحيطة عند انطفاء الشاشة إذا كان التسجيل جاريًا، ويمنع سكون نظام المعلومات والترفيه حتى المدة المحددة كحد أقصى</string> -->
-    <!-- <string name="set_screen_off_wake_title">الحد الأقصى لمدة منع السكون (ساعات)</string> -->
-    <!-- <string name="set_screen_off_wake_value">حتى %1$s س</string> -->
-    <!-- <string name="msg_enter_positive_number">يُرجى إدخال رقم أكبر من 0</string> -->
-
-    <!-- 地点与自动化（ui-spec §十六、§十八）；等 issue 250 的审校 -->
     <string name="set_section_automation">الأماكن والأتمتة</string>
     <string name="auto_group_rules">الأتمتة</string>
     <string name="auto_add">إضافة أتمتة</string>
@@ -1468,7 +1456,6 @@
     <string name="auto_pick_then_climate_desc">دوران الهواء، تكييف الصف الثاني</string>
     <string name="auto_pick_then_scenes_desc">وضع الحراسة</string>
 
-    <!-- 地点与自动化：地点（ui-spec §十六「地点」）；等 issue 250 的审校 -->
     <string name="auto_group_places">الأماكن</string>
     <string name="auto_place_here">المكان الحالي: %1$s</string>
     <string name="auto_place_no_fix">لا يوجد موقع</string>
@@ -1515,7 +1502,6 @@
     <string name="auto_template_away_desc">عند التبديل إلى P وعدم الوجود في أي من أماكنك، يُشغَّل وضع الحراسة</string>
     <string name="auto_template_away_unavailable">تشغيل وضع الحراسة عند الوقوف خارج أماكنك (أضف مكانًا في «الأماكن» أولًا)</string>
 
-    <!-- 哨兵提醒（设置 → 录制 最下面一组；设计 Fabbbrrr，PR #211）；等 issue 250 的审校 -->
     <string name="set_group_sentry_alerts">تنبيهات الحراسة</string>
     <string name="set_sentry_alerts_mode_title">الاشتراك عبر الهاتف</string>
     <string name="set_sentry_alerts_mode_summary">يرسل تنبيهًا إلى الهاتف عند تفعيل وضع الحراسة (تحذير أو إنذار). يتطلب تشغيل «متابعة التسجيل عند انطفاء الشاشة» وأن يكون التسجيل جاريًا عند قفل السيارة. تُرسل التنبيهات مباشرة، دون المرور بخوادم المطوّر.</string>
@@ -1555,7 +1541,6 @@
     <string name="sentry_alerts_qr_failed">تعذّر إنشاء رمز QR</string>
     <string name="msg_ntfy_server_address_only">أدخل عنوان الخادم فقط، مثل ntfy.sh</string>
 
-    <!-- 地点与自动化：尾门开启上限（issue 155）；等 issue 250 的审校 -->
     <string name="auto_setting_tailgate_limit">حد فتح الباب الخلفي</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">حد فتح الباب الخلفي</string>
@@ -1565,7 +1550,6 @@
     <string name="auto_template_tailgate_unavailable">ضبط حد فتح الباب الخلفي حسب المكان (أضف مكانًا في «الأماكن» أولًا)</string>
     <string name="auto_tailgate_beep">صوتان قصيران من مؤخرة المقصورة يعنيان أن حد فتح الباب الخلفي قد عُدِّل</string>
 
-    <!-- الأماكن والأتمتة: رمز المشاركة (ui-spec §18، مسودة 2026-11-27) -->
     <string name="action_add">إضافة</string>
     <string name="auto_share_label">رمز المشاركة</string>
     <string name="auto_share_title">مشاركة هذه الأتمتة</string>
@@ -1574,7 +1558,6 @@
     <string name="auto_share_too_many_places">لا يمكن مشاركتها: تستخدم أكثر من %1$d أماكن</string>
     <string name="auto_share_place_conditions">لا يمكن مشاركتها: شرط واحد على الأكثر لكلٍّ من «في» و«ليس في» مكان</string>
     <string name="auto_share_unsupported">لا يمكن مشاركتها</string>
-    <!-- المشاركة على zeekr.autos (المالك 2026-11-28). مسودة بانتظار مراجعة متحدث أصلي -->
     <string name="auto_share_site">المشاركة على zeekr.autos</string>
     <string name="auto_share_site_note">عند الضغط على «المشاركة على zeekr.autos» يرسل التطبيق رمز المشاركة هذا فقط (%1$d حرفًا)، أي نحو 6 كيلوبايت من البيانات بما في ذلك إنشاء الاتصال الآمن. لا تُرسل أي أسماء أو أماكن أو معلومات عن السيارة أو معلومات شخصية، ويحتفظ zeekr.autos برموز المشاركة وعدد مرات مشاركتها فقط.</string>
     <string name="auto_share_site_sending">جارٍ المشاركة…</string>
@@ -1597,14 +1580,12 @@
         <item quantity="other">تستخدم هذه الأتمتة %1$d مكان. أضفها في «الأماكن» أولًا</item>
     </plurals>
     <string name="auto_import_pick">اختر مكانًا</string>
-    <!-- حدود السرعة (أضافها المالك إلى خيارات المطوّرين 2026-11-28، ونُقلت إلى الإعدادات ← الأزرار في اليوم نفسه بعد تجربتها في السيارة). مسودة بانتظار مراجعة متحدث أصلي -->
     <string name="set_speed_limit_title">عرض حد السرعة على الزر العائم</string>
     <string name="set_speed_limit_summary">يعرض حد السرعة للطريق الحالي في وسط الزر العائم وعلى لوحة العدادات، من بيانات حدود السرعة التي تم تنزيلها</string>
     <string name="set_cluster_limit_size_title">حجم حد السرعة على لوحة العدادات (مؤقت)</string>
     <string name="set_speed_limit_data_title">بيانات حدود السرعة</string>
     <string name="set_speed_limit_data_none">لم يتم التنزيل</string>
     <string name="set_speed_limit_data_some">تم التنزيل: %1$s</string>
-    <!-- إشعار حدود السرعة: يظهر مرة واحدة في الواجهة الرئيسية بعد تثبيت هذا الإصدار (ui-spec §15، المالك 2026-11-28). مسودة بانتظار مراجعة متحدث أصلي -->
     <string name="notice_speed_limit_msg">يمكن للمستخدمين في سنغافورة وماليزيا وهونغ كونغ تنزيل بيانات حدود السرعة لعرض حد السرعة للطريق الحالي في وسط الزر العائم. يُرجى تنزيل البيانات وتشغيل الميزة من الإعدادات ← الأزرار ← عرض حد السرعة على الزر العائم. يُرجى من المستخدمين في البلدان والمناطق الأخرى الذين يحتاجون إلى بيانات حدود السرعة تقديم طلب في صفحة Issues على GitHub.\n\ngithub.com/dts88/zeekr-shortcut-car/issues</string>
     <string name="sl_network_title">الشبكة</string>
     <string name="sl_network_checking">جارٍ التحقق…</string>

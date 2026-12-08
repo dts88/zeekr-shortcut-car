@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ic_power：统一图标集的一员（24dp 网格、线宽 1.7、圆头）。着色由使用方的 iconTint 决定。
-
-  「退出应用」：电源符号。和主界面那个「隐藏到后台」的箭头分开 ——
-  一个是收起来，一个是全关掉，长得必须不像。
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

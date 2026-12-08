@@ -1,20 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  回看界面的动作组，放在 ① 标题区右侧。
-
-  <b>为什么不用 ④ 动作栏</b>：0.43.0 试过把这几个动作放进右侧动作栏，实车上判定
-  不合适 —— 回看界面的内容就是画面本身，侧栏要吃掉 380dp；而标题区右侧本来空着。
-  规范里 ④ 那一条对回看界面作废，理由记在 docs/ui-spec.md。
-
-  两个回看界面 <include> 同一份，id 相同。不支持的那一项自己 setVisibility(GONE)
-  （视频是按分段发送的，没有整批分享）。
--->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content">
 
-    <!-- 平时 -->
     <LinearLayout
         android:id="@+id/pb_actions"
         android:layout_width="wrap_content"
@@ -22,7 +11,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <!-- 和主界面动作栏上那个是同一个开关，点击和颜色都在按钮自己身上 -->
         <com.kooo.evcam.ui.FisheyeToggleButton
             android:id="@+id/pb_fisheye"
             style="@style/Widget.Cam.RailSmall"
@@ -62,7 +50,6 @@
             app:icon="@drawable/ic_home" />
     </LinearLayout>
 
-    <!-- 多选中：占同一个位置，标题和菜单键都不动 -->
     <LinearLayout
         android:id="@+id/pb_selection"
         android:layout_width="wrap_content"

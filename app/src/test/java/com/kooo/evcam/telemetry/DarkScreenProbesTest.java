@@ -16,11 +16,6 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * 找黑屏信号只加记录（2026-10-12）：要记的那几项、黑匣子里写成什么样。
- * 它们不能动信号表（「系统信息」页、信息条都从那张表来），名字和号要一一对上。
- * 屏幕电源事件确认之后进了信号表（{@link Signal#SCREEN_POWER_EVENT}）：黑匣子里的名字和 0 / 1 的写法不能变，老脚本按它找。
- */
 public class DarkScreenProbesTest {
 
     @Test
@@ -71,10 +66,6 @@ public class DarkScreenProbesTest {
                 DarkScreenProbes.key(Signal.SCREEN_POWER_EVENT));
     }
 
-    /**
-     * 原厂 360 那几项照原值记（2.11.5 第 D4 项）：是信号表里的号（不另订、不另读），名字不和别的几项撞；
-     * 信号表的解法把原厂 360 显示的 0（侧方小窗）和 2（没显示）都算「不在」，原值分得开。
-     */
     @Test
     public void stockDisplayStatesAreLoggedRaw() {
         Set<String> names = new HashSet<>();
@@ -101,7 +92,6 @@ public class DarkScreenProbesTest {
         assertFalse("原值分得开", DarkScreenProbes.raw(0).equals(DarkScreenProbes.raw(2)));
     }
 
-    /** 原值照记，占位值 255 也记（它变成别的数正是要看的）；ECARX 枚举那种大数写十六进制。 */
     @Test
     public void rawValues() {
         assertEquals("0", DarkScreenProbes.raw(0));
@@ -115,10 +105,8 @@ public class DarkScreenProbesTest {
         assertEquals("?", DarkScreenProbes.raw("x"));
     }
 
-    /** 仿 ECARX 的 FunctionStatus（可用状态回调里带的那个枚举）。 */
     private enum FunctionStatus { active, notactive }
 
-    /** 区域不是 0 的单独一项（不和区域 0 混成来回跳）；可用状态又是一项，名字都不撞。 */
     @Test
     public void zonedAndStatusNames() {
         int power = DarkScreenProbes.indexOf(0x21100100);
@@ -135,7 +123,6 @@ public class DarkScreenProbesTest {
         }
     }
 
-    /** 信号表那几项用它们自己的解法，写成短记号。 */
     @Test
     public void decodedValues() {
         assertEquals("P", DarkScreenProbes.text(Signal.GEAR, Signal.GEAR.decode(0x00200230)));
@@ -159,7 +146,6 @@ public class DarkScreenProbesTest {
         assertEquals("?", DarkScreenProbes.text(Signal.DOOR_DRIVER, null));
     }
 
-    /** 屏幕电源事件照原值写 0 / 1（「screen_power_event 0 → 1」），不写 on / off；读不到（255）是「?」。 */
     @Test
     public void screenPowerEventKeepsItsZeroOne() {
         Signal s = Signal.SCREEN_POWER_EVENT;

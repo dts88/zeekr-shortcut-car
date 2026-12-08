@@ -22,11 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 信息条放哪几格：系统信息里勾的上，有图标的带出整格，没图标的是文字格；放不下的截掉。
- *
- * <p>算错的表现是格子叠在一起或者超出画面右边 —— 录进视频里就改不了了，所以钉住。</p>
- */
 public class InfoBarLayoutTest {
 
     private static final int SURROUND = 2560;
@@ -70,7 +65,6 @@ public class InfoBarLayoutTest {
         return cells;
     }
 
-    /** 默认勾的就是 2.0.10 在用的那些：环视一条放得下，按原来的顺序；驾驶辅助不在默认里。 */
     @Test
     public void theDefaultSelectionIsWhatWasInUseAndFitsTheSurround() {
         List<InfoBarLayout.Placed> placed = InfoBarLayout.fit(SURROUND, InfoBarLayout.defaultSelection());
@@ -88,7 +82,6 @@ public class InfoBarLayoutTest {
         }
     }
 
-    /** 一格管几个信号的，勾任意一个就带出整格。 */
     @Test
     public void anyOneSignalOfAnIconBringsTheWholeIcon() {
         assertEquals("前灯组也画近远光：勾近光带出前灯组和近光 / 远光那一格",
@@ -108,11 +101,6 @@ public class InfoBarLayoutTest {
                 cellsOf(InfoBarLayout.fit(SURROUND, pick(InfoBarLayout.POSITION_ITEM))));
     }
 
-    /**
-     * 转向灯、双闪合成一格（项目所有者 2026-10-04）：默认照样勾着转向信号。
-     * 转向指示显示（跟着闪）说的是同一个「左 / 右 / 双闪」，也列在转向灯那一格（不拿来画）。
-     * 后视镜上的四盏灯是箭头的边框（项目所有者 2026-11-03），也在这一格、也默认勾着。
-     */
     @Test
     public void theTurnCellCarriesTheTurnSignals() {
         List<Signal> turn = Arrays.asList(Signal.INDICATOR, Signal.INDICATOR_DISPLAY, Signal.TURN_LEFT, Signal.TURN_RIGHT,
@@ -126,10 +114,6 @@ public class InfoBarLayoutTest {
         }
     }
 
-    /**
-     * 有图标表示这个信息点，勾上就显示图标（项目所有者 2026-10-04）：转向指示显示 → 转向灯那一格，
-     * 刹车踏板 → 刹车 / 油门那一格，主驾 / 副驾座位 → 座舱；不再是文字格。
-     */
     @Test
     public void signalsShownByAnIconBringThatIcon() {
         Object[][] cases = {
@@ -137,13 +121,10 @@ public class InfoBarLayoutTest {
                 {Signal.BRAKE_PEDAL, InfoBarLayout.Cell.PEDALS},
                 {Signal.SEAT_DRIVER, InfoBarLayout.Cell.CABIN},
                 {Signal.SEAT_PASSENGER, InfoBarLayout.Cell.CABIN},
-                // 后排座位有没有人（项目所有者 2026-12-01）
                 {Signal.SEAT_REAR_LEFT, InfoBarLayout.Cell.CABIN},
                 {Signal.SEAT_REAR_CENTER, InfoBarLayout.Cell.CABIN},
                 {Signal.SEAT_REAR_RIGHT, InfoBarLayout.Cell.CABIN},
-                // 驾驶模式画成挡位框的颜色（项目所有者 2026-10-21），不再是文字格
                 {Signal.DRIVE_MODE, InfoBarLayout.Cell.GEAR},
-                // 后视镜上的灯画成转向灯箭头的边框（项目所有者 2026-11-03）：只勾灯也带出这一格
                 {Signal.BLIND_SPOT_LEFT, InfoBarLayout.Cell.TURN},
                 {Signal.BLIND_SPOT_RIGHT, InfoBarLayout.Cell.TURN},
                 {Signal.DOOR_WARNING_LEFT, InfoBarLayout.Cell.TURN},
@@ -164,10 +145,6 @@ public class InfoBarLayoutTest {
                 Signal.SEAT_PASSENGER, Signal.BELT_DRIVER, Signal.DOOR_DRIVER)));
     }
 
-    /**
-     * 只是相关、图标画的不是同一个信息的，照旧是文字格：自动驻车开关 ≠ 正在驻车，原厂画面弹出 / 泊车影像 ≠ 原厂 360，
-     * 灯光开关位置 ≠ 灯亮没亮，前 / 后备箱、充电口盖车厢图上没画，另外几项辅助开关不在那六块里。
-     */
     @Test
     public void relatedButDifferentInformationStaysText() {
         for (Signal s : new Signal[]{Signal.AUTO_HOLD, Signal.STOCK_POPUP, Signal.PARK_ASSIST, Signal.LIGHT_SWITCH,
@@ -181,7 +158,6 @@ public class InfoBarLayoutTest {
         }
     }
 
-    /** 后排安全带车上读不到（Lab findings §2.169）：车厢图不拿来画，不在那一格；开发者勾了是文字格。 */
     @Test
     public void rearBeltsAreNotPartOfTheCabin() {
         for (Signal s : new Signal[]{Signal.BELT_REAR_LEFT, Signal.BELT_REAR_CENTER, Signal.BELT_REAR_RIGHT}) {
@@ -193,10 +169,6 @@ public class InfoBarLayoutTest {
         }
     }
 
-    /**
-     * 系统信息页每一行说「勾上显示成哪几格」用的就是 {@link InfoBarLayout#cellsFor}：一项带出两格的两格都列，
-     * 经纬度那一项是位置格，只在面板上的格不列；每一格都有名字。
-     */
     @Test
     public void cellsForListsTheStripCellsInOrder() {
         assertEquals(Arrays.asList(InfoBarLayout.Cell.DRL, InfoBarLayout.Cell.BEAMS),
@@ -209,15 +181,10 @@ public class InfoBarLayoutTest {
                 InfoBarLayout.cellsFor(InfoBarLayout.POSITION_ITEM));
         assertTrue(InfoBarLayout.cellsFor("NO_SUCH_ITEM").isEmpty());
         for (InfoBarLayout.Cell cell : InfoBarLayout.Cell.values()) {
-            // 信息条上的格都有名字（系统信息页要写）；只在面板上的没有
             assertEquals(cell.name(), cell.onStrip, cell.labelRes != 0);
         }
     }
 
-    /**
-     * 新列进格子的信号（座椅、转向指示显示、刹车踏板，后排座位先用着）都能用，跟着进默认；默认带出来的格不变，
-     * 没验证的、驾驶辅助那一格的不在默认里。
-     */
     @Test
     public void theDefaultSelectionTakesTheNewlyListedSignals() {
         Set<String> defaults = InfoBarLayout.defaultSelection();
@@ -241,10 +208,6 @@ public class InfoBarLayoutTest {
         assertEquals(before.get(before.size() - 1).x, after.get(after.size() - 1).x);
     }
 
-    /**
-     * 前灯组画日行灯，也画近远光（项目所有者 2026-10-04）：近光、远光、闪远光也列在前灯组那一格，勾哪个都带出前灯组；
-     * 近光 / 远光那一格先留着；只勾日行灯 / 前位置灯不带出近光 / 远光那一格。前灯组和后灯组一样宽。
-     */
     @Test
     public void theFrontViewCarriesTheBeamsAndTheBeamsCellStays() {
         assertEquals(Arrays.asList(Signal.DRL, Signal.FRONT_POSITION_LAMP, Signal.LOW_BEAM, Signal.HIGH_BEAM,
@@ -262,7 +225,6 @@ public class InfoBarLayoutTest {
                 cellsOf(InfoBarLayout.fit(SURROUND, pick(Signal.FRONT_POSITION_LAMP))));
     }
 
-    /** 没有图标的信号画成文字格，排在图标格后面，按信号表的顺序。 */
     @Test
     public void signalsWithoutAnIconBecomeTextCellsAfterTheIcons() {
         List<InfoBarLayout.Placed> placed = InfoBarLayout.fit(SURROUND,
@@ -276,14 +238,12 @@ public class InfoBarLayoutTest {
         assertTrue(InfoBarLayout.hasIcon(Signal.SPEED));
     }
 
-    /** 没勾的不放；什么都不勾就是空的。 */
     @Test
     public void nothingTickedPlacesNothing() {
         assertTrue(InfoBarLayout.fit(SURROUND, new HashSet<String>()).isEmpty());
         assertFalse(has(InfoBarLayout.fit(SURROUND, pick(Signal.SPEED)), InfoBarLayout.Cell.GEAR));
     }
 
-    /** 放不下的截掉，不再按优先级挑：窄的那一路放的是宽的那一路的前几格。 */
     @Test
     public void whatDoesNotFitIsCutOffInOrder() {
         for (Set<String> selection : Arrays.asList(InfoBarLayout.defaultSelection(), everything())) {
@@ -298,14 +258,12 @@ public class InfoBarLayoutTest {
         }
     }
 
-    /** 哨兵模式紧挨在原厂 360 右边（项目所有者 2026-10-03）。 */
     @Test
     public void sentrySitsRightOfTheStock360() {
         List<InfoBarLayout.Placed> placed = InfoBarLayout.fit(SURROUND, InfoBarLayout.defaultSelection());
         assertEquals(indexOf(placed, InfoBarLayout.Cell.STOCK_360) + 1, indexOf(placed, InfoBarLayout.Cell.SENTRY));
     }
 
-    /** 车辆状态面板：点名的那几格都在，互不重叠，都在面板里面。 */
     @Test
     public void thePanelHoldsTheRequestedCellsWithoutOverlap() {
         InfoBarLayout.Arrangement panel = InfoBarLayout.panel();

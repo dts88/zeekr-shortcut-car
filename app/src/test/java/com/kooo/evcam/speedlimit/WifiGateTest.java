@@ -21,10 +21,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * 只在 Wi-Fi 下下载（{@link WifiGate}）：看出网地址的前两段；记过的照记的算，没见过的要问一次。
- * 地址都用文档专用的段（192.0.2.x、198.51.100.x、203.0.113.x、2001:db8::），不是谁的真网络。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class WifiGateTest {

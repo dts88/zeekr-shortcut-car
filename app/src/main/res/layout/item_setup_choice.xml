@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  初始设置里一块能选的（setup/SetupFragment：语言、驾驶座位置）：上面可以有一张图，下面是名字，再下面可以有一行小字。
-  选中的那一块描一圈能量色（setActivated，bg_pref_row_choice）。U 盘那一步的状态也用这一块，换成不可点的底。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

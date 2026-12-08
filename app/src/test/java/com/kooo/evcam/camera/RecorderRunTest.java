@@ -20,15 +20,8 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * 录制器能走的几步（2026-10-11）：一路退出、停录之后录制器停放着，加入时重新备好再录，能来回走好几趟。
- *
- * <p>判错的代价：放过了不该走的一步，两条线程一起动同一个编码器（停到一半又开录、停放到一半又重新备好），
- * 或者往一条卡死的写入线程排新文件；挡住了该走的一步，停放着的录制器再也接不回录像，相机回来了这一路也不录。</p>
- */
 public class RecorderRunTest {
 
-    /** 一个照合法的路走到 target 的录制器（路上每一步都得走得成）。 */
     private static RecorderRun at(Phase target) {
         RecorderRun run = new RecorderRun();
         if (target == Phase.NEW) {
@@ -67,7 +60,6 @@ public class RecorderRunTest {
         return run;
     }
 
-    /** 开、叫停、停放、重新备好，四步一样都走不成，原地不动。 */
     private static void assertNothingBegins(RecorderRun run, String why) {
         Phase before = run.phase();
         assertFalse(why + "：不能开", run.start());
@@ -77,9 +69,6 @@ public class RecorderRunTest {
         assertEquals(why, before, run.phase());
     }
 
-    // ------------------------------------------------------------------ 表
-
-    /** 表本身：每一步只在大纲写的那几个状态上走得成。 */
     @Test
     public void theTableAllowsEachStepOnlyWhereThePlanSays() {
         Set<Phase> start = EnumSet.noneOf(Phase.class);
@@ -113,9 +102,6 @@ public class RecorderRunTest {
         assertEquals("除了放掉的都能放", EnumSet.complementOf(EnumSet.of(Phase.RELEASED)), release);
     }
 
-    // ------------------------------------------------------------------ 开
-
-    /** 新准备好的可以开；还没备好的不行。 */
     @Test
     public void aFreshlyPreparedRecorderCanStart() {
         RecorderRun run = new RecorderRun();
@@ -126,7 +112,6 @@ public class RecorderRunTest {
         assertEquals(Phase.RECORDING, run.phase());
     }
 
-    /** 开着的不能再开（分段切换、编码器重建的那一下也算开着）。 */
     @Test
     public void aRunningRecorderCannotStartAgain() {
         RecorderRun run = at(Phase.RECORDING);
@@ -134,15 +119,11 @@ public class RecorderRunTest {
         assertEquals(Phase.RECORDING, run.phase());
     }
 
-    // ------------------------------------------------------------------ 停
-
-    /** 正在停的既不能开，也不能停放或重新备好；叫停只做一次。 */
     @Test
     public void aStoppingRecorderCanNeitherStartNorParkNorRearm() {
         assertNothingBegins(at(Phase.STOPPING), "正在停");
     }
 
-    /** 备好了还没开过录的也照「停 → 停放」一条路放掉编码器（停录时它那一路还没加入）。 */
     @Test
     public void aPreparedRecorderThatNeverRecordedStopsAndParksTheSameWay() {
         RecorderRun run = at(Phase.PREPARED);
@@ -154,9 +135,6 @@ public class RecorderRunTest {
         assertEquals(Phase.PARKED, run.phase());
     }
 
-    // ------------------------------------------------------------------ 停放、重新备好
-
-    /** 停完的可以停放，停放的可以重新备好，重新备好的又能开。停完的不能跳过停放直接重新备好。 */
     @Test
     public void aStoppedRecorderParksAndAParkedOneRearms() {
         RecorderRun run = at(Phase.STOPPED);
@@ -171,7 +149,6 @@ public class RecorderRunTest {
         assertTrue(run.start());
     }
 
-    /** 一次录像里一路可以退出、接回好几次：同一个录制器来回走，每一趟都走得通。 */
     @Test
     public void oneRecorderGoesRoundSeveralTimes() {
         RecorderRun run = at(Phase.PREPARED);
@@ -188,14 +165,12 @@ public class RecorderRunTest {
         assertEquals(Phase.PREPARED, run.phase());
     }
 
-    /** 停放、重新备好要花几秒：这中间什么都不许插进来。 */
     @Test
     public void nothingGetsInWhileParkingOrRearming() {
         assertNothingBegins(at(Phase.PARKING), "正在停放");
         assertNothingBegins(at(Phase.REARMING), "正在重新备好");
     }
 
-    /** 新的编码器没建起来：还是停放着，不能开。 */
     @Test
     public void aRearmThatFailsLeavesItParked() {
         RecorderRun run = at(Phase.REARMING);
@@ -204,7 +179,6 @@ public class RecorderRunTest {
         assertFalse(run.start());
     }
 
-    /** 没开始的那一步不能说做完了（迟到的、重复的回报不算数）。 */
     @Test
     public void aStepThatWasNotBegunCannotFinish() {
         RecorderRun run = at(Phase.PREPARED);
@@ -220,9 +194,6 @@ public class RecorderRunTest {
         assertEquals(Phase.PARKED, parked.phase());
     }
 
-    // ------------------------------------------------------------------ 写入线程被放弃
-
-    /** 写入线程被放弃过的（盘卡死了）：照样停完、停放，但不能重新备好 —— 要录就换一个新录制器。 */
     @Test
     public void aRecorderWhoseWriterWasAbandonedCannotBeRearmed() {
         RecorderRun run = at(Phase.STOPPING);
@@ -238,9 +209,6 @@ public class RecorderRunTest {
         assertEquals("放还是能放", Phase.PARKED, run.release());
     }
 
-    // ------------------------------------------------------------------ 放
-
-    /** 已经放掉的，什么都不能做；再放一次说「已经放过了」。 */
     @Test
     public void aReleasedRecorderCanDoNothing() {
         RecorderRun run = at(Phase.RELEASED);
@@ -254,7 +222,6 @@ public class RecorderRunTest {
         assertEquals(Phase.RELEASED, run.phase());
     }
 
-    /** 哪一步都能放，放的一方拿到放之前在哪一步（开着的要先收文件）。 */
     @Test
     public void releaseComesAtAnyStepAndSaysWhereItWas() {
         for (Phase p : Phase.values()) {
@@ -267,7 +234,6 @@ public class RecorderRunTest {
         }
     }
 
-    /** 停、停放、重新备好做到一半被放掉：做完时走不成，录制器不会被带回来。 */
     @Test
     public void aStepThatFinishesAfterReleaseDoesNotBringItBack() {
         RecorderRun stopping = at(Phase.STOPPING);
@@ -288,9 +254,6 @@ public class RecorderRunTest {
         assertEquals(Phase.RELEASED, rearming.phase());
     }
 
-    // ------------------------------------------------------------------ 线程
-
-    /** 几条线程同时想开录（或同时想停放）：只有一条走得成。 */
     @Test
     public void threadsRacingForTheSameStepOnlyOneWins() throws InterruptedException {
         RecorderRun run = at(Phase.PREPARED);
@@ -304,7 +267,6 @@ public class RecorderRunTest {
         boolean go();
     }
 
-    /** 8 条线程同一刻走同一步，返回走成了几次。 */
     private static int race(Step step) throws InterruptedException {
         final int threads = 8;
         final CountDownLatch go = new CountDownLatch(1);

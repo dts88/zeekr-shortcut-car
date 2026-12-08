@@ -17,25 +17,8 @@ import androidx.core.content.ContextCompat;
 
 import com.kooo.evcam.R;
 
-/**
- * 一排档位，选中的那一档压着能量色。
- *
- * <h3>为什么不用弹框</h3>
- *
- * <p>配置编辑里每一个值原来都藏在一个弹框后面：点开、选一项、关掉，值才看得见。
- * 而这些值全是<b>三到六档的枚举</b> —— 档数少到可以整排摆出来，摆出来之后
- * 「现在是哪一档」和「还有哪几档」同时可见，改一下就是一次点击。</p>
- *
- * <p>这也是把「界面显示的值 = 实际生效的值」做到底：没有中间态，
- * 不存在「弹框里选了、外面还没变」这半秒。</p>
- *
- * <h3>选中的那一块</h3>
- *
- * <p>是底槽上单独的一层（{@link SegmentThumb}），和设置行尾的分段是同一个：换了一档，它滑过去，不跳。</p>
- */
 public class SegmentedBar extends LinearLayout {
 
-    /** 选了哪一档。 */
     public interface OnPick {
         void pick(String value);
     }
@@ -55,13 +38,6 @@ public class SegmentedBar extends LinearLayout {
         setPadding(pad, pad, pad, pad);
     }
 
-    /**
-     * 摆出这几档。
-     *
-     * @param labels   每一档显示什么
-     * @param values   每一档存下去是什么，长度必须和 labels 一致
-     * @param current  现在是哪一档；不在 values 里就一档都不高亮
-     */
     public void bind(String[] labels, String[] values, String current, OnPick onPick) {
         if (labels == null || values == null || labels.length != values.length) {
             throw new IllegalArgumentException("labels and values must pair up");
@@ -102,7 +78,6 @@ public class SegmentedBar extends LinearLayout {
         return view;
     }
 
-    /** 现在这一排里有没有这个值，用来判断「自定义」。 */
     public boolean has(String value) {
         for (String candidate : values) {
             if (candidate.equals(value)) {

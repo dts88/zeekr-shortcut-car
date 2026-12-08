@@ -17,18 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 自动化的存取（{@code AppConfig.getAutomationRules}，ui-spec §十八「数据」）：一个 JSON 数组，一条一个对象。
- * 读不懂的那一条整条不要（记一句日志，不抛）；读不懂的条件、动作也是整条不要 —— 少了一个条件的规则会在不该做的时候做。
- *
- * <pre>
- * [{"id":"…","name":"…","on":true,
- *   "when":{"kind":"gear","gear":"R"},
- *   "if":[{"kind":"battery_at_least","n":20},{"kind":"not_in_places","places":["…"]}],
- *   "then":[{"setting":"low_speed_braking","value":"off"}],
- *   "restore":true}]
- * </pre>
- */
 public final class RuleStore {
 
     private static final String TAG = "RuleStore";
@@ -36,7 +24,6 @@ public final class RuleStore {
     private RuleStore() {
     }
 
-    /** 读；空的、读不懂的是空列表。 */
     public static List<Rule> parse(String json) {
         if (json == null || json.trim().isEmpty()) {
             return Collections.emptyList();
@@ -60,7 +47,6 @@ public final class RuleStore {
         return Collections.unmodifiableList(rules);
     }
 
-    /** 写成 JSON。 */
     public static String format(List<Rule> rules) {
         JSONArray array = new JSONArray();
         try {
@@ -86,7 +72,6 @@ public final class RuleStore {
                 array.put(o);
             }
         } catch (JSONException e) {
-            // 只放字符串、数字、布尔：不会走到这里
             throw new IllegalStateException(e);
         }
         return array.toString();
@@ -97,7 +82,6 @@ public final class RuleStore {
         return rule != null && rule.complete() ? rule : null;
     }
 
-    /** 照存的写法读一条，不管能不能跑（分享码的测试要把不完整的规则也读出来）；读不懂的是 null。 */
     static Rule read(JSONObject o) {
         String id = o.optString("id", null);
         Trigger trigger = trigger(o.optJSONObject("when"));

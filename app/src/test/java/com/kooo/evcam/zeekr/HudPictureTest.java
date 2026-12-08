@@ -15,12 +15,8 @@ import com.kooo.evcam.AppConfig;
 
 import org.junit.Test;
 
-/** HUD 上盲区画面的位置、大小和样子（{@link HudPicture}）。 */
 public class HudPictureTest {
 
-    /**
-     * 默认值（FerixzTanz 在他的 7X 上调的）放在 1440×480 上：高 235、宽 456；左灯离左边 108，右灯离右边 108；上下在剩余高度的 21%。
-     */
     @Test
     public void theDefaultsOnTheSevenXHud() {
         HudPicture.Rect left = HudPicture.place(1440, 480, AppConfig.HUD_DEFAULT_HEIGHT, AppConfig.HUD_DEFAULT_SHAPE,
@@ -35,7 +31,6 @@ public class HudPictureTest {
         assertEquals(left.top, right.top);
     }
 
-    /** 离边 0 贴边、50 居中、100 贴对面；上下 0 贴顶、100 贴底。 */
     @Test
     public void edgeAndVerticalAreSharesOfTheRemainingSpace() {
         assertEquals(0, HudPicture.place(1440, 480, 50, 200, 0, 0, false).left);
@@ -46,7 +41,6 @@ public class HudPictureTest {
         assertEquals(240, HudPicture.place(1440, 480, 50, 200, 0, 100, false).top);
     }
 
-    /** 宽度最多一整个 HUD 宽，高度最多一整个 HUD 高；再小也不小于 48 px。 */
     @Test
     public void theSizeStaysOnTheHud() {
         HudPicture.Rect wide = HudPicture.place(1440, 480, 100, 300, 50, 50, false);
@@ -58,7 +52,6 @@ public class HudPictureTest {
         assertEquals(HudPicture.MIN_SIZE_PX, tiny.width);
     }
 
-    /** 对比度：100 是原画面；默认 220 时 40% 灰压到 16%、枢轴不动、白还是白、黑还是黑。 */
     @Test
     public void contrastPushesTheGreysDownAroundThePivot() {
         assertTrue(HudPicture.toneIsIdentity(100));
@@ -75,7 +68,6 @@ public class HudPictureTest {
         assertEquals(0f, m[19], 0f);
     }
 
-    /** 夜间模式在透明度上再乘一个比例；白天、读不到时不动。 */
     @Test
     public void nightDimsOnlyAtNight() {
         assertEquals(0.8f, HudPicture.opacity(80, 50, false), 1e-6f);
@@ -83,7 +75,6 @@ public class HudPictureTest {
         assertEquals(1f, HudPicture.opacity(100, 100, true), 1e-6f);
     }
 
-    /** 渐隐带按短边算，最多短边的一半；0 是硬边。 */
     @Test
     public void theFadeFollowsTheShorterSide() {
         assertEquals(0f, HudPicture.fadePx(0, 456, 235), 0f);

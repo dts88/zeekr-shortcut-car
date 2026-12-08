@@ -26,9 +26,6 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * 读包（{@link LimitPackage}）对着参考打包器的用例：每一块解出来的路和参考实现一样；坏包一律不认。
- */
 public class LimitPackageTest {
 
     @Rule
@@ -115,7 +112,6 @@ public class LimitPackageTest {
     @Test
     public void damagedTileIsFoundByTheFullCheck() throws Exception {
         byte[] bad = Fixture.bytes();
-        // 最后一块的数据中间改一个字节：头和索引都对，打得开；解到那一块时 zlib 校验不过
         bad[bad.length - 6] ^= 0x5A;
         File f = Fixture.write(tmp.getRoot(), "bad.zslp", bad);
         try (LimitPackage p = LimitPackage.open(f)) {

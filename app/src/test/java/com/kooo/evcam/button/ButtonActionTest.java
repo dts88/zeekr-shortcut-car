@@ -23,10 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 按键动作（{@link ButtonAction}，悬浮按钮、灵动贴同一份，2026-11-15）：不使用 + 悬浮按钮的全部 + 驾驶模式三项 + 手排模式四项 + 车控动作（2026-11-05），
- * 按组列出，认不出的当不使用。
- */
 public class ButtonActionTest {
 
     @Test
@@ -66,7 +62,6 @@ public class ButtonActionTest {
         assertEquals("climate_temp_down", climate.get(2).key);
     }
 
-    /** 「不使用」不在哪一组；别的都在一组里，按组的先后列出，每一组都有东西。 */
     @Test
     public void everyActionButNoneIsInAGroupListedInOrder() {
         List<ButtonAction> all = ButtonAction.all();
@@ -85,7 +80,6 @@ public class ButtonActionTest {
         }
     }
 
-    /** 车控动作：写车的有要做的事，媒体、语音的有不碰车的那一样；关门六项在「车身」里（2026-11-15）。 */
     @Test
     public void theCarActionsKnowWhatToDo() {
         String[] car = {"sport_one_touch", "steering_wheel_heat", "seat_vent_driver",
@@ -148,7 +142,6 @@ public class ButtonActionTest {
         assertEquals(0, ButtonAction.NONE.gearStep);
     }
 
-    /** 舒适、标准、运动一次走一级，到头还是它（不循环）。 */
     @Test
     public void driveModesStepOneAtATimeAndDoNotWrap() {
         assertEquals(Signal.DRIVE_MODE_STANDARD, ButtonAction.nextDriveMode(Signal.DRIVE_MODE_COMFORT, 1));
@@ -159,7 +152,6 @@ public class ButtonActionTest {
         assertEquals(Signal.DRIVE_MODE_COMFORT, ButtonAction.nextDriveMode(Signal.DRIVE_MODE_COMFORT, -1));
     }
 
-    /** 雪地、读不到：不在这三种里，不切换。 */
     @Test
     public void otherDriveModesDoNotStep() {
         assertEquals(0, ButtonAction.nextDriveMode(Signal.DRIVE_MODE_SNOW, 1));
@@ -167,7 +159,6 @@ public class ButtonActionTest {
         assertEquals(0, ButtonAction.nextDriveMode(null, 1));
     }
 
-    /** 悬浮按钮：原来存的 key 照样认；选了「不使用」就是它；认不出的、没存过的回到「打开主界面」。 */
     @Test
     public void floatingKeysKeepWorking() {
         for (FloatingAction floating : FloatingAction.values()) {
@@ -180,7 +171,6 @@ public class ButtonActionTest {
         assertSame(ButtonAction.fromKey("drive_mode_up"), ButtonAction.forFloating("drive_mode_up"));
     }
 
-    /** 配置可以被手改：认不出的、空的都当「不使用」，按一下不做没选过的事。 */
     @Test
     public void unknownKeysDoNothing() {
         assertSame(ButtonAction.NONE, ButtonAction.fromKey(null));

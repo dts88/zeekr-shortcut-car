@@ -19,22 +19,11 @@ import com.kooo.evcam.AppConfig;
 import com.kooo.evcam.AppLog;
 import com.kooo.evcam.R;
 
-/**
- * 设置界面里那几个自带交互的弹窗。
- *
- * <p>从旧的设置 Fragment 里<b>原样搬过来</b>的，只是把 {@code getContext()} 和
- * {@code appConfig} 换成了参数。没有重写：相机映射这条流程里有不少细节
- * （覆盖项的清除时机），重推一遍容易漏。日志上传那几个对话框 1.44.0 随功能一起删了。</p>
- *
- * <p>放在这里而不是留在 Fragment 里，是因为设置界面换成了 PreferenceScreen，
- * 这些弹窗和界面结构本来也没什么关系 —— 它们只需要 Context 和配置。</p>
- */
 public final class SettingsDialogs {
 
     private SettingsDialogs() {
     }
 
-    /** 这台车上到底有哪些相机 id —— 手动指定映射时要从真实存在的里面挑。 */
     private static String[] listCameraIds(Context context) {
         try {
             android.hardware.camera2.CameraManager manager =
@@ -62,7 +51,6 @@ public final class SettingsDialogs {
             return;
         }
 
-        // 选项 = 自动 + 每个相机 id
         final String[] options = new String[cameraIds.length + 1];
         options[0] = context.getString(R.string.opt_camera_auto);
         for (int i = 0; i < cameraIds.length; i++) {

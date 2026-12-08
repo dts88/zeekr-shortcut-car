@@ -17,11 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.kooo.evcam.blackbox.BlackBox;
 
-/**
- * 弹系统的屏幕录制同意框（{@code createScreenCaptureIntent}）：只有界面才弹得出来，所以要这个看不见的界面。
- * 透明、不进最近任务、单独一个任务（清单里 taskAffinity 是空的）：弹框时屏幕上原来是什么还是什么，主界面不会跟着出来。
- * 同意了交给 {@link ScreenCaptureService} 截第一张，没同意什么都不做。
- */
 public class ScreenCaptureConsentActivity extends ComponentActivity {
 
     private final ActivityResultLauncher<Intent> consent = registerForActivityResult(
@@ -39,14 +34,12 @@ public class ScreenCaptureConsentActivity extends ComponentActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
-            // 系统重建的：框已经弹过，结果照样会回到上面
             return;
         }
         MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
         try {
             consent.launch(manager.createScreenCaptureIntent());
         } catch (RuntimeException e) {
-            // 车机上没有接这个的界面（Lab：系统界面里有，没上车试过）
             BlackBox.note("截屏：系统的同意框打不开（" + e + "）");
             ScreenCapture.failed(getApplicationContext());
             finish();

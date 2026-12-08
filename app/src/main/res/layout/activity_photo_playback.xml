@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  照片回放。外面一层是抽屉：点菜单键在这个界面上滑出，和主界面同一份（layout_nav_drawer，行为在 NavDrawer）。
--->
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/drawer_layout"
@@ -14,11 +11,6 @@
         android:orientation="vertical"
         android:background="@color/bg">
 
-        <!--
-          ① 标题区：和主界面同一套 —— 64dp 高，菜单在左上，界面名紧跟着，
-          本界面的动作靠右。按钮都是矢量图标或灰底块，不再用 ☰ ⌂ 这类字符。
-        -->
-        <!-- ① 标题区不镜像：菜单 / 返回键永远在左上，标题紧跟着（ui-spec §十七） -->
         <LinearLayout
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
@@ -67,14 +59,12 @@
         </LinearLayout>
 
 
-        <!-- 主内容区：② 列表栏 · ③ 内容区 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <!-- 左侧：图片列表。宽度和设置页、视频回看的左栏用同一个值 -->
             <FrameLayout
                 android:layout_width="@dimen/list_width"
                 android:layout_height="match_parent"
@@ -98,7 +88,6 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <!-- 右侧：预览区（占据剩余空间）。画面照车上的方位摆，从右往左的语言里也不镜像（ui-spec §十七） -->
             <LinearLayout
                 android:layoutDirection="ltr"
                 android:layout_width="0dp"
@@ -107,28 +96,12 @@
                 android:orientation="vertical"
                 android:background="@color/preview_background">
 
-                <!--
-                  ③ 内容区。排版和主界面预览逐项对齐：环视在左（权重 22），两路座舱
-                  竖排在右（权重 14），间距都是 @dimen/gutter，框是 bg_preview_frame
-                  那张圆角底 —— 两个界面摆在一起才像同一个应用。
-
-                  原来这里套了三层 AspectRatioFrameLayout（把自己压成写死的 16:10）：
-                  外层压整块，每个框自己再压一次，于是框既不在该在的位置，也不是该有的
-                  大小。比例的事本来就归 ImageView 的 fitCenter 管，框只负责排版 ——
-                  那个类全项目只有这里在用，一并删了。
-                -->
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:padding="@dimen/gutter">
 
-                    <!--
-                      多路：有文件才显示 —— 同一个时间戳下没拍到的那一格整个收起来，
-                      不留空框（见 updatePhotoDisplay）。两路座舱都没有时整列让开，
-                      环视独占整块。第四路（right）在极氪 7X 上不存在，永远没有文件，
-                      于是永远不显示；留着它是为自定义车型那种四面各一个相机的接法。
-                    -->
                     <LinearLayout
                         android:id="@+id/multi_view_layout"
                         android:layout_width="match_parent"
@@ -277,7 +250,6 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- 无选中状态提示 -->
                     <LinearLayout
                         android:id="@+id/no_selection_hint"
                         android:layout_width="match_parent"
@@ -302,7 +274,6 @@
                     </LinearLayout>
                 </FrameLayout>
 
-                <!-- 底部控制栏：摄像头切换按钮 -->
                 <LinearLayout
                     android:id="@+id/controls_layout"
                     android:layout_width="match_parent"
@@ -321,7 +292,6 @@
                         android:text="@string/photo_mode_multi"
                         android:textAppearance="@style/TextAppearance.Cam.Body"
                         style="@style/Widget.Cam.RailSmall" />
-                    <!-- 锁定 / 解锁这一组（锁定影像关着时收起） -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_lock"
                         android:layout_width="wrap_content"

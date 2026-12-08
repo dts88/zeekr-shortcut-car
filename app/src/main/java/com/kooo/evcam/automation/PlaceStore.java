@@ -17,16 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 地点的存取（{@code AppConfig.getAutomationPlaces}，ui-spec §十六「地点」）：一个 JSON 数组，按添加的先后，最多
- * {@link #MAX} 个。进设置备份；诊断报告里只写有几个（有名称和坐标）。读不懂的那一个不要（记一句日志）。
- *
- * <pre>
- * [{"id":"…","name":"…","lat":1.2345,"lon":103.8765,"r":600}]
- * </pre>
- *
- * <p>删一个地点时用到它的规则跟着改（{@link #withoutPlace}）。</p>
- */
 public final class PlaceStore {
 
     private static final String TAG = "PlaceStore";
@@ -68,13 +58,11 @@ public final class PlaceStore {
                         .put("lon", p.longitude).put("r", p.radius));
             }
         } catch (JSONException e) {
-            // 只放字符串、有限的数字：不会走到这里
             throw new IllegalStateException(e);
         }
         return array.toString();
     }
 
-    /** 第几个（从 0 起），没有 -1。黑匣子里写「地点 序号」用它加一。 */
     public static int indexOf(List<Place> places, String id) {
         for (int i = 0; i < places.size(); i++) {
             if (places.get(i).id.equals(id)) {
@@ -84,7 +72,6 @@ public final class PlaceStore {
         return -1;
     }
 
-    /** 用到这个地点的规则有几条（触发或条件）。 */
     public static int usedBy(List<Rule> rules, String id) {
         int n = 0;
         for (Rule r : rules) {
@@ -95,10 +82,6 @@ public final class PlaceStore {
         return n;
     }
 
-    /**
-     * 删了这个地点以后的规则（ui-spec §十六「删除」）：条件里去掉它；条件里一个地点都不剩的去掉这个条件、这一条关掉；
-     * 触发是它的这一条关掉（触发留着，界面上写这个地点已删除，用户自己改）。没用到它的原样。
-     */
     public static List<Rule> withoutPlace(List<Rule> rules, String id) {
         List<Rule> out = new ArrayList<>();
         for (Rule r : rules) {

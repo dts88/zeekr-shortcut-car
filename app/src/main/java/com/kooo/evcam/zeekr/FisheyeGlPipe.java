@@ -30,37 +30,6 @@ import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 在 GPU 上逐像素做鱼眼校正的一段管线（开发者选项）。
- *
- * <pre>
- *   生产者（相机 / 解码器）──写入──&gt; 这里的 SurfaceTexture（GL 自建）
- *                                         │ 着色器：每个输出像素算一次反投影
- *                                         ▼
- *                               屏幕上那个 TextureView 的 SurfaceTexture
- * </pre>
- *
- * <h3>为什么要有它</h3>
- *
- * <p>分格近似（{@link FisheyeMesh}）在直线投影上会让直线变成一段段折线：
- * 140° 时四宫格里最大偏 4.8px。图片回看是逐像素算的，所以直。这条管线让预览和视频回看
- * 也逐像素算，用的是同一个公式（{@link FisheyeProjection} 三种投影照搬进着色器）。</p>
- *
- * <h3>输出和输入是同一种几何</h3>
- *
- * <p>每一路在自己原来的位置上被校正：合成流进来是 1280×5140 的竖条，出去还是竖条，
- * 只是四个格子里的画面变直了。所以后面的一切 —— 四宫格拆分、放大、角标、视频的取景 ——
- * 都不用知道有这一层。开关关着的时候原样拷过去，拨开关当场生效，不用重建管线。</p>
- *
- * <h3>生产者永远不会被堵住</h3>
- *
- * <p>屏幕上那一块没了（TextureView 销毁、EGL 出错），照样每帧 {@code updateTexImage}
- * 把画面取走，只是不画 —— 相机和解码器不能因为显示的事卡住。输出的 SurfaceTexture
- * 被释放之后，管线自己收掉（每 2 秒看一次）。</p>
- *
- * <p>平台笔记 §2.1 记着「GL 自建 SurfaceTexture 当相机输出会崩」，那条已经更正过；
- * 这条管线就是在车上验证它的那一步。起不来时 {@link #start} 返回 null，调用方照旧直连。</p>
- */
 public final class FisheyeGlPipe {
 
     private static final String TAG = "FisheyeGlPipe";
@@ -68,7 +37,6 @@ public final class FisheyeGlPipe {
     private static final long RELEASE_TIMEOUT_MS = 1000;
     private static final long WATCH_INTERVAL_MS = 2000;
 
-    /** 录好的环视视频：2×2，左上、右上、左下、右下。 */
     public static final float[] GRID_2X2 = {
             0f, 0f, 0.5f, 0.5f,
             0.5f, 0f, 0.5f, 0.5f,
@@ -82,14 +50,9 @@ public final class FisheyeGlPipe {
             "varying vec2 vPos;\n" +
             "void main() {\n" +
             "    gl_Position = vec4(aPosition, 0.0, 1.0);\n" +
-            // 输出画面里的位置，左上为原点、0..1 —— 和 FisheyeProjection 的约定一致
             "    vPos = vec2((aPosition.x + 1.0) * 0.5, (1.0 - aPosition.y) * 0.5);\n" +
             "}\n";
 
-    /**
-     * 三种投影逐行照搬 {@link FisheyeProjection} 的 sourcePoint，强度也是同一种插值。
-     * {@code FisheyeGlPipeTest} 里有一份 Java 版的逐行对照，和 sourcePoint 比过。
-     */
     private static final String FRAGMENT_SHADER =
             "#extension GL_OES_EGL_image_external : require\n" +
             "precision highp float;\n" +
@@ -140,14 +103,12 @@ public final class FisheyeGlPipe {
             "            }\n" +
             "        }\n" +
             "    }\n" +
-            // SurfaceTexture 的矩阵按左下为原点的纹理坐标算
             "    vec4 t = uTexMatrix * vec4(src.x, 1.0 - src.y, 0.0, 1.0);\n" +
             "    gl_FragColor = texture2D(sTexture, t.xy);\n" +
             "}\n";
 
     private static final float[] QUAD = {-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f};
 
-    /** 一次设置的快照：GL 线程每帧读一次，别的线程整个换掉，不会读到一半新一半旧。 */
     private static final class Correction {
         final boolean on;
         final float projection;
@@ -164,7 +125,6 @@ public final class FisheyeGlPipe {
     private final SurfaceTexture output;
     private final int inputWidth;
     private final int inputHeight;
-    /** 四格的位置；只在管线线程上读写（{@link #setLanes} 也是投过去改）。 */
     private float[] lanes;
     private int laneCount;
     private final HandlerThread thread;
@@ -208,14 +168,6 @@ public final class FisheyeGlPipe {
         this.handler = new Handler(thread.getLooper());
     }
 
-    /**
-     * 起一条管线，等它在自己的线程上准备好。
-     *
-     * @param output      屏幕上那一块的 SurfaceTexture（画到这里）
-     * @param inputWidth  生产者的画面尺寸：相机按这个尺寸出流
-     * @param lanes       每一路在画面里的位置（x, y, 宽, 高，归一化，左上为原点），最多 4 路
-     * @return 起不来返回 null，调用方照旧直连
-     */
     public static FisheyeGlPipe start(String name, SurfaceTexture output,
                                       int inputWidth, int inputHeight, float[] lanes) {
         if (output == null || inputWidth <= 0 || inputHeight <= 0) {
@@ -253,7 +205,6 @@ public final class FisheyeGlPipe {
         return pipe;
     }
 
-    /** 给生产者的 Surface。每次给一个新的，用完由生产者那边 release —— 和直连时一样。 */
     public Surface newInputSurface() {
         SurfaceTexture in = input;
         return in == null || released ? null : new Surface(in);
@@ -263,9 +214,6 @@ public final class FisheyeGlPipe {
         return !released && !outputBroken;
     }
 
-    /**
-     * 四格换个位置（例如画面下面带着行驶信息条，四格只占上面一部分）。任何线程都能调，下一帧生效。
-     */
     public void setLanes(float[] newLanes) {
         final int count = Math.min(MAX_LANES, newLanes == null ? 0 : newLanes.length / 4);
         final float[] copy = Arrays.copyOf(newLanes == null ? new float[0] : newLanes, MAX_LANES * 4);
@@ -282,10 +230,6 @@ public final class FisheyeGlPipe {
         });
     }
 
-    /**
-     * 2×2 四格，只占画面上面 {@code contentFraction} 那一部分（1 = 整幅，就是 {@link #GRID_2X2}）。
-     * 下面剩下的那一条不在任何一格里，着色器原样拷过去。
-     */
     public static float[] gridLanes(float contentFraction) {
         float f = Math.max(0.01f, Math.min(1f, contentFraction));
         float h = 0.5f * f;
@@ -301,15 +245,10 @@ public final class FisheyeGlPipe {
         return output;
     }
 
-    /** 管线自己收掉（输出没了）时叫它。 */
     public void setOnReleased(Runnable action) {
         onReleased = action;
     }
 
-    /**
-     * 校正开没开、用什么参数。任何线程都能调，下一帧生效。
-     * 关着就原样拷过去 —— 生产者始终接在这条管线上，拨开关不用重建。
-     */
     public void setCorrection(boolean on, float fovDegrees, String projection) {
         correction = new Correction(on,
                 FisheyeProjection.shaderProjectionCode(projection),
@@ -319,7 +258,6 @@ public final class FisheyeGlPipe {
         }
     }
 
-    /** 输出多大（像素）。视频知道自己的尺寸之后按它来，放大一格时才不糊。 */
     public void setOutputSize(int width, int height) {
         if (width <= 0 || height <= 0 || released) {
             return;
@@ -331,7 +269,6 @@ public final class FisheyeGlPipe {
         });
     }
 
-    /** 收掉。任何线程都能调；在别的线程上调会等它收完（最多 1 秒），免得新管线接不上同一块输出。 */
     public void release() {
         if (released) {
             return;
@@ -354,8 +291,6 @@ public final class FisheyeGlPipe {
             Thread.currentThread().interrupt();
         }
     }
-
-    // ------------------------------------------------------------------ GL 线程
 
     private void init() {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
@@ -386,7 +321,6 @@ public final class FisheyeGlPipe {
             throw new IllegalStateException("eglCreateContext failed 0x"
                     + Integer.toHexString(EGL14.eglGetError()));
         }
-        // 屏幕上那一块已经被别的生产者接着的话，这一步会失败 —— 那就照旧直连
         surface = EGL14.eglCreateWindowSurface(display, configs[0], output,
                 new int[]{EGL14.EGL_NONE}, 0);
         if (surface == EGL14.EGL_NO_SURFACE) {
@@ -423,7 +357,6 @@ public final class FisheyeGlPipe {
                 GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
 
         input = new SurfaceTexture(texture);
-        // 相机按这个尺寸出流：和直连时设在 TextureView 上的那个一样
         input.setDefaultBufferSize(inputWidth, inputHeight);
         input.setOnFrameAvailableListener(st -> drawFrame(), handler);
         startedAtMs = SystemClock.elapsedRealtime();
@@ -437,7 +370,6 @@ public final class FisheyeGlPipe {
             return;
         }
         try {
-            // 不管画不画，这一帧都要取走 —— 不然生产者会被堵住
             input.updateTexImage();
             input.getTransformMatrix(texMatrix);
         } catch (RuntimeException e) {
@@ -452,7 +384,6 @@ public final class FisheyeGlPipe {
         drawLatest();
     }
 
-    /** 把最近取到的那一帧画出去。设置变了（比如暂停中拨了开关）也叫它，不用等下一帧。 */
     private void drawLatest() {
         if (released || outputBroken || frames == 0 || surface == EGL14.EGL_NO_SURFACE) {
             return;
@@ -488,7 +419,6 @@ public final class FisheyeGlPipe {
         }
     }
 
-    /** 屏幕上那一块释放了就收掉自己：没有人会再来要这条管线。 */
     private void watchOutput() {
         if (released) {
             return;
@@ -505,7 +435,6 @@ public final class FisheyeGlPipe {
         handler.postDelayed(this::watchOutput, WATCH_INTERVAL_MS);
     }
 
-    /** 在 GL 线程上收拾。只拆自己建的东西，不 eglTerminate：同一进程里还有别人在用 EGL。 */
     private void teardown() {
         released = true;
         handler.removeCallbacksAndMessages(null);

@@ -26,45 +26,22 @@ import com.kooo.evcam.profile.LaneLayout;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 摆位舞台：每一格按它在配置里的位置和大小画，<b>直接拖、直接拉</b>。
- *
- * <h3>为什么是拖，不是填四个小数</h3>
- *
- * <p>位置和大小原来是一个弹框里的四个数：x 0.00、y 0.00、宽 0.50、高 0.50。
- * 那四个数没有一个是人心里想的东西 —— 想的是「把座舱那一格挪到右下角、再小一点」。
- * 拖拽是这件事唯一自然的手势：手指落在哪，格子就在哪。</p>
- *
- * <p>反过来说，帧率码率这类<b>有名字的档位</b>拖不出来，那些留在分段控件上。
- * 拖拽解决空间，控件解决档位，两者是补集。</p>
- *
- * <h3>吸附</h3>
- *
- * <p>拖到贴近整数、二分、四分，或者贴近另一格的边时会吸住，并画一条参考线。
- * 车机是触摸屏，手指精度到不了 0.01 —— 没有吸附的话，「看起来对齐了」和
- * 「真的对齐了」永远差那么一点点。</p>
- */
 public class LaneMapView extends View {
 
-    /** 点了哪一格（配置里 lanes 的下标）。 */
     public interface OnLaneTap {
         void onTap(int index);
     }
 
-    /** 拖完了：这一格的位置或大小变了。 */
     public interface OnLaneMoved {
         void onMoved(int index);
     }
 
     private static final float ASPECT = 1.4f;
 
-    /** 一格最小占多大。再小就点不着，也不像一路画面。 */
     private static final float MIN_SIZE = 0.12f;
 
-    /** 吸附阈值，占整块舞台的比例。 */
     private static final float SNAP = 0.02f;
 
-    /** 可以吸的那几条固定线：边、二分、四分。 */
     private static final float[] GUIDES = {0f, 0.25f, 0.5f, 0.75f, 1f};
 
     private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -86,9 +63,7 @@ public class LaneMapView extends View {
     private OnLaneMoved moveListener;
     private boolean editable;
 
-    /** 正在拖的那一格；-1 表示没在拖。 */
     private int dragIndex = -1;
-    /** -1 = 整格挪，0..3 = 拉四个角（左上、右上、左下、右下）。 */
     private int dragCorner = -1;
     private float grabX;
     private float grabY;
@@ -124,7 +99,6 @@ public class LaneMapView extends View {
         setClickable(true);
     }
 
-    /** 画哪几格、选中哪一格、点了告诉谁。 */
     public void bind(List<LaneLayout> value, int selectedIndex, OnLaneTap onTap) {
         lanes = value == null ? Collections.emptyList() : value;
         selected = selectedIndex;
@@ -132,7 +106,6 @@ public class LaneMapView extends View {
         invalidate();
     }
 
-    /** 能不能拖。拖完调 {@code onMoved}，让外面把那几个数和保存状态跟上。 */
     public void setEditable(boolean value, @Nullable OnLaneMoved onMoved) {
         editable = value;
         moveListener = onMoved;
@@ -170,7 +143,6 @@ public class LaneMapView extends View {
             canvas.drawText(detail, rect.centerX(), centreY + note.getTextSize() * 1.6f, note);
         }
 
-        // 吸住了就画一条线出来，否则「吸没吸住」只能靠手感猜
         if (!Float.isNaN(guideX)) {
             float x = area.left + guideX * area.width();
             canvas.drawLine(x, area.top, x, area.bottom, guide);
@@ -190,13 +162,11 @@ public class LaneMapView extends View {
         }
     }
 
-    /** 四个角上的把手：白底橙圈，压在格子边上。 */
     private void corner(Canvas canvas, float x, float y, float radius) {
         canvas.drawCircle(x, y, radius, handle);
         canvas.drawCircle(x, y, radius, handleEdge);
     }
 
-    /** 一格在这张图里的矩形；格子之间留 3dp 缝。 */
     private void laneRect(LaneLayout lane, RectF out) {
         float gap = 3f * density;
         float left = area.left + lane.x * area.width();
@@ -233,7 +203,6 @@ public class LaneMapView extends View {
         if (area.width() <= 0 || area.height() <= 0) {
             return false;
         }
-        // 先看有没有落在选中那一格的角上 —— 角比格子小，得优先判
         if (editable && selected >= 0 && selected < lanes.size()) {
             laneRect(lanes.get(selected), rect);
             int corner = cornerAt(x, y, rect);
@@ -244,7 +213,6 @@ public class LaneMapView extends View {
                 return true;
             }
         }
-        // 从后往前找：后画的盖在上面，点到的是看得见的那一格
         for (int i = lanes.size() - 1; i >= 0; i--) {
             laneRect(lanes.get(i), rect);
             if (rect.contains(x, y)) {
@@ -261,23 +229,15 @@ public class LaneMapView extends View {
                 return true;
             }
         }
-        // 空白处不接手，这样摸在图上还能滑动列表
         return false;
     }
 
-    /**
-     * 拖的时候把触摸抢住。
-     *
-     * <p>这张图在设置列表里。不抢的话，手指稍微往下一偷，
-     * 列表就把这一串事件拿走去滚屏，格子拖到一半断在那里。</p>
-     */
     private void holdTouch(boolean hold) {
         if (getParent() != null) {
             getParent().requestDisallowInterceptTouchEvent(hold);
         }
     }
 
-    /** 手指落在哪个角上；不在任何角上返回 -1。 */
     private int cornerAt(float x, float y, RectF box) {
         float reach = 24f * density;
         float[][] corners = {
@@ -293,7 +253,6 @@ public class LaneMapView extends View {
 
     private void onDrag(float x, float y) {
         if (dragIndex >= lanes.size()) {
-            // 拖到一半被重新 bind 了，而新的那份格子更少
             dragIndex = -1;
             return;
         }
@@ -312,7 +271,6 @@ public class LaneMapView extends View {
     }
 
     private void moveTo(LaneLayout lane, float x, float y) {
-        // 左边没吸住才试右边：挪到贴着另一格时，贴的往往是自己的右边
         float left = snap(x, lane, true);
         if (left == x) {
             left = snap(x + lane.width, lane, true) - lane.width;
@@ -348,15 +306,6 @@ public class LaneMapView extends View {
         lane.height = bottom - top;
     }
 
-    /**
-     * 贴近一条参考线就吸住，并记下那条线画出来。
-     *
-     * <p>参考线有两类：固定的（边、二分、四分）和别的格子的两条边。
-     * 多条都在范围内时取<b>最近的那条</b>，不是第一条 ——
-     * 否则四分线会把手指从旁边那一格的边上拽走。</p>
-     *
-     * @param horizontal true 看横向（x），false 看纵向（y）
-     */
     private float snap(float value, LaneLayout moving, boolean horizontal) {
         float best = value;
         float gap = SNAP;
@@ -410,8 +359,6 @@ public class LaneMapView extends View {
         guideY = Float.NaN;
         invalidate();
         if (changed && moveListener != null) {
-            // 摆到下一帧：听的人会把整个设置列表重搭，
-            // 而此刻还在这张图自己的触摸分发里
             post(() -> moveListener.onMoved(index));
         } else if (!changed) {
             performClick();

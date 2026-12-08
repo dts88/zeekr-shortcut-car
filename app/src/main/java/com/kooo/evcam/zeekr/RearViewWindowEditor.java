@@ -37,31 +37,17 @@ import com.kooo.evcam.AppLog;
 import com.kooo.evcam.R;
 import com.kooo.evcam.ui.CamDialogs;
 
-/**
- * 设置 → 超级镜子 → 窗口：在整个屏幕上调窗口宽高的编辑框（项目所有者 2026-10-23）。
- *
- * <p>全屏一层悬浮窗（和超级镜子同一类；后加的在上面，所以盖得住它），框外压暗。框一开始是窗口现在的位置和大小
- * （窗口贴边藏着一半时整个收进屏幕）。拖边、拖角改宽或高（{@link RearViewFrameModel}），双指缩放
- * （{@link RearViewTouchModel#pinch}，和窗口本身一个手感），拖框内挪位置 —— 挪只是为了好调，<b>不保存</b>。
- * 「保存」只存宽和高（{@link AppConfig#setRearViewSize}），窗口还在原来的位置（放不下时照窗口自己的规矩收回屏幕）；
- * 「取消」、返回键不存。</p>
- *
- * <p>同一时刻只有一个；设置页退到后台时由它关掉（{@link #cancel}），不留一层全屏的东西压在别的应用上面。</p>
- */
 public final class RearViewWindowEditor {
 
     private static final String TAG = "RearViewWindowEditor";
 
-    /** 框外压暗：不跟日夜变，和画面上的压暗（bg_status_scrim）一个道理 —— 下面是什么都看得出这一层在编辑。 */
     private static final int DIM = 0x99000000;
     private static final int LABEL_BACKGROUND = 0xB3000000;
     private static final float STROKE_DP = 3f;
     private static final float HANDLE_RADIUS_DP = 11f;
-    /** 离边、角多近算抓住（手指比画出来的圆点大得多）。 */
     private static final float REACH_DP = 40f;
     private static final float MARGIN_DP = 32f;
 
-    /** 存了之后叫它（设置页更新那一行的值）。 */
     public interface Listener {
         void onSaved(int width, int height);
     }
@@ -75,7 +61,6 @@ public final class RearViewWindowEditor {
     private final View root;
     private final FrameView frameView;
 
-    /** 打开编辑框。已经开着就不再开第二个。 */
     public static void show(Context context, AppConfig appConfig, Listener listener) {
         if (current != null) {
             return;
@@ -86,7 +71,6 @@ public final class RearViewWindowEditor {
         }
     }
 
-    /** 开着就关掉、不存（设置页退到后台时）。 */
     public static void cancel() {
         if (current != null) {
             current.dismiss();
@@ -102,8 +86,6 @@ public final class RearViewWindowEditor {
         this.root = buildRoot();
     }
 
-    // ------------------------------------------------------------------ 窗口
-
     private boolean attach() {
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
@@ -113,10 +95,8 @@ public final class RearViewWindowEditor {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        // 照屏幕上的实际位置摆：从右往左的语言里也不镜像（ui-spec §十七）
         params.gravity = Gravity.TOP | Gravity.LEFT;
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        // 出现和收起：淡入淡出（ui-spec §十四），不放装饰动效时不放
         params.windowAnimations = com.kooo.evcam.ui.MotionPolicy.overlayWindowAnimations(root.getContext());
         try {
             windowManager.addView(root, params);
@@ -155,7 +135,6 @@ public final class RearViewWindowEditor {
         }
     }
 
-    /** 窗口能有多大照这一份算（和超级镜子窗口、{@code AppConfig.clampRearViewSize} 用的是同一份屏幕尺寸）。 */
     private DisplayMetrics displayMetrics() {
         return context.getApplicationContext().getResources().getDisplayMetrics();
     }
@@ -163,8 +142,6 @@ public final class RearViewWindowEditor {
     private int dp(float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
-
-    // ------------------------------------------------------------------ 布局：框、上面一句提示、下面取消 / 保存
 
     @SuppressLint("ViewConstructor")
     private View buildRoot() {
@@ -184,7 +161,6 @@ public final class RearViewWindowEditor {
         layout.addView(frameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 提示和按钮都在下面正中：窗口默认在右上角，放上面容易压着框
         LinearLayout bottom = new LinearLayout(context);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -233,9 +209,6 @@ public final class RearViewWindowEditor {
         return shape;
     }
 
-    // ------------------------------------------------------------------ 框
-
-    /** 画框、接手势的那一层。 */
     @SuppressLint("ViewConstructor")
     private final class FrameView extends View {
 
@@ -274,7 +247,6 @@ public final class RearViewWindowEditor {
             labelBackground.setColor(LABEL_BACKGROUND);
         }
 
-        /** 第一次排好版时把框放到窗口现在的位置（换成这一层的坐标）。 */
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
@@ -297,7 +269,6 @@ public final class RearViewWindowEditor {
             int x = appConfig.getRearViewX();
             int y = appConfig.getRearViewY();
             if (x < 0 || y < 0) {
-                // 没存过位置：窗口默认落在右上角（RearViewMirrorView#show）
                 x = metrics.widthPixels - width - 40;
                 y = 40;
             }
@@ -320,7 +291,6 @@ public final class RearViewWindowEditor {
             }
             int w = getWidth();
             int h = getHeight();
-            // 框外压暗、框内透亮：看得见框底下是什么（一开始就是窗口本身）
             canvas.drawRect(0, 0, w, frame.y, dimPaint);
             canvas.drawRect(0, frame.bottom(), w, h, dimPaint);
             canvas.drawRect(0, frame.y, frame.x, frame.bottom(), dimPaint);
@@ -349,7 +319,6 @@ public final class RearViewWindowEditor {
             float padV = dp(8);
             float labelW = textBounds.width() + 2 * padH;
             float labelH = -labelPaint.ascent() + labelPaint.descent() + 2 * padV;
-            // 框里放得下就写在正中，放不下写在框下面（贴着屏幕底就写在上面）
             float top;
             if (labelW + 2 * r <= frame.width && labelH + 2 * r <= frame.height) {
                 top = cy - labelH / 2f;
@@ -400,7 +369,6 @@ public final class RearViewWindowEditor {
                     return true;
 
                 case MotionEvent.ACTION_POINTER_UP:
-                    // 双指松开一根，这一下就到此为止：剩下那根不接着拖（不然框会跳到它底下）
                     if (pinching) {
                         pinching = false;
                         grab = RearViewFrameModel.NONE;
@@ -428,7 +396,6 @@ public final class RearViewWindowEditor {
             pinchAnchorY = clamp01((focusY - frame.y) / Math.max(1, frame.height));
         }
 
-        /** 以两指中点为锚缩放、跟着中点走（{@link RearViewTouchModel#pinch}），再收回这一层里。 */
         private void updatePinch(MotionEvent event) {
             float span = span(event);
             if (pinchStartSpan <= 0f || span <= 0f) {

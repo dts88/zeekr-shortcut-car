@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""
-Build the GitHub Release body for a given version.
-
-Takes the matching section out of CHANGELOG.md so each release shows its own
-changes instead of the same boilerplate every time, then appends the standing
-safety / attribution text.
-
-A stable version (no suffix) is introduced by its changelog section as a whole: that
-section carries its own headings, written as ### in CHANGELOG.md and promoted to ## here.
-Test builds (-alpha, -beta) list the section under "What changed".
-
-Usage:  python3 .github/scripts/release_notes.py 0.3.0-alpha > RELEASE_NOTES.md
-"""
 import io
 import os
 import re
@@ -22,7 +9,6 @@ REPO = "https://github.com/dts88/zeekr-shortcut-car"
 
 
 def changelog_section(version):
-    """Return the body of the '## [<version>]' section, or None."""
     path = "CHANGELOG.md"
     if not os.path.exists(path):
         return None
@@ -48,7 +34,6 @@ def changelog_section(version):
 
 
 def promote_headings(section):
-    """### in CHANGELOG.md (so the section parser keeps them) become ## in the release."""
     return "\n".join("## " + line[4:] if line.startswith("### ") else line
                      for line in section.split("\n"))
 

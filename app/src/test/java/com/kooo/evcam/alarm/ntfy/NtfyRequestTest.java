@@ -19,22 +19,6 @@ import java.util.Set;
 
 import com.kooo.evcam.alarm.AlertChannel;
 
-/**
- * ntfy 的请求拼得对不对 —— 纯字符串，不需要网络、不需要手机。
- *
- * <h3>钉住的三件事</h3>
- *
- * <ol>
- *   <li>话题名的形状与长度（它就是密码，短了等于没门）；</li>
- *   <li>只走 https，填错的不悄悄改发默认的服务器；</li>
- *   <li>标题、配图的说明走查询串（HTTP 头只能装 ASCII），出错说明里不留话题名。</li>
- * </ol>
- *
- * The shape of an ntfy request, tested as pure strings. Three things pinned: the topic name's shape
- * and length (it is the password, and a short one is no door), https only with no silent fallback to
- * the default server, and the title and caption travelling in the query string (a header only carries
- * ASCII) with the topic kept out of error details.
- */
 public class NtfyRequestTest {
 
     private static final String TOPIC = "zeekrsc_" + "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7d";
@@ -52,17 +36,6 @@ public class NtfyRequestTest {
         }
     }
 
-    /**
-     * 名字的来源：时刻、安装时刻、第几次、机型，任何一项变了都不该还是同一个名字。
-     *
-     * <p>随机字节每次都不同，所以这里只能钉「不同输入 → 不同输出」这个方向：五次里每一次都换一个
-     * 输入，出来的名字必须全不一样。反方向（同样的输入得到同样的名字）本来就不该成立 —— 那正是
-     * 随机字节在起作用。</p>
-     *
-     * Where the name comes from: any of the clock, the install stamp, the round or the model changing
-     * should change the name. Randomness makes each call different anyway, so this pins the direction
-     * that matters: five different inputs, five different names.
-     */
     @Test
     public void differentSeedsGiveDifferentNames() {
         long now = 1_700_000_000_000L;
@@ -75,7 +48,6 @@ public class NtfyRequestTest {
         assertTrue(seen.add(NtfyRequest.generateTopic(now, install, 1, "b")));
     }
 
-    /** 40 个字符每一位都在 ntfy 的字母表里，一位不多一位不少。 */
     @Test
     public void theTailIsExactlyFortyLegalCharacters() {
         String topic = NtfyRequest.generateTopic(1L, 0L, 1, null);
@@ -167,7 +139,6 @@ public class NtfyRequestTest {
 
     @Test
     public void errorDetailsKeepOnlyTheExceptionsName() {
-        // 异常的文字里带着主机名、IP、话题：一样都不留
         assertEquals("ConnectException", NtfySender.detail(new java.net.ConnectException(
                 "Failed to connect to ntfy.myhome.example/203.0.113.7:8443 for /" + TOPIC)));
         assertEquals("UnknownHostException", NtfySender.detail(

@@ -27,10 +27,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/**
- * 「关于与致谢」的「开源与来源」一段（项目所有者 2026-11-15）：贡献者里有 lelelolo，下面列着随应用分发的第三方开源组件和许可证。
- * 中英各一张（关于页只有这两种文字）。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,7 +42,6 @@ public class AboutShotsTest {
         shoot(Shots.DAY.replace("zh-rCN-", "en-"), "about-credits-en", "lelelolo", "Media3 ExoPlayer");
     }
 
-    /** 关于页没有阿拉伯文：阿拉伯语界面显示英文那份（同马来文；ui-text-style §5）。 */
     @Test
     public void creditsInArabicShowTheEnglishPage() {
         shoot(Shots.DAY_AR, "about-credits-ar", "lelelolo", "Media3 ExoPlayer");
@@ -72,7 +67,6 @@ public class AboutShotsTest {
         for (String text : mustContain) {
             assertTrue("少了 " + text, all.contains(text));
         }
-        // 滚到「开源与来源」那一段
         View scroller = parent;
         while (scroller != null && !(scroller instanceof ScrollView)
                 && !(scroller instanceof androidx.core.widget.NestedScrollView)) {

@@ -28,9 +28,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # 默认会装模拟器，我们只是编译 APK 用不到它；
-          # 而且它下载失败过一次（Error on ZipFile unknown archive），
-          # 白白多一个失败点。Gradle 会自行拉取真正需要的 SDK 组件。
           packages: ''
 
       - name: Set up Gradle
@@ -39,7 +36,6 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # 纯 JVM 单元测试：合成流几何拆分与相机选择逻辑
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
@@ -51,7 +47,6 @@ jobs:
           path: app/build/reports/tests/
           if-no-files-found: ignore
 
-      # 单元测试画出来的界面图（Robolectric 原生绘图）：不上车也能逐页看界面改动
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,9 +72,6 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -lh "$OUT"
 
-      # 打 tag 时自动发布 Release，车机/手机可直接下载安装
-      # Release 正文由 CHANGELOG.md 里对应版本的小节自动生成，
-      # 这样每个版本的说明就是它自己的改动，而不是每次都一样的模板。
       - name: Build release notes
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -95,10 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.apk.outputs.path }}
-          # 带后缀的（-alpha / -beta）是测试版；1.0.0 这种不带后缀的是正式版，显示为 Latest
           prerelease: ${{ contains(steps.apk.outputs.version, '-') }}
-          # 2026-09-29 起所有新版本一律不公开：建成草稿，只有仓库所有者能看到和下载
-          # 所以安装包也不存成 Actions 产物：公开仓库里任何登录的账号都能下载（项目所有者 2026-11-01）
           draft: true
           name: ${{ steps.apk.outputs.version }}
           body_path: RELEASE_NOTES.md

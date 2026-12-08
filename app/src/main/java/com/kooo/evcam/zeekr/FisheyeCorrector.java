@@ -11,33 +11,6 @@ import android.graphics.Bitmap;
 
 import com.kooo.evcam.AppLog;
 
-/**
- * 给<b>静态图片</b>做鱼眼校正：按格子切开，每一格逐像素重新映射。
- *
- * <h3>为什么是按格子切</h3>
- *
- * <p>环视照片落盘时已经拼成了 2×2（见 {@code SingleCamera.saveBitmapAsJPEG}）——
- * 一张图里装着四路，每一路各有自己的光心。整张一起校正等于把四个镜头当成一个，
- * 画面会朝图片中心塌进去。所以这里一格一格来。</p>
- *
- * <h3>为什么逐像素算，而不是像后视镜那样分片逼近</h3>
- *
- * <p>后视镜是每秒三十帧的实时画面，只能把输出切成小格、每格用一个矩阵近似
- * （见 {@link RearViewMirrorView}）。<b>照片没有这个约束</b>：一张图只算一次，
- * 那就把每个像素都老老实实算准。</p>
- *
- * <p>这件事值得做，是因为分片近似在照片上会露馅：格内是线性的，格与格之间斜率会跳一下 ——
- * 一条直线于是变成一段段折线，看着像波浪。实时画面上这点误差被运动和小窗口盖住了，
- * 静止的大图上一眼就能看见。逐像素重映射没有格子，也就没有波浪，
- * 直线该多直就多直，剩下的只有采样本身的软化。</p>
- *
- * <h3>方向</h3>
- *
- * <p>走的是<b>反向</b>映射：对输出的每个像素问「该去原图哪里取色」
- * （{@link FisheyeProjection#sourcePoint}），取回来的位置一般不在整像素上，
- * 所以做双线性采样。正向（原图这点画到哪里去）会在放大的地方留下空洞，
- * 这也是所有重映射都反着做的原因。</p>
- */
 public final class FisheyeCorrector {
 
     private static final String TAG = "FisheyeCorrector";
@@ -46,13 +19,6 @@ public final class FisheyeCorrector {
     private FisheyeCorrector() {
     }
 
-    /**
-     * 校正一张按 {@code columns × rows} 排列的合成图。
-     *
-     * @param fovDegrees 校正后画面的视野角度，和后视镜那一项是同一个含义
-     * @param projection 投影方式，见 {@link FisheyeProjection#PROJECTION_RECTILINEAR}
-     * @return 新的位图；参数不合法或中途出错时原样返回入参，宁可不校正也不能没有图
-     */
     public static Bitmap correctGrid(Bitmap source, int columns, int rows,
                                      float fovDegrees, String projection) {
         if (source == null || source.isRecycled() || columns < 1 || rows < 1) {
@@ -63,10 +29,6 @@ public final class FisheyeCorrector {
         if (cellWidth < 2 || cellHeight < 2) {
             return source;
         }
-        // 合成流的每一路都是正方形（实测 1280x1280），拼起来也是正方形。
-        // 不是正方形就说明这张图根本不是四宫格 —— 配置里的「排列」标记在座舱那几路上
-        // 也是 true（StreamSpec.grid 的默认值），信它就会把一张 3840x2160 的座舱照片
-        // 切成四块分别校正。所以这里认画面，不认标记。
         if (columns > 1 || rows > 1) {
             float ratio = (float) cellWidth / cellHeight;
             if (ratio < 0.96f || ratio > 1.04f) {
@@ -82,7 +44,6 @@ public final class FisheyeCorrector {
         try {
             corrected = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
                     Bitmap.Config.ARGB_8888);
-            // 一格的缓冲，四格轮流用：整张图两份的话峰值要翻一倍
             cell = new int[cellWidth * cellHeight];
             remapped = new int[cellWidth * cellHeight];
         } catch (OutOfMemoryError e) {
@@ -106,18 +67,11 @@ public final class FisheyeCorrector {
         return corrected;
     }
 
-    /**
-     * 一格之内的重映射。
-     *
-     * <p>取样点算出来超出本格时，{@link #sample} 会夹在边上 —— 这一步不是保险而是必须的：
-     * 合成图里四路紧挨着，越界取到的就是隔壁那个摄像头的画面。</p>
-     */
     private static void remapCell(int[] cell, int[] out, int width, int height,
                                   float fovDegrees, String projection) {
         float[] point = new float[2];
         int index = 0;
         for (int y = 0; y < height; y++) {
-            // 用像素中心，否则整幅画面会偏半个像素
             float v = (y + 0.5f) / height;
             for (int x = 0; x < width; x++, index++) {
                 float u = (x + 0.5f) / width;
@@ -128,7 +82,6 @@ public final class FisheyeCorrector {
         }
     }
 
-    /** 双线性采样，坐标夹在这一格里。 */
     private static int sample(int[] cell, int width, int height, float x, float y) {
         if (x < 0f) {
             x = 0f;
@@ -168,7 +121,6 @@ public final class FisheyeCorrector {
         return (alpha << 24) | (red << 16) | (green << 8) | blue;
     }
 
-    /** 四个邻居在某一个通道上的加权和。 */
     private static int blend(int topLeft, int topRight, int bottomLeft, int bottomRight,
                              float wTopLeft, float wTopRight, float wBottomLeft,
                              float wBottomRight, int shift) {

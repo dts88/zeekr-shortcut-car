@@ -18,15 +18,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 
-/**
- * 灵动贴什么时候开扫描、电量怎么取（{@link SmartButtons#waitToSettle}、{@link SmartButtons#startWait}、
- * {@link SmartButtons.BatteryWindow}、{@link SmartButtons.PhoneLink}、{@link ScanProbe#aboutBluetooth}）。
- */
 public class SmartButtonsListenTest {
 
     private static final long START = 1_000_000L;
 
-    /** 车主 2026-11-01：车机醒了等 10 秒，再向系统要蓝牙服务、开始扫描。 */
     @Test
     public void aWakeWaitsTenSeconds() {
         assertEquals(10_000L, SmartButtons.SETTLE_MS);
@@ -36,19 +31,16 @@ public class SmartButtonsListenTest {
         assertFalse(SmartButtons.waitToSettle(settled, settled, false));
     }
 
-    /** 人就在设置页上绑定：不等。 */
     @Test
     public void bindingDoesNotWait() {
         assertFalse(SmartButtons.waitToSettle(START, START + SmartButtons.SETTLE_MS, true));
     }
 
-    /** 没睡过就不用等：进程刚起来。 */
     @Test
     public void withoutAWakeThereIsNoWait() {
         assertFalse(SmartButtons.waitToSettle(START, 0, false));
     }
 
-    /** 安卓 12 一个 uid 30 秒里开扫描超过 5 次会被悄悄拒，容器里别的应用也算：我们 30 秒最多开 3 次。 */
     @Test
     public void atMostThreeStartsInThirtySeconds() {
         assertEquals(3, SmartButtons.MAX_STARTS);
@@ -58,14 +50,12 @@ public class SmartButtonsListenTest {
         assertEquals(28_000L, SmartButtons.startWait(Arrays.asList(START - 2_000, START - 1_500, START - 1_000), START));
     }
 
-    /** 早过了这一阵的那几次不算：等到最早那一次过 30 秒就能开。 */
     @Test
     public void oldStartsDoNotCount() {
         assertEquals(0, SmartButtons.startWait(Arrays.asList(START - 31_000, START - 2_000, START - 1_000), START));
         assertEquals(1, SmartButtons.startWait(Arrays.asList(START - 29_999, START - 2_000, START - 1_000), START));
     }
 
-    /** 连着时按键那一下电量会掉到 0 / 25（Lab 3.5.3 车上）：取 10 秒里最高的；过了 10 秒的不算。 */
     @Test
     public void batteryIsTheHighestOfTheLastTenSeconds() {
         SmartButtons.BatteryWindow window = new SmartButtons.BatteryWindow();
@@ -80,20 +70,17 @@ public class SmartButtonsListenTest {
     private static final String OTHER = "AA:BB:CC:DD:EE:FF";
     private static final int BOTH = SmartButtons.LINK_CALLS | SmartButtons.LINK_AUDIO;
 
-    /** 车机的蓝牙搜索停了以后 200 毫秒重开一次扫描。 */
     @Test
     public void relistenTwoHundredMillisecondsAfterDiscoveryStops() {
         assertEquals(200L, SmartButtons.DISCOVERY_SETTLE_MS);
     }
 
-    /** 扫描开满 25 分钟重开一次，赶在安卓 30 分钟降级之前。 */
     @Test
     public void renewBeforeAndroidDowngradesAfterThirtyMinutes() {
         assertEquals(25 * 60_000L, SmartButtons.RENEW_MS);
         assertTrue(SmartButtons.RENEW_MS < 30 * 60_000L);
     }
 
-    /** 手机跟车机的蓝牙：这次连着的设备里有上次没连着的才算连上（连之前会取消搜索）；电话、音乐变了、断开的、读不到的不算。 */
     @Test
     public void phoneLinkJoinsAreSeen() {
         assertTrue(joined(link(0), link(0, PHONE)));
@@ -117,7 +104,6 @@ public class SmartButtonsListenTest {
         assertEquals("?, connected ?", devicesUnread(-1).words());
     }
 
-    /** 黑匣子只在变了的时候记：一样的连接算相等，设备的先后不算。 */
     @Test
     public void samePhoneLinkIsEqual() {
         assertEquals(link(BOTH, PHONE, OTHER), link(BOTH, OTHER, PHONE));

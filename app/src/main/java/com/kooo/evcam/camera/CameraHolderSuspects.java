@@ -35,50 +35,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * 别的程序占用 / 放开相机的那一刻，前后几秒里哪些应用起停了前台服务、切了前后台 —— 占用相机的嫌疑应用。
- *
- * <h3>为什么看这两样</h3>
- *
- * <p>相机服务只说「相机 N 被占用 / 空出来了」，不说是谁（{@link CameraAvailabilityWatch}）。
- * Android 11 起应用在后台用相机必须先起前台服务，所以拿相机的那个应用多半在那一刻前后起了前台服务，
- * 或者自己切到了前台；放开时反过来。使用情况访问（{@link UsageStatsManager}）查得到这两类事件。</p>
- *
- * <p><b>只是嫌疑，不是定论</b>：同一时刻起停前台服务、切前后台的可能另有其人；不走应用这一层的占用
- * （车机自己的服务、相机服务里的残留）根本不会出现在这里。黑匣子那一行写明「不是定论」。</p>
- *
- * <h3>规则（项目所有者 2026-10-07 定）</h3>
- *
- * <ul>
- *   <li>开发者选项里的开关，默认关（{@link AppConfig#isCameraHolderSuspectsEnabled}）；关着什么都不做；</li>
- *   <li>窗口是那一刻之前 {@link #BEFORE_MS} 到之后 {@link #AFTER_MS}，我们自己不算；</li>
- *   <li>「之后」那几秒的事件在回调那一刻还没发生，所以过 {@link #QUERY_DELAY_MS} 再查，
- *       在自己的后台线程上查 —— 不在主线程（回调在那里），也不在相机线程；每次争用写一行；</li>
- *   <li>没授权使用情况访问：每 {@link #NO_ACCESS_NOTE_MS} 最多提示一行；</li>
- *   <li>本进程里每一路查到过谁、几次，留在内存里给诊断报告 2.3.1（有上限）。</li>
- * </ul>
- *
- * <p>只记，不改任何行为。</p>
- */
 public final class CameraHolderSuspects {
 
     private static final String TAG = "CameraHolderSuspects";
 
-    /** 往前看多久：别的应用一般先起前台服务（或切到前台），再开相机。 */
     static final long BEFORE_MS = 10_000L;
-    /** 往后看多久：相机服务的通知可能比那个应用自己的事件先到。 */
     static final long AFTER_MS = 3_000L;
-    /** 那一刻过去多久再查：「之后」那几秒过完，再给系统一点时间把事件记下。 */
     static final long QUERY_DELAY_MS = AFTER_MS + 2_000L;
-    /** 一行最多列几条，多出来的只写个数。 */
     static final int MAX_LISTED = 6;
-    /** 没授权时多久最多提示一行。 */
     static final long NO_ACCESS_NOTE_MS = 30 * 60 * 1000L;
-    /** 诊断报告的汇总：每一路最多记多少个不同的应用、最多记几路（内存有界）。 */
     static final int MAX_PACKAGES_PER_CAMERA = 32;
     static final int MAX_CAMERAS = 8;
 
-    /** 事件种类，也是 {@link #describe} 里种类叫法的下标。 */
     static final int FGS_START = 0;
     static final int FGS_STOP = 1;
     static final int TO_FOREGROUND = 2;
@@ -86,24 +54,16 @@ public final class CameraHolderSuspects {
 
     private static final Object LOCK = new Object();
     private static volatile Context appContext;
-    /** 懒建：开关开着、真有争用时才起这条线程。 */
     private static Handler worker;
-    /** 上一次提示「未授权」的时刻（开机起算），只在 {@link #worker} 上读写。 */
     private static long lastNoAccessNoteAt = -1;
-    /** 相机编号 → 汇总，按编号排。由 {@link #LOCK} 保护。 */
     private static final Map<String, Tally> TALLY = new TreeMap<>();
 
     private CameraHolderSuspects() {
     }
 
-    // ================================================================= 纯规则
-
-    /** 一条使用情况事件里用得着的三样。 */
     static final class Event {
         final String pkg;
-        /** {@link UsageEvents.Event} 的类型。 */
         final int type;
-        /** 墙上时间（毫秒）。 */
         final long atMs;
 
         Event(String pkg, int type, long atMs) {
@@ -113,7 +73,6 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /** 一个嫌疑：哪个应用、做了什么、比那一刻早（负）或晚（正）多少毫秒。 */
     static final class Suspect {
         final String pkg;
         final int kind;
@@ -126,7 +85,6 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /** 使用情况事件的类型 → 种类；不关心的返回 -1。切到前台 / 后台就是 API 29 前的 MOVE_TO_FOREGROUND / BACKGROUND。 */
     static int kindOf(int usageEventType) {
         switch (usageEventType) {
             case UsageEvents.Event.FOREGROUND_SERVICE_START:
@@ -142,11 +100,6 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /**
-     * 纯规则：窗口内（那一刻之前 {@link #BEFORE_MS} 到之后 {@link #AFTER_MS}，含两端）关心的事件，
-     * 去掉我们自己；同一个应用的同一种事件只留离那一刻最近的一条（来回切的不刷屏）；
-     * 按离那一刻的远近排，一样近的之前的先列。
-     */
     static List<Suspect> find(List<Event> events, long atMs, String ownPackage) {
         Map<String, Suspect> closest = new LinkedHashMap<>();
         for (Event e : events) {
@@ -180,13 +133,6 @@ public final class CameraHolderSuspects {
         return out;
     }
 
-    /**
-     * 一行：{@code com.x.y <种类> -1.2 s；com.a.b <种类> +0.4 s}，最多列 {@link #MAX_LISTED} 条，
-     * 多出来的写 {@code …+N}。
-     *
-     * @param kindNames 种类的叫法，按 {@link #FGS_START}、{@link #FGS_STOP}、{@link #TO_FOREGROUND}、
-     *                  {@link #TO_BACKGROUND} 的顺序。只进黑匣子，由记黑匣子的那一句给
-     */
     static String describe(List<Suspect> suspects, String... kindNames) {
         StringBuilder sb = new StringBuilder();
         int listed = Math.min(suspects.size(), MAX_LISTED);
@@ -203,18 +149,15 @@ public final class CameraHolderSuspects {
         return sb.toString();
     }
 
-    /** 带正负号、一位小数的秒：-1.2 s、+0.4 s。 */
     static String seconds(long offsetMs) {
         return String.format(Locale.US, "%+.1f s", offsetMs / 1000.0);
     }
 
-    /** 一路相机在本进程里查过几次、每个嫌疑应用出现在其中几次。诊断报告 2.3.1 用；应用个数有上限。 */
     public static final class Tally {
         private int lookups;
         private int dropped;
         private final Map<String, Integer> packages = new HashMap<>();
 
-        /** 记一次查询的结果：同一个应用在这一次里不管出现几条，只算一次。 */
         void add(List<Suspect> found) {
             lookups++;
             Set<String> seen = new LinkedHashSet<>();
@@ -241,17 +184,14 @@ public final class CameraHolderSuspects {
             return c;
         }
 
-        /** 查了几次（每次争用一次，未授权和查询失败的不算）。 */
         public int lookups() {
             return lookups;
         }
 
-        /** 超出 {@link #MAX_PACKAGES_PER_CAMERA} 没记进来的次数。 */
         public int dropped() {
             return dropped;
         }
 
-        /** 应用 → 次数，次数多的在前，一样多的按包名。 */
         public List<Map.Entry<String, Integer>> ranked() {
             List<Map.Entry<String, Integer>> out = new ArrayList<>(packages.entrySet());
             Collections.sort(out, (a, b) -> {
@@ -262,16 +202,12 @@ public final class CameraHolderSuspects {
         }
     }
 
-    // ================================================================= 接上相机服务
-
-    /** 开始听相机可用性的时候接上（{@link CameraAvailabilityWatch#start}）。 */
     static void attach(Context context) {
         if (context != null) {
             appContext = context.getApplicationContext();
         }
     }
 
-    /** 开关此刻开着没有（开发者选项关着时按关算）。 */
     public static boolean isEnabled(Context context) {
         try {
             return context != null && new AppConfig(context).isCameraHolderSuspectsEnabled();
@@ -281,7 +217,6 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /** 使用情况访问授权了没有。权限页、诊断报告、这里查询前都问它。 */
     public static boolean hasUsageAccess(Context context) {
         try {
             AppOpsManager appOps = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
@@ -291,7 +226,6 @@ public final class CameraHolderSuspects {
             int mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
                     Process.myUid(), context.getPackageName());
             if (mode == AppOpsManager.MODE_DEFAULT) {
-                // 没单独设过：按权限本身算（有的 ROM 走这条）
                 return context.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS)
                         == PackageManager.PERMISSION_GRANTED;
             }
@@ -301,20 +235,10 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /**
-     * 别的程序刚占用（{@code taken}）或放开了相机 {@code cameraId}。
-     *
-     * <p>开关关着什么都不做。开着就记下此刻，过 {@link #QUERY_DELAY_MS} 在自己的线程上查、写一行；
-     * 调用的地方（主线程上的相机服务回调）不等。</p>
-     */
     static void lookAround(String cameraId, boolean taken) {
         lookAround(cameraId, taken, System.currentTimeMillis());
     }
 
-    /**
-     * 同上，但「那一刻」由调用方给（墙上时间）：被拿走要等那一次关设备关完才认得出（5–8 秒，2026-10-10），
-     * 窗口得按丢的那一刻摆，不按认出来的时候。
-     */
     static void lookAround(String cameraId, boolean taken, long atMs) {
         Context app = appContext;
         if (app == null || !isEnabled(app)) {
@@ -325,7 +249,6 @@ public final class CameraHolderSuspects {
                 try {
                     report(app, cameraId, taken, atMs);
                 } catch (Throwable t) {
-                    // 只是一条线索，出什么错都不能把进程带走
                     AppLog.w(TAG, "report: " + t);
                 }
             }, QUERY_DELAY_MS);
@@ -345,11 +268,10 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /** 在 {@link #worker} 上：查那段时间的事件，写一行。 */
     private static void report(Context app, String cameraId, boolean taken, long atMs) {
         boolean granted = hasUsageAccess(app);
         if (granted) {
-            lastNoAccessNoteAt = -1;  // 授权后又被收回的话，下一次立刻提示
+            lastNoAccessNoteAt = -1;
         } else {
             long now = SystemClock.elapsedRealtime();
             if (lastNoAccessNoteAt >= 0 && now - lastNoAccessNoteAt < NO_ACCESS_NOTE_MS) {
@@ -376,7 +298,6 @@ public final class CameraHolderSuspects {
                 : describe(found, "前台服务启动", "前台服务停止", "切到前台", "切到后台")));
     }
 
-    /** 这段时间（墙上时间，含头不含尾）里关心的那几类事件。 */
     private static List<Event> query(Context app, long beginMs, long endMs) {
         List<Event> out = new ArrayList<>();
         UsageStatsManager usm = (UsageStatsManager) app.getSystemService(Context.USAGE_STATS_SERVICE);
@@ -411,7 +332,6 @@ public final class CameraHolderSuspects {
         }
     }
 
-    /** 本进程里每一路的汇总（拷贝），按相机编号排。诊断报告用。 */
     public static Map<String, Tally> tally() {
         Map<String, Tally> out = new TreeMap<>();
         synchronized (LOCK) {

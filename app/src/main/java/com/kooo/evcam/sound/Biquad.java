@@ -7,7 +7,6 @@
 
 package com.kooo.evcam.sound;
 
-/** 二阶滤波器（RBJ 公式，转置直接 II 型）：两种合成器共用。 */
 final class Biquad {
     private float b0 = 1f;
     private float b1;
@@ -23,7 +22,6 @@ final class Biquad {
         return b;
     }
 
-    /** 峰值，改系数不清状态：共振峰跟着排气温度走的时候用（{@link TurboFourVoice}）。 */
     void setPeaking(float hz, float db, float q, float rate) {
         double a = Math.pow(10.0, db / 40.0);
         double w0 = 2.0 * Math.PI * hz / rate;
@@ -49,7 +47,6 @@ final class Biquad {
         return b;
     }
 
-    /** 低频搁架（斜率 1）：{@code hz} 以下多 {@code db}。 */
     static Biquad lowShelf(float hz, float db, float rate) {
         Biquad b = new Biquad();
         double a = Math.pow(10.0, db / 40.0);
@@ -63,14 +60,12 @@ final class Biquad {
         return b;
     }
 
-    /** 带通：中心频率处增益 1（0 dB）。 */
     static Biquad bandpass(float hz, float q, float rate) {
         Biquad b = new Biquad();
         b.setBandpass(hz, q, rate);
         return b;
     }
 
-    /** 带通（中心频率处增益 1），改系数不清状态：中心频率跟着转速走的时候用。 */
     void setBandpass(float hz, float q, float rate) {
         double w0 = 2.0 * Math.PI * Math.min(hz, rate * 0.45f) / rate;
         double alpha = Math.sin(w0) / (2.0 * q);

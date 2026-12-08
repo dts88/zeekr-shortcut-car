@@ -21,7 +21,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** 自动化的存取（{@link RuleStore}）和一条规则的几个判断。JSON 要真的实现，所以跑在 Robolectric 上。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class RuleStoreTest {
@@ -104,7 +103,6 @@ public class RuleStoreTest {
         assertTrue("范围外的值整条不要", RuleStore.parse(json).isEmpty());
     }
 
-    /** 读不懂的那一条整条不要：少了一个条件的规则会在不该做的时候做。 */
     @Test
     public void unreadableRulesAreDroppedWhole() {
         String json = "["
@@ -129,7 +127,6 @@ public class RuleStoreTest {
         assertTrue(RuleStore.parse("not json").isEmpty());
     }
 
-    /** 结束时恢复：勾了才恢复；关掉安全功能的不管勾没勾都恢复。没有「离车」触发（人下车以后不写车），存着的也读不进来。 */
     @Test
     public void safetyOffAlwaysRestores() {
         Rule unticked = new Rule("a", null, true, Trigger.gear("R"), Collections.emptyList(),

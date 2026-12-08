@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  抽屉头：平铺，不用渐变 —— 车机系统的面板都是平的，层次靠明度和留白。
-  三个 id（nav_header_title / subtitle / version）MainActivity 会去填，保留。
-
-  名字下面那行小字是<b>另一种语言的应用名</b>：中文界面下写 Zeekr Shortcut，
-  其它语言下写极氪即刻 —— 两个名字都在用，两个都摆出来，谁提起哪个都能对上号。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"

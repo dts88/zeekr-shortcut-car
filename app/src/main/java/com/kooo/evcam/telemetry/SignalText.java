@@ -13,15 +13,11 @@ import com.kooo.evcam.R;
 
 import java.util.Locale;
 
-/**
- * 信号的值写成人话。车辆信号页和信息条上的文字格用的是这一份 —— 两处写的一样。
- */
 public final class SignalText {
 
     private SignalText() {
     }
 
-    /** 归一后的值（{@link Signal#decode}）→ 字；没数据是「—」。 */
     public static String text(Context ctx, Signal s, Object v) {
         if (v == null) {
             return ctx.getString(R.string.vi_v_none);
@@ -40,7 +36,6 @@ public final class SignalText {
             case POPUP:
                 return pick(ctx, v, R.string.vi_v_shown, R.string.vi_v_hidden);
             case SCREEN:
-                // 屏幕说熄屏 / 亮屏（术语表），不说开 / 关：「中控屏：开」读起来是亮着，实际 1 是黑了
                 return pick(ctx, v, R.string.vi_v_screen_off, R.string.vi_v_screen_on);
             case MIRROR_DIP: {
                 int code = v instanceof Integer ? (Integer) v : -1;
@@ -142,7 +137,6 @@ public final class SignalText {
         }
     }
 
-    /** 经纬度那一项：「纬度, 经度」，没定位是「—」。 */
     public static String position(Context ctx, Double latitude, Double longitude) {
         if (latitude == null || longitude == null) {
             return ctx.getString(R.string.vi_v_none);

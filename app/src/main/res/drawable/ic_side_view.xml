@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ic_side_view：盲区画面（车外后视镜的样子）。统一图标集（24dp 网格、线宽 1.7、圆头）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

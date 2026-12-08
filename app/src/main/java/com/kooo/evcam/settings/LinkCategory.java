@@ -19,10 +19,6 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.kooo.evcam.R;
 
-/**
- * 组名那一行的右边带一个入口的组（ui-spec §三「组名右边的入口」）：不改设置、只是去看说明的（超级镜子的「使用指南」）
- * 放在这里，不占一行。组名可以不写（这一组就是这一页的头几行），入口照样在右边。
- */
 public class LinkCategory extends PreferenceCategory implements PreferenceRows.OwnLayout {
 
     private CharSequence link;
@@ -33,7 +29,6 @@ public class LinkCategory extends PreferenceCategory implements PreferenceRows.O
         setLayoutResource(R.layout.pref_category_link);
     }
 
-    /** 右边那个入口写什么、点了做什么。 */
     void setLink(CharSequence text, Runnable action) {
         link = text;
         onLink = action;

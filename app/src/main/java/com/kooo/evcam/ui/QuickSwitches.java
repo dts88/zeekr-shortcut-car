@@ -28,18 +28,6 @@ import com.kooo.evcam.WakeUpHelper;
 import com.kooo.evcam.overlay.OverlayCoordinator;
 import com.kooo.evcam.settings.SettingsRegistry;
 
-/**
- * 主界面动作栏上的四块开关（ui-spec §十三）：超级镜子、盲区画面、模拟声浪、鱼眼校正。4.0.0 是六块，
- * 「悬浮按钮」「灵动贴」两块项目所有者 2026-11-13 定删掉（它们的开关在「设置 → 按键」）。
- * 每块上面是名字，下面一行是现在的状态，右上角一个点（开着是能量色）；点一下就开、关。
- *
- * <p>这几样原来分在三处：抽屉里一行开关、动作栏上一个临时的「鱼眼校正」键、其余只在设置里。放到动作栏是因为它在驾驶座一侧，
- * 伸手就到。它们只是设置里那几个开关的另一个入口：值是同一份（{@link AppConfig}），开、关走的也是同一条路
- * （{@link OverlayCoordinator}：没有悬浮窗权限时不拨上去，去要权限）。</p>
- *
- * <p>点击和显示都在这个控件自己身上，所在的界面不用接线：放进布局就能用。看得见时听那几项设置，别处（设置页、悬浮按钮、灵动贴）
- * 改了这里跟着变。</p>
- */
 public class QuickSwitches extends LinearLayout {
 
     private static final int MIRROR = 0;
@@ -54,7 +42,6 @@ public class QuickSwitches extends LinearLayout {
     private final TextView[] states = new TextView[NAMES.length];
     private final View[] leds = new View[NAMES.length];
     private final View[] tiles = new View[NAMES.length];
-    /** 拿住它：SharedPreferences 只弱引用监听器。 */
     private SharedPreferences.OnSharedPreferenceChangeListener listener;
 
     public QuickSwitches(Context context) {
@@ -148,7 +135,6 @@ public class QuickSwitches extends LinearLayout {
         refresh();
     }
 
-    /** 悬浮窗类的开关没开成（没有悬浮窗权限）：提示一句、去要权限，这一块停在原位。 */
     private boolean overlay(boolean applied) {
         if (!applied) {
             Toast.makeText(getContext(), R.string.msg_need_overlay, Toast.LENGTH_SHORT).show();
@@ -157,7 +143,6 @@ public class QuickSwitches extends LinearLayout {
         return applied;
     }
 
-    /** 每块照实际状态写：下面那一行字、右上角的点。 */
     private void refresh() {
         boolean mirror = config.isRearViewEnabled();
         show(MIRROR, mirror, mirror ? SettingsRegistry.REARVIEW_VIEWS.label(getContext(), config.getRearViewViews().key)
@@ -169,7 +154,6 @@ public class QuickSwitches extends LinearLayout {
         show(FISHEYE, config.isFisheyeCorrection(), null);
     }
 
-    /** @param text 状态那一行写什么；null 就写「开」「关」 */
     private void show(int which, boolean on, CharSequence text) {
         states[which].setText(text != null ? text : getContext().getString(on ? R.string.quick_on : R.string.quick_off));
         leds[which].setBackgroundTintList(ColorStateList.valueOf(

@@ -29,35 +29,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 去 GitHub Releases 问一句「有没有更新」，有就把 APK 拉回来。
- *
- * <h3>为什么不用 /releases/latest</h3>
- *
- * <p>那个接口<b>只认正式版</b>，会把预发布版全部跳过。本项目目前发的是 beta
- * 预发布，用它会永远返回 404 —— 表现就是「永远没有更新」。
- * 所以这里拉列表，自己挑。</p>
- *
- * <h3>默认只推 beta 与正式版</h3>
- *
- * <p>alpha 是开发过程中随手发的，数量多、稳定性没有保证 ——
- * 不该不问一声就推给一台正在用的车机。判断在 {@link VersionName#isBetaOrRelease}。
- * 设置里关掉「接收 Beta 版」时只推正式版（{@link VersionName#isRelease}）；打开「接收 Alpha 版」
- * （项目所有者 2026-10-23，默认关，只在 Beta 也开着时算数）时连 alpha 一起推（{@link VersionName#isAlphaBetaOrRelease}）。</p>
- *
- * <h3>只在用户点了才出网</h3>
- *
- * <p>应用自己从不主动出网：这里只在用户点「检查更新」时发生（另外两处也是用户点了才发：分享码的「分享到 zeekr.autos」、
- * 开发者选项的「限速数据」），去的是 {@code api.github.com} 和
- * GitHub 的下载域名，不带任何设备信息，也不上传任何东西。
- * 只走 https；下载回来的 APK 要和 GitHub 给的 sha256、大小对上才算数（{@link DownloadIntegrity}）。</p>
- */
 public final class GithubReleases {
 
-    /**
-     * 能说清原因的失败。界面按当前语言显示 {@link #messageRes}，日志里是英文原文。
-     * 说不清的（网络层自己抛的）仍是普通的 IOException。
-     */
     public static final class Failure extends IOException {
         public final int messageRes;
         public final Object[] args;
@@ -81,39 +54,28 @@ public final class GithubReleases {
     private static final String LIST_URL =
             "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases?per_page=20";
 
-    /** GitHub 要求带 User-Agent，不带会直接 403。 */
     private static final String USER_AGENT = "ZeekrShortcut-UpdateCheck";
 
     private static final int CONNECT_TIMEOUT_MS = 10000;
     private static final int READ_TIMEOUT_MS = 20000;
 
-    /** 响应体最大只收这么多，防止对面给一个没完没了的流把内存吃光。 */
     private static final int MAX_JSON_BYTES = 2 * 1024 * 1024;
 
-    /** APK 的大小上限。本应用约 16 MB，留足余量，超过就当作不对劲。 */
     private static final long MAX_APK_BYTES = 200L * 1024 * 1024;
 
-    /** 跳转最多跟几次（{@link #open}）。 */
     private static final int MAX_REDIRECTS = 5;
 
     private GithubReleases() {
     }
 
-    /** 一个可安装的版本。 */
     public static final class Release {
         public final String tagName;
         public final String apkName;
         public final String apkUrl;
         public final long apkBytes;
-        /** GitHub 给这个附件算的摘要（「sha256:」加十六进制）；没给时是空串或 "null"，下载时当失败（{@link DownloadIntegrity#expected}）。 */
         public final String apkDigest;
         public final String pageUrl;
-        /** 发布页上的说明原文（Markdown）。 */
         public final String body;
-        /**
-         * 给对话框看的更新内容：从手上这版到这一版之间每个会被推送的版本的改动，
-         * 已整理成纯文本（见 {@link ReleaseNotes}）。没有时是空字符串。
-         */
         public final String notes;
 
         Release(String tagName, String apkName, String apkUrl, long apkBytes, String apkDigest, String pageUrl,
@@ -133,24 +95,10 @@ public final class GithubReleases {
         }
     }
 
-    /** 下载进度。{@code total} 为 0 表示对面没给长度。 */
     public interface ProgressListener {
         void onProgress(long downloadedBytes, long totalBytes);
     }
 
-    /**
-     * 取版本号最大的那个非草稿版本，并带上从手上这版到它之间的更新内容。
-     *
-     * <p>更新内容不只取最新那一版：跳过了几个版本的人，想知道的是「装上之后和现在比多了什么」，
-     * 所以把中间每个会被推送的版本都列出来（不推的那几档也就不列）。
-     * 发布列表本来就是一次请求拿全的，不多花一次网络。</p>
-     *
-     * @param includeBeta    true：beta 和正式版都算；false：只算正式版
-     * @param includeAlpha   true：alpha 也算（只在 includeBeta 也是 true 时有用 —— 一档比一档新，要 alpha 先得要 beta）
-     * @param currentVersion 手上这一版的版本名，用来挑出「比它新」的那几个
-     * @return 没有符合条件、且带 APK 的版本时返回 null
-     * @throws IOException 网络或解析出错
-     */
     public static Release fetchLatest(boolean includeBeta, boolean includeAlpha, String currentVersion)
             throws IOException {
         String body = getText(LIST_URL);
@@ -161,7 +109,6 @@ public final class GithubReleases {
             for (int i = 0; i < releases.length(); i++) {
                 JSONObject release = releases.optJSONObject(i);
                 if (release == null || release.optBoolean("draft", false)) {
-                    // 草稿是不该被公众看到的版本
                     continue;
                 }
                 Release candidate = toRelease(release);
@@ -172,8 +119,6 @@ public final class GithubReleases {
                         : includeAlpha ? VersionName.isAlphaBetaOrRelease(candidate.tagName)
                         : VersionName.isBetaOrRelease(candidate.tagName);
                 if (!eligible) {
-                    // alpha 默认不推：那是开发过程里随手发的，不该不问一声就盖到一台在用的车机上。
-                    // 关了「接收 Beta 版」时 beta、alpha 都不推
                     continue;
                 }
                 if (best == null || VersionName.compare(candidate.tagName, best.tagName) > 0) {
@@ -191,7 +136,6 @@ public final class GithubReleases {
         if (best == null) {
             return null;
         }
-        // 新的在前：对话框里最先看到的应该是马上要装上的那一版
         Collections.sort(newer, (a, b) -> VersionName.compare(b.tagName, a.tagName));
         List<ReleaseNotes.Entry> entries = new ArrayList<>();
         for (Release release : newer) {
@@ -200,7 +144,6 @@ public final class GithubReleases {
         return best.withNotes(ReleaseNotes.combine(entries));
     }
 
-    /** 挑出这个版本里的 APK 附件；没有就返回 null。 */
     private static Release toRelease(JSONObject release) {
         JSONArray assets = release.optJSONArray("assets");
         if (assets == null) {
@@ -228,15 +171,6 @@ public final class GithubReleases {
         return null;
     }
 
-    /**
-     * 把 APK 下载到指定文件。
-     *
-     * <p>边收边算 sha256，收完大小和 sha256 都要和 GitHub 给的对上（{@link DownloadIntegrity}）；
-     * GitHub 没给 sha256 的不下载。</p>
-     *
-     * <p>失败时会把没下完的残件删掉 —— 留着一个半截的 APK，下次装的时候
-     * 只会得到一句莫名其妙的「解析包时出现问题」。</p>
-     */
     public static void download(Release release, File target, ProgressListener listener)
             throws IOException {
         String expected;
@@ -292,7 +226,6 @@ public final class GithubReleases {
             }
             AppLog.d(TAG, "已下载 " + release.apkName + "（" + done + " 字节）");
         } catch (IOException e) {
-            // 残件必须删掉
             if (target.exists() && !target.delete()) {
                 AppLog.w(TAG, "残留的下载文件删不掉: " + target);
             }
@@ -327,10 +260,6 @@ public final class GithubReleases {
         }
     }
 
-    /**
-     * 发一个 GET。跳转自己跟（GitHub 的下载链接会跳到存储域名）：每一跳都要是 https（{@link DownloadIntegrity#https}），
-     * 最多 {@link #MAX_REDIRECTS} 次。
-     */
     private static HttpURLConnection open(String url) throws IOException {
         URL next = DownloadIntegrity.https(url);
         for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
@@ -349,7 +278,6 @@ public final class GithubReleases {
                 if (location == null) {
                     throw new IOException("Redirect without Location");
                 }
-                // Location 可能是相对路径：照这一跳的地址解析
                 next = DownloadIntegrity.https(new URL(next, location).toString());
             } catch (IOException e) {
                 connection.disconnect();

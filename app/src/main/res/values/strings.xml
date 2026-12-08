@@ -1,12 +1,7 @@
 <resources>
-    <!--
-      应用名：装在车机上的这一份，本身就是车机版，桌面图标、抽屉标题、通知里不用再重复一遍。
-      app_name_full 才带「（车机版）」—— 关于页、诊断报告这种要跟以后的 iOS 版区分开的地方用它。
-    -->
     <string name="app_name">极氪即刻</string>
     <string name="app_name_full">极氪即刻（车机版）</string>
 
-    <!-- 极氪合成流模式 -->
     <string name="zeekr_lane_front">前</string>
     <string name="zeekr_lane_back">后</string>
     <string name="zeekr_lane_left">左</string>
@@ -14,10 +9,8 @@
     <string name="zeekr_composite_not_found">未找到环视合成流，此车机可能不受支持</string>
     <string name="msg_no_camera_available">未找到可用的摄像头</string>
 
-    <!-- 关于页面 -->
     <string name="about_title">关于与致谢</string>
 
-    <!-- 设置界面 -->
     <string name="set_back_to_recording">返回主界面</string>
     <string name="set_check_update_title">检查更新</string>
     <string name="set_check_update_summary">当前版本 %1$s</string>
@@ -25,7 +18,6 @@
     <string name="upd_none_release">未找到可安装的正式版</string>
     <string name="set_section_recording">录制</string>
     <string name="set_section_storage">存储</string>
-    <!-- 设置页里的分组标题（项目所有者 2026-10-19） -->
     <string name="set_group_auto_record">自动录制</string>
     <string name="set_group_window">窗口</string>
     <string name="set_group_appearance">外观</string>
@@ -52,7 +44,6 @@
     <string name="opt_rearview_switch_swipe">滑动切换</string>
     <string name="opt_rearview_switch_tap">点按切换</string>
     <string name="set_rearview_button_mode_summary">点击上、下、左、右区域分别切换到前、后、左、右画面；「超级镜子」为「前后」或「后视 + 后座舱」时只分上下两半，下半为后视</string>
-    <!-- 超级镜子、盲区画面那一行的第一段（开关合进分段，2026-11-11）：名字是项目所有者定的 -->
     <string name="opt_off">关闭</string>
     <string name="opt_views_four">四向</string>
     <string name="opt_views_front_rear">前后</string>
@@ -68,7 +59,6 @@
     <string name="dlg_rearview_reset_title">重置窗口与画面？</string>
     <string name="rearview_editor_hint">拖动边或角调整宽度和高度，也可以双指缩放。拖动框内可以移动，位置不保存。</string>
     <string name="set_rearview_guide_title">使用指南</string>
-    <!-- 盲区画面（超级镜子分区里的一组，和超级镜子各管各的）：文字 2026-10-17 项目所有者批准 -->
     <string name="set_side_view_title">盲区画面</string>
     <string name="set_side_view_summary">按所选情境在屏幕该侧显示侧方摄像头画面</string>
     <string name="set_side_view_min_speed_title">最低车速</string>
@@ -81,7 +71,6 @@
     <string name="opt_side_view_target_cluster">仪表</string>
     <string name="opt_side_view_target_center_cluster">中控屏和仪表</string>
     <string name="set_group_side_view_hud">HUD 画面</string>
-    <!-- 盲区画面那一行除「关闭」外的三段（情境，2026-11-09）：名字是项目所有者定的 -->
     <string name="opt_side_view_mode_full">丰富</string>
     <string name="opt_side_view_mode_standard">标准</string>
     <string name="opt_side_view_mode_minimal">简洁</string>
@@ -118,10 +107,6 @@
     <string name="preview_paused">画面已停止</string>
     <string name="mirror_resume_busy">摄像头被占用，暂时无法打开</string>
     <string name="mirror_resume_failed">无法打开摄像头：%1$s</string>
-    <!--
-      贴边收起后那条窄边上的字。三个语言都是同一串英文：那里只有 72px 宽，
-      放的是应用在车上的「标记」而不是一句话，换成别的语言反而认不出来了。
-    -->
     <string name="mirror_dock_label">Super mirror</string>
     <string name="rearview_guide_page">使用指南第 %1$d 张，共 %2$d 张</string>
     <string name="set_floating_alpha_title">按钮透明度</string>
@@ -141,7 +126,6 @@
     <string name="floating_action_toggle_drive_sound">开启 / 关闭模拟声浪</string>
     <string name="floating_action_play_outside_voice">车外喇叭播放礼让语音</string>
     <string name="msg_outside_voice_failed">车外喇叭没有播放</string>
-    <!-- 灵动贴（试验性，2026-10-30 项目所有者批准，button.SmartButtons） -->
     <string name="dlg_smart_button_bind_connecting">正在连接灵动贴…</string>
     <string name="smart_button_name">灵动贴 %1$s</string>
     <string name="set_smart_button_label">名称 / 位置</string>
@@ -157,7 +141,6 @@
     <string name="smart_button_action_drive_down">驾驶模式向下</string>
     <string name="smart_button_action_gear_up">升挡（模拟声浪）</string>
     <string name="smart_button_action_gear_down">降挡（模拟声浪）</string>
-    <!-- 灵动贴的动作分组和 2026-11-05 加的动作（项目所有者当天批准） -->
     <string name="smart_button_group_app">应用功能</string>
     <string name="smart_button_group_drive">驾驶</string>
     <string name="smart_button_group_media">语音与媒体</string>
@@ -343,14 +326,8 @@
     <string name="set_auto_start_summary">车机重启或应用被系统关闭后自动重新启动，上车时恢复已开启的功能。关闭后不再自动启动。</string>
     <string name="set_auto_record_title">启动自动录制</string>
     <string name="set_auto_record_summary">应用启动时自动开始录制，因熄屏停止的录制在亮屏后自动恢复；手动停止后不再自动开始</string>
-    <!-- 熄屏录制 2026-11-02 停用，开发者选项里那一行拿掉了；要恢复时放回下面几条 -->
-    <!-- <string name="set_screen_off_title">熄屏录制（阻止休眠）</string> -->
-    <!-- <string name="set_screen_off_summary">熄屏时若正在录制，继续录制环视并阻止车机休眠，最长不超过设定的时长</string> -->
-    <!-- <string name="set_screen_off_wake_title">阻止休眠时长上限（小时）</string> -->
-    <!-- <string name="set_screen_off_wake_value">最长 %1$s 小时</string> -->
     <string name="set_screen_off_keep_title">熄屏持续录制</string>
     <string name="set_screen_off_keep_summary">下车后继续录制环视。需开启哨兵模式，使车机保持唤醒状态。</string>
-    <!-- 熄屏后的帧率（熄屏持续录制的下一层，2026-11-04）：框的标题、选项下面的说明、跟随那一项 -->
     <string name="set_screen_off_fps_title">熄屏后的帧率</string>
     <string name="set_screen_off_fps_note">熄屏后只录制环视时按所选帧率录制，录像占用的空间更小；亮屏或开车时恢复。</string>
     <string name="opt_screen_off_fps_follow">跟随录制画质</string>
@@ -371,7 +348,6 @@
     <string name="set_camera_mapping_summary">手动指定环视、前座舱、后座舱各自使用的摄像头（用于排查）</string>
     <string name="set_diagnostics_title">诊断信息</string>
     <string name="set_diagnostics_summary">查看并导出摄像头、显示屏和存储的检测信息及最近日志</string>
-    <!-- 导出、导入设置（项目所有者 2026-10-19 要，文字 2026-10-20 批准） -->
     <string name="set_settings_backup_title">设置备份</string>
     <string name="set_settings_import_summary">从导出的设置文件恢复全部设置；只能导入 %1$d.x 版本导出的文件</string>
     <string name="settings_exported">已导出到：\n%1$s</string>
@@ -389,12 +365,10 @@
     <string name="settings_import_action">导入并退出</string>
     <string name="settings_import_failed">无法导入设置</string>
     <string name="settings_imported_reopen">已导入设置，重新打开应用后生效</string>
-    <!-- 车辆信号（试验性）：分组、信号名、值 -->
     <string name="set_vehicle_info_title">车辆信号</string>
     <string name="vi_legend">勾选的项目显示在行驶信息条上（需开启「设置 → 录制 → 行驶信息条」）：有图标的显示为图标，其余暂以文字显示，每行下方注明；超出信息条宽度的不显示。名称颜色表示验证程度：正文色为实车测试结果一致（持续交叉验证）；灰色为可用、细节待定；淡灰色为可读取但未验证，需开启开发者选项才能勾选。</string>
     <string name="vi_position">位置（经纬度）</string>
     <string name="vi_position_source">系统定位</string>
-    <!-- 车辆信号页图例下方的状态行（VehicleInfoFragment.status）；每行号码后的读法（VehicleInfoFragment.address，号码与区域号照原样） -->
     <string name="vi_status_known">有数据 %1$d/%2$d 项</string>
     <string name="vi_status_car_connected">车辆接口：已连接</string>
     <string name="vi_status_car_unavailable">车辆接口：不可用</string>
@@ -408,7 +382,6 @@
     <string name="vi_kind_sensor_value">传感器值</string>
     <string name="vi_kind_setting">设置服务</string>
     <string name="vi_kind_setting_zone">设置服务·区域 %1$s</string>
-    <!-- 车辆信号页每一行下面：勾上在信息条上显示成什么（InfoBarLayout.cellsFor）；信息条各格的名字（InfoBarLayout.Cell） -->
     <string name="vi_bar_icon">信息条图标：%1$s</string>
     <string name="vi_bar_text">信息条文字（暂无图标）</string>
     <string name="vi_bar_join">、</string>
@@ -550,18 +523,15 @@
     <string name="lang_ms">Bahasa Melayu</string>
     <string name="lang_ar">العربية</string>
 
-    <!-- 设置里的枚举选项 -->
     <string name="opt_mode_auto">自动（推荐）</string>
     <string name="opt_model_zeekr">环视</string>
     <string name="opt_model_zeekr_multi">环视 + 后座舱</string>
 
-    <!-- 设置界面里的提示与对话框 -->
     <string name="msg_stream_changed">视频流配置已改为「%1$s」</string>
     <string name="dlg_internal_title">使用内置存储？</string>
     <string name="dlg_internal_msg">录制时会持续写入数据。内置存储的写入寿命有限，且通常无法更换。\n\n建议使用 U 盘：损坏后可随时更换，也便于取下拷贝文件。</string>
     <string name="dlg_internal_ok">仍然使用内置存储</string>
     <string name="action_cancel">取消</string>
-    <!-- 确定键用自己的字，不用系统的 android.R.string.ok：那一份由车机系统提供，英文版的 OK 在按钮里偏右，自己的「取消」一直是正的 -->
     <string name="action_ok">确定</string>
     <string name="action_got_it">知道了</string>
     <string name="action_open_settings">打开设置</string>
@@ -572,8 +542,6 @@
     <string name="dlg_internal_locked_msg">录制时会持续写入数据。内置存储的写入寿命有限，且通常无法更换，因此未开启开发者选项时仅录制到 U 盘。\n\n如确需使用，请在「设置 → 更新与关于 → 关于与致谢」中点击「安全须知」，开启开发者选项。</string>
     <string name="msg_storage_changed">存储位置已切换为「%1$s」，下次开始录制时生效</string>
     <string name="msg_enter_number">请输入数字</string>
-    <!-- 只有熄屏录制的时长框用它（2026-11-02 停用）；要恢复时一起放回 -->
-    <!-- <string name="msg_enter_positive_number">请输入大于 0 的数字</string> -->
     <string name="info_unlimited">不限制</string>
     <string name="info_reading">正在读取…</string>
     <string name="info_read_failed">无法读取</string>
@@ -589,7 +557,6 @@
     <string name="msg_need_overlay">请先授予悬浮窗权限</string>
     <string name="dlg_language_title">选择界面语言</string>
 
-    <!-- 相机映射与语言提示 -->
     <string name="msg_camera_list_failed">无法读取摄像头列表</string>
     <string name="opt_camera_auto">自动</string>
     <string name="opt_camera_id">摄像头 %1$s</string>
@@ -604,13 +571,11 @@
     <string name="msg_mapping_saved">已保存摄像头映射</string>
     <string name="msg_mapping_cleared">已恢复自动分配</string>
 
-    <!-- 首次启动引导 -->
     <string name="guide_title">开始之前</string>
     <string name="guide_1">试验性非官方应用，未经任何车辆功能安全认证，不能替代原厂行车记录仪、倒车影像或盲区监测。行驶中请勿操作本应用，也不要依据其画面判断路况。</string>
     <string name="guide_2">录像和照片仅保存到 U 盘，未插入 U 盘时不会开始录制，也无法拍照。行车记录需要持续写入，而内置存储的写入寿命有限，且通常无法更换。U 盘上的录像和照片未加密，取下后可在其他设备上直接读取。</string>
     <string name="guide_4">遇到问题请先重启应用。如仍未恢复，请在「设置 → 通用 → 诊断信息」中导出诊断报告，并附在 issue 中提交。</string>
 
-    <!-- 主界面 / 通知 / 回放 -->
     <string name="msg_need_camera_storage">需要相机和存储权限</string>
     <string name="msg_camera_access_failed">无法访问摄像头</string>
     <string name="msg_storage_full_stopped">U 盘已满，录制已停止。未设置录像的「存储上限」，不会自动清理旧录像。</string>
@@ -683,7 +648,6 @@
     <string name="msg_recording_interrupted_resuming">录制中断：%1$s，正在自动恢复…</string>
     <string name="rec_reason_unknown">原因未知</string>
     <string name="rec_reason_write_stalled">无法写入文件</string>
-    <!-- 「X 失败：原因」里的原因，由 ui/FailureReason 按异常挑选；挑不出的不显示原因 -->
     <string name="reason_no_network">无网络连接</string>
     <string name="reason_timeout">连接超时</string>
     <string name="reason_no_space">存储空间不足</string>
@@ -742,7 +706,6 @@
     <string name="msg_no_share_target">未找到可用于分享的应用</string>
     <string name="msg_file_unreadable">文件不存在或无法读取</string>
 
-    <!-- 侧边栏与播放器 -->
     <string name="nav_recording">主界面</string>
     <string name="nav_video_playback">录像回放</string>
     <string name="nav_photo_playback">照片回放</string>
@@ -757,7 +720,6 @@
     <string name="action_close">关闭</string>
     <string name="nav_header_version">版本 %1$s</string>
 
-    <!-- 检查更新 -->
     <string name="upd_checking">正在检查更新…</string>
     <string name="upd_check_failed">检查更新失败：%1$s</string>
     <string name="upd_cannot_check">无法检查更新，请重试</string>
@@ -792,12 +754,10 @@
     <string name="msg_keep_one_camera_refuse">未开启任何摄像头，请在「编辑视频流配置」中开启</string>
     <string name="msg_refuse_no_external">未检测到 U 盘，插入后自动开始录制</string>
 
-    <!-- 关于页 -->
     <plurals name="date_group_count">
         <item quantity="other">%1$d 组</item>
     </plurals>
 
-    <!-- 图片回看 -->
     <string name="photo_mode_multi">多路</string>
     <string name="photo_mode_single">%1$s</string>
     <plurals name="photo_share_count">
@@ -809,7 +769,6 @@
     <string name="msg_share_failed">无法分享照片</string>
     <string name="msg_share_path_unsupported">分享失败：文件路径不受支持</string>
 
-    <!-- 图片回看界面 -->
     <string name="action_refresh">刷新</string>
     <string name="action_multi_select">多选</string>
     <string name="action_select_all">全选</string>
@@ -821,7 +780,6 @@
     <string name="photo_tap_hint">点击某路画面可将其放大</string>
     <string name="photo_fisheye">鱼眼校正</string>
 
-    <!-- 发送到手机 -->
     <string name="action_send_to_phone">发送到手机</string>
     <string name="share_phone_title">发送到手机</string>
     <string name="share_phone_steps">用手机扫描二维码 → 浏览器打开该文件 → 长按图片或视频并保存</string>
@@ -834,7 +792,6 @@
     <string name="share_phone_need_hotspot_title">请先连接网络</string>
     <string name="share_phone_need_hotspot_msg">车机未连接 Wi-Fi，也未开启热点。</string>
 
-    <!-- 分享提示 -->
     <string name="share_phone_network_hint">手机和车机需连接同一网络，建议开启手机热点，车机连接该热点</string>
     <string name="share_video_segment_note">仅发送当前片段（每段 %1$s）。多路视图和环视视图下（包括放大其中一路时）发送环视录像，单独查看座舱时发送该路录像。如需发送其他时段，请先将进度条拖到该处。</string>
     <string name="share_minutes">%1$d 分钟</string>
@@ -854,7 +811,6 @@
     <string name="msg_plate_cleaned">已保存为 %1$s</string>
     <string name="msg_restart_required">重启应用后生效</string>
 
-    <!-- 主界面（统一骨架） -->
     <string name="main_title">极氪即刻</string>
     <string name="record_start">开始录制</string>
     <string name="record_stop">停止录制</string>
@@ -876,7 +832,6 @@
     <string name="opt_rail_right">右侧</string>
     <string name="opt_rail_left">左侧</string>
 
-    <!-- 界面分区 · 首次启动问舵位 · 录制键不可用 · 状态条 -->
     <string name="set_reduce_motion_title">录制时减少动效</string>
     <string name="set_reduce_motion_summary">录制时关闭界面过渡、画面缩放等装饰动效，减少 GPU 占用；录制键和进度环不受影响</string>
     <string name="set_vehicle_status_title">车辆状态</string>
@@ -909,7 +864,6 @@
     <string name="status_internal_storage">内置存储</string>
     <string name="nav_group_switches">开关</string>
 
-    <!-- 视频流配置编辑 -->
     <string name="editor_reset">重置</string>
     <string name="editor_resolution">分辨率</string>
     <string name="editor_reset_msg">将此配置恢复为默认值，此处的修改将丢失。</string>
@@ -1002,7 +956,6 @@
     <string name="editor_camera_summary">摄像头 %1$s</string>
     <string name="editor_splits">分为四格</string>
 
-    <!-- 连续回放 -->
     <plurals name="player_session_title">
         <item quantity="other">%1$s · %2$d 段 · %3$s</item>
     </plurals>
@@ -1021,9 +974,6 @@
         <item quantity="other">%1$d 段</item>
     </plurals>
 
-    <!-- 保存配置前看一眼 -->
-
-    <!-- 开发者选项解锁 -->
     <string name="dev_unlock_hint">密码</string>
     <string name="dev_unlock_title">开发者选项</string>
     <string name="dev_unlock_msg">包含未完成的功能和排查工具。开启后将一直保持，再次点击「安全须知」可关闭。</string>
@@ -1034,30 +984,24 @@
     <string name="dev_lock_confirm">关闭</string>
     <string name="dev_locked">开发者选项已关闭</string>
 
-    <!-- 通知 -->
     <string name="notif_recording_title">正在录制</string>
     <string name="notif_waiting_cameras_title">等待摄像头，恢复后自动继续</string>
     <string name="notif_recording_tap">点击返回应用</string>
     <string name="notif_background_title">在后台运行</string>
     <string name="notif_tap_to_return">点击返回应用</string>
 
-    <!-- 存储卷 -->
     <string name="storage_volume_desc">%1$s · 剩余 %2$s / 共 %3$s</string>
     <string name="storage_external_named">U 盘（%1$s）</string>
     <string name="storage_external_n">U 盘 %1$d</string>
     <string name="storage_external_n_named">U 盘 %1$d（%2$s）</string>
     <string name="storage_external_missing">U 盘（未检测到）</string>
 
-    <!-- 图片回看 -->
     <plurals name="photo_count_badge">
         <item quantity="other">%1$d 张</item>
     </plurals>
     <string name="cd_expand">展开或收起</string>
     <string name="cd_selected">选择</string>
 
-    <!-- 开发者：预览矫正 · 当前配置 -->
-
-    <!-- 主界面：状态条上的环视流摘要 · 超视 · 调试覆盖层 -->
     <string name="composite_summary">环视 %1$d×%2$d · %3$s</string>
     <string name="composite_split">四格显示</string>
     <string name="composite_whole">整幅显示</string>
@@ -1074,7 +1018,6 @@
     <string name="debug_model">视频流配置：%1$s · 摄像头：%2$d</string>
     <string name="debug_version">版本：%1$s</string>
 
-    <!-- 诊断信息 -->
     <string name="diag_subtitle">摄像头、显示屏、存储与日志信息。可保存为文件或复制，用于问题分析。</string>
     <string name="diag_btn_save">保存</string>
     <string name="diag_btn_copy">复制</string>
@@ -1093,7 +1036,6 @@
     <string name="diag_copy_failed">无法复制到剪贴板</string>
     <string name="diag_exporting">正在导出…</string>
 
-    <!-- 画面调节悬浮窗 -->
     <string name="adj_title">画面调节</string>
     <string name="adj_unsupported">当前摄像头不支持画面调节</string>
     <string name="adj_exposure">曝光补偿</string>
@@ -1124,7 +1066,6 @@
     <string name="effect_sepia">怀旧</string>
     <string name="effect_aqua">水蓝</string>
 
-    <!-- 开发者选项分区 -->
     <string name="set_section_developer">开发者选项</string>
     <string name="dev_permissions_title">权限设置</string>
     <string name="dev_permissions_summary">管理应用所需的各项权限</string>
@@ -1267,7 +1208,6 @@
     <string name="set_rearview_camera_label_title">方向标签</string>
     <string name="set_rearview_camera_label_summary">在窗口左上角显示当前画面的方向</string>
 
-    <!-- 4.0 设置的结构（ui-spec §十六；项目所有者 2026-11-12 批准中文，英文、马来文待整理） -->
     <string name="set_section_keys">按键</string>
     <string name="set_section_general">通用</string>
     <string name="set_section_update_about">更新与关于</string>
@@ -1308,10 +1248,8 @@
     <plurals name="set_record_quality_hours">
         <item quantity="other">每小时约 %1$s GB，U 盘剩余空间约可录 %2$s 小时</item>
     </plurals>
-    <!-- 主界面动作栏的四块开关（ui-spec §十三） -->
     <string name="quick_on">开</string>
     <string name="quick_off">关</string>
-    <!-- 4.0 初始设置（ui-spec §十五） -->
     <string name="setup_skip">跳过设置</string>
     <string name="setup_back">上一步</string>
     <string name="setup_next">下一步</string>
@@ -1334,7 +1272,6 @@
     <string name="setup_features_note">按需开启，可在「设置 → 超级镜子」「设置 → 盲区画面」「设置 → 按键」中修改</string>
     <string name="setup_done_title">设置完成</string>
 
-    <!-- 哨兵提醒（设置 → 录制 最下面一组；项目所有者 2026-11-17 / 11-18 批准，ui-text-style §9） -->
     <string name="set_group_sentry_alerts">哨兵提醒</string>
     <string name="set_sentry_alerts_mode_title">手机订阅模式</string>
     <string name="set_sentry_alerts_mode_summary">哨兵模式被触发（警戒或报警）时，推送一条提醒到手机。需开启「熄屏持续录制」，且锁车时正在录制。提醒直接发送，不经过开发者的服务器。</string>
@@ -1364,22 +1301,18 @@
     <string name="sentry_alerts_action_rotate_confirm">更换</string>
     <string name="msg_sentry_alerts_test_sent">已发送测试提醒</string>
     <string name="msg_sentry_alerts_test_failed">测试提醒发送失败：%1$s</string>
-    <!-- 手机上收到的那一条：标题、正文（时刻是「11-17 21:05」） -->
     <string name="sentry_alert_title">哨兵提醒</string>
     <string name="sentry_alert_alert">哨兵警戒 · %1$s</string>
     <string name="sentry_alert_alarm">哨兵报警 · %1$s</string>
-    <!-- 写代码时多出来的，待项目所有者确认（ui-text-style §9）：「发送测试」发出的那一条、发送失败的原因 -->
     <string name="sentry_alert_test">测试提醒 · %1$s</string>
     <string name="sentry_alerts_reason_unreachable">无法连接服务器</string>
     <string name="sentry_alerts_reason_timeout">连接超时</string>
     <string name="sentry_alerts_reason_refused">服务器拒绝（HTTP %1$d）</string>
     <string name="sentry_alerts_qr_failed">无法生成二维码</string>
     <string name="msg_ntfy_server_address_only">只填服务器地址，如 ntfy.sh</string>
-    <!-- 地点与自动化（ui-spec §十六、§十八）。项目所有者 2026-11-20 定名、定模型；原厂设置的名字照车上原厂界面逐字写 -->
     <string name="set_section_automation">地点与自动化</string>
     <string name="auto_group_rules">自动化</string>
 
-    <!-- 添加自动化 -->
     <string name="auto_add">添加自动化</string>
     <string name="auto_add_summary">从常用的开始，或自己选「当」和「就」</string>
     <string name="auto_template_reverse">倒车时关闭低速紧急制动</string>
@@ -1389,7 +1322,6 @@
     <string name="auto_template_blank">空白</string>
     <string name="auto_template_blank_desc">自己选「当」和「就」</string>
 
-    <!-- 展开以后每一行的标签 -->
     <string name="auto_label_name">名称</string>
     <string name="auto_label_when">当</string>
     <string name="auto_label_and">而且</string>
@@ -1400,13 +1332,11 @@
     <string name="auto_restore_summary">%1$s，把改过的设置恢复成原来的值</string>
     <string name="auto_restore_summary_safety">%1$s，把改过的设置恢复成原来的值；关闭安全功能时必须开启</string>
 
-    <!-- 删除 -->
     <string name="auto_delete_title">删除这条自动化？</string>
     <string name="auto_delete_msg">删除后它不再运行。</string>
     <string name="auto_remove_condition">删除这个条件</string>
     <string name="auto_remove_change">删除这个动作</string>
 
-    <!-- 设置和值（原厂名字） -->
     <string name="auto_setting_sentry">哨兵模式</string>
     <string name="auto_setting_drive_mode">驾驶模式</string>
     <string name="auto_setting_circulation">循环模式</string>
@@ -1423,7 +1353,6 @@
     <string name="auto_value_outer">外循环</string>
     <string name="auto_value_inner">内循环</string>
 
-    <!-- 当（触发）：行里写的、一行说明里写的（带「时」）、结束时（恢复那一句） -->
     <string name="auto_trigger_get_in">上车</string>
     <string name="auto_trigger_gear">挂入 %1$s 挡</string>
     <string name="auto_trigger_state_switch">%1$s%2$s</string>
@@ -1434,7 +1363,6 @@
     <string name="auto_end_state_value">%1$s不再是%2$s时</string>
     <string name="auto_restore_short">%1$s恢复</string>
 
-    <!-- 而且（条件） -->
     <string name="auto_cond_gear">在 %1$s 挡</string>
     <string name="auto_cond_battery_at_least">电量不低于 %1$d%%</string>
     <string name="auto_cond_battery_below">电量低于 %1$d%%</string>
@@ -1456,10 +1384,8 @@
     <string name="auto_list_sep">、</string>
     <string name="auto_summary_sep">" · "</string>
 
-    <!-- 就（动作） -->
     <string name="auto_change">%1$s：%2$s</string>
 
-    <!-- 选择框 -->
     <string name="auto_pick_when_get_in_desc">有了人在车上的证据、车通电时</string>
     <string name="auto_pick_when_gear">挡位</string>
     <string name="auto_pick_when_gear_desc">挂入 P、R、D、N 挡</string>
@@ -1483,7 +1409,6 @@
     <string name="auto_pick_then_climate_desc">循环模式、二排空调</string>
     <string name="auto_pick_then_scenes_desc">哨兵模式</string>
 
-    <!-- 地点与自动化：地点（ui-spec §十六「地点」，2026-11-23 草稿，等项目所有者批） -->
     <string name="auto_group_places">地点</string>
     <string name="auto_place_here">所在地点：%1$s</string>
     <string name="auto_place_no_fix">暂无定位</string>
@@ -1530,7 +1455,6 @@
     <string name="auto_template_away_desc">当挂入 P 挡，而且不在任何一个地点，就开启哨兵模式</string>
     <string name="auto_template_away_unavailable">停在常用地点以外时开启哨兵模式（先在下面的「地点」里添加地点）</string>
 
-    <!-- 地点与自动化：尾门开启上限（issue 155；名字照车上原厂设置页；2026-11-24 草稿，等项目所有者批） -->
     <string name="auto_setting_tailgate_limit">尾门开启上限</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">尾门开启上限</string>
@@ -1540,7 +1464,6 @@
     <string name="auto_template_tailgate_unavailable">按地点设置尾门开启上限（先在下面的「地点」里添加地点）</string>
     <string name="auto_tailgate_beep">调整时车厢后部会传来两声短促的提示音，表示尾门开启上限已调整</string>
 
-    <!-- 地点与自动化：分享码（ui-spec §十八「分享码」；项目所有者 2026-11-27 批） -->
     <string name="action_add">添加</string>
     <string name="auto_share_label">分享码</string>
     <string name="auto_share_title">分享这条自动化</string>
@@ -1549,7 +1472,6 @@
     <string name="auto_share_too_many_places">不能分享：用到的地点超过 %1$d 个</string>
     <string name="auto_share_place_conditions">不能分享：在、不在某些地点的条件各最多一个</string>
     <string name="auto_share_unsupported">不能分享</string>
-    <!-- 分享到 zeekr.autos（项目所有者 2026-11-28）。项目所有者 2026-11-28 批 -->
     <string name="auto_share_site">分享到 zeekr.autos</string>
     <string name="auto_share_site_note">点「分享到 zeekr.autos」后，应用只发送这串分享码（%1$d 个字符），连同建立加密连接约 6 KB 流量。不发送名称、地点、车辆或你的任何信息；zeekr.autos 只保存分享码和被分享的次数。</string>
     <string name="auto_share_site_sending">正在分享…</string>
@@ -1567,14 +1489,12 @@
         <item quantity="other">这一条用到 %1$d 个地点，先在下面的「地点」里添加</item>
     </plurals>
     <string name="auto_import_pick">选择地点</string>
-    <!-- 限速（项目所有者 2026-11-28 加在开发者选项，同日实测后移到「设置 → 按键」）。项目所有者 2026-11-28 批（项目本地文档 speed-limits/spec.md） -->
     <string name="set_speed_limit_title">悬浮按钮显示限速</string>
     <string name="set_speed_limit_summary">按已下载的限速数据，在悬浮按钮中间和仪表上显示所在道路的限速</string>
     <string name="set_cluster_limit_size_title">仪表上的限速大小（临时）</string>
     <string name="set_speed_limit_data_title">限速数据</string>
     <string name="set_speed_limit_data_none">未下载</string>
     <string name="set_speed_limit_data_some">已下载：%1$s</string>
-    <!-- 限速的提示：装上这个版本后第一次在主界面时弹一次（ui-spec §十五，项目所有者 2026-11-28）。项目所有者 2026-11-28 批 -->
     <string name="notice_speed_limit_msg">新加坡、马来西亚、香港的用户可以下载限速数据，在悬浮按钮中间显示所在道路的限速。在「设置 → 按键 → 悬浮按钮显示限速」中下载数据并开启。其他国家和地区的用户如需限速数据，请到 GitHub 的 Issues 页面提交需求。\n\ngithub.com/dts88/zeekr-shortcut-car/issues</string>
     <string name="sl_network_title">网络</string>
     <string name="sl_network_checking">正在检查…</string>

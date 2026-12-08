@@ -22,19 +22,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 字号只能从体系里取。
- *
- * <h3>为什么要钉</h3>
- *
- * <p>0.39.1 之前每个布局各写各的 sp，核心界面里同时存在八档，其中三对只差 1sp。
- * 没有人是故意的 —— 一个新界面照着旁边那个抄，抄到的是上一次随手写的数。
- * 收敛成六档之后，再放任 {@code android:textSize} 写回布局，几个版本就散回去了。</p>
- *
- * <h3>哪些不算</h3>
- *
- * <p>哪些布局算核心界面，见 {@link CoreLayouts} —— 排查用的那些不在此列。</p>
- */
 public class TypeScaleTest {
 
     private static final Pattern APPEARANCE =
@@ -83,10 +70,6 @@ public class TypeScaleTest {
         assertTrue("这些布局引用了不存在的字号样式: " + offenders, offenders.isEmpty());
     }
 
-    /**
-     * 每一档都要有自己的行高：不写就继承 Material 的 20sp，24sp 的字排在 20sp 的行里，多行的英文挤成一团
-     * （「发现新版本」里的说明，2026-10-30）。对话框的标题和正文不走这几个样式，一起看。
-     */
     @Test
     public void everySizeHasItsOwnLineHeight() throws IOException {
         File res = CoreLayouts.resRoot();
@@ -118,7 +101,6 @@ public class TypeScaleTest {
         return body.contains("name=\"android:lineHeight\"") && body.contains("name=\"lineHeight\"");
     }
 
-    /** 布局里的行距没有用：MaterialTextView 用字号样式的行高盖掉它。写了只会让人以为生效了。 */
     @Test
     public void layoutsDoNotSetLineSpacing() throws IOException {
         File res = CoreLayouts.resRoot();

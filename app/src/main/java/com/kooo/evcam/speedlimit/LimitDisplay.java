@@ -23,27 +23,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 悬浮按钮中间的限速（「设置 → 按键 → 悬浮按钮显示限速」，项目本地文档 speed-limits/spec.md §二）：
- * 有人显示（{@link #start}）时登记成车辆信号的完整用户（要定位），每来一次新的定位，在自己的线程上匹配一次（{@link LimitMatcher}），
- * 连着两次一样才换数字（{@link LimitMatcher.Tracker}），在主线程上交给 {@link Sink}。
- *
- * <p>停车时定位本来就停（车辆信号那边管），这里没有新的定位就不算；定位 5 秒没更新算没有。
- * 坐标、道路、限速值都不写日志、黑匣子。</p>
- */
 public final class LimitDisplay implements Telemetry.Listener {
 
-    /** 主线程上收：该显示的限速，null = 不显示。 */
     public interface Sink {
         void show(LimitMatcher.Match match);
     }
 
     private static final String TAG = "LimitDisplay";
     private static final String USER = "speed-limit";
-    /** 定位多久没更新算没有。 */
     private static final long STALE_MS = 5000L;
 
-    /** 正在跑的那一个（包换了时叫它重开，{@link #packagesChanged}）。 */
     private static volatile LimitDisplay current;
 
     private final Context app;
@@ -52,7 +41,6 @@ public final class LimitDisplay implements Telemetry.Listener {
     private final LimitMatcher.Tracker tracker = new LimitMatcher.Tracker();
     private HandlerThread thread;
     private Handler worker;
-    /** 只在 worker 线程上碰。 */
     private LimitAtlas atlas;
     private LimitMatcher.Match lastShown;
     private Long lastFixAt;
@@ -63,7 +51,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         this.sink = sink;
     }
 
-    /** 包装上、删掉之后叫一声：正在显示的话重开那几个包。 */
     public static void packagesChanged() {
         LimitDisplay d = current;
         if (d != null) {
@@ -71,7 +58,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         }
     }
 
-    /** 主线程上调。 */
     public void start() {
         if (running) {
             return;
@@ -86,7 +72,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         Telemetry.get().acquire(app, USER);
     }
 
-    /** 主线程上调；按钮当场回到不显示。 */
     public void stop() {
         if (!running) {
             return;
@@ -145,7 +130,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         w.post(() -> handle(at == null ? null : v));
     }
 
-    /** worker 线程。 */
     private void handle(VehicleState v) {
         LimitMatcher.Match match = null;
         if (v != null && atlas != null && !atlas.isEmpty() && v.positionAt != null
@@ -154,14 +138,12 @@ public final class LimitDisplay implements Telemetry.Listener {
                 match = LimitMatcher.match(atlas, v.latitude, v.longitude, v.positionAccuracy,
                         v.positionBearing, v.speedKmh);
             } catch (IOException e) {
-                // 包读坏了：这一次当没匹配到，日志里只记是哪种毛病（不记位置）
                 AppLog.w(TAG, "读限速数据出错: " + e.getClass().getSimpleName());
             }
         }
         publish(tracker.update(match));
     }
 
-    /** worker 线程。 */
     private void publish(LimitMatcher.Match shown) {
         if (Objects.equals(shown, lastShown)) {
             return;
@@ -174,7 +156,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         });
     }
 
-    /** worker 线程。 */
     private void openAtlas() {
         List<String> skipped = new ArrayList<>();
         atlas = LimitAtlas.open(new LimitStore(app).files(), skipped);
@@ -183,7 +164,6 @@ public final class LimitDisplay implements Telemetry.Listener {
         }
     }
 
-    /** worker 线程。 */
     private void closeAtlas() {
         if (atlas != null) {
             atlas.close();

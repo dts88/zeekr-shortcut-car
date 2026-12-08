@@ -18,10 +18,6 @@ import androidx.core.content.ContextCompat;
 
 import com.kooo.evcam.R;
 
-/**
- * 初始设置「驾驶座位置」那一步的小图（{@link SetupFragment}）：一块屏幕，操作按钮那一列在左边或者右边。
- * 那一列用能量色，画面那一块用中性灰 —— 看的是「按钮在哪一侧」，不是屏幕上真有什么。
- */
 public class RailSideSketch extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -47,7 +43,6 @@ public class RailSideSketch extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        // 中控屏应用区域的比例（1600 : 848），宽 240dp
         int width = Math.round(240 * density);
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
                 resolveSize(Math.round(width * 848f / 1600f), heightMeasureSpec));
@@ -61,7 +56,6 @@ public class RailSideSketch extends View {
         float inset = 6 * density;
         float stroke = 1.5f * density;
 
-        // 屏幕
         rect.set(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(ContextCompat.getColor(getContext(), R.color.surface));
@@ -71,7 +65,6 @@ public class RailSideSketch extends View {
         paint.setColor(ContextCompat.getColor(getContext(), R.color.line));
         canvas.drawRoundRect(rect, corner, corner, paint);
 
-        // 操作按钮那一列、画面那一块
         float rail = (w - inset * 3) * 0.2f;
         float railLeft = railOnLeft ? inset : w - inset - rail;
         float viewLeft = railOnLeft ? inset * 2 + rail : inset;

@@ -22,15 +22,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** 地点：存取（{@link PlaceStore}）、在不在（{@link Whereabouts}）、误差（{@link PositionTrack}）、删了地点规则怎么改。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class PlacesTest {
 
     private static final Place HOME = Place.of("home", "家", 10d, 20d, 200);
     private static final Place WORK = Place.of("work", "公司", 10.02d, 20d, 600);
-
-    // ================================================================= 存取
 
     @Test
     public void placesSurviveARoundTrip() {
@@ -74,11 +71,8 @@ public class PlacesTest {
         assertSame("坐标不在范围里不改", HOME, HOME.withCenter(95d, 20d));
     }
 
-    // ================================================================= 在不在
-
     @Test
     public void distanceIsAboutRight() {
-        // 纬度差 0.001° 约 111 m
         double d = Whereabouts.distance(10d, 20d, 10.001d, 20d);
         assertTrue(String.valueOf(d), d > 110 && d < 112);
     }
@@ -92,10 +86,8 @@ public class PlacesTest {
                 Whereabouts.side(HOME, 10d, 20d, Double.POSITIVE_INFINITY, null));
     }
 
-    /** 在里面的，要一定出了 r + m 才算离开（m = 25 m）；不在的，一定进了 r 才算到达。 */
     @Test
     public void leavingNeedsTheMargin() {
-        // 约 222 m：误差 10 m 时一定不在 r（200）里，但没一定出 r + m（225）
         assertEquals(Whereabouts.Side.IN, Whereabouts.side(HOME, 10.002d, 20d, 10, true));
         assertEquals(Whereabouts.Side.OUT, Whereabouts.side(HOME, 10.002d, 20d, 10, null));
         assertEquals(Whereabouts.Side.OUT, Whereabouts.side(HOME, 10.0025d, 20d, 10, true));
@@ -114,19 +106,15 @@ public class PlacesTest {
         assertSame(Whereabouts.ELSEWHERE, Whereabouts.where(Collections.emptyList(), 10d, 20d, 10));
     }
 
-    // ================================================================= 误差
-
     @Test
     public void uncertaintyGrowsWithDistanceDrivenSinceTheFix() {
         PositionTrack t = new PositionTrack();
         assertTrue(Double.isInfinite(t.uncertainty(0)));
         t.update(10d, 20d, 8f, 0L, 36f, 0);
         assertEquals(8d, t.uncertainty(0), 0.001);
-        // 36 km/h = 10 m/s，5 秒没有新的定位：多 50 m
         t.update(null, null, null, null, 36f, 5_000);
         assertEquals(58d, t.uncertainty(5_000), 0.001);
         assertEquals(68d, t.uncertainty(6_000), 0.001);
-        // 新的定位：从零算起
         t.update(10.001d, 20d, 5f, 6_000L, 0f, 6_000);
         assertEquals(5d, t.uncertainty(60_000), 0.001);
     }
@@ -140,8 +128,6 @@ public class PlacesTest {
         t.clear();
         assertFalse(t.hasFix());
     }
-
-    // ================================================================= 删地点
 
     @Test
     public void deletingAPlaceFixesTheRulesThatUseIt() {

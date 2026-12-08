@@ -20,20 +20,8 @@ import com.kooo.evcam.zeekr.FisheyeProjection;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 
-/**
- * 回看界面上的鱼眼校正，做成 Glide 的一个变换。
- *
- * <h3>为什么走 Glide 而不是自己在 ImageView 上画</h3>
- *
- * <p>校正后的图和原图是两张不同的图，而 Glide 的缓存键里带着变换的参数 ——
- * 开关一拨就是换一个键，两份各自缓存，来回切不用重算。自己画的话，
- * 这套缓存要重写一遍，而且开关状态和已经贴在 ImageView 上的图很容易对不上。</p>
- *
- * <p>只影响显示：U 盘里的原图一个字节都不动。</p>
- */
 public class FisheyeTransformation extends BitmapTransformation {
 
-    /** 改了校正的算法就改这个版本号，否则磁盘上的旧图会被当成新的用。 */
     private static final String ID = "com.kooo.evcam.playback.FisheyeTransformation.6";
     private static final byte[] ID_BYTES = ID.getBytes(Key.CHARSET);
 
@@ -42,19 +30,11 @@ public class FisheyeTransformation extends BitmapTransformation {
     private final float fovDegrees;
     private final String projection;
 
-    /**
-     * @param columns 这张图横向排了几路（环视合成图是 2）
-     * @param rows    纵向几路（环视合成图是 2）
-     */
     public FisheyeTransformation(int columns, int rows) {
         this(columns, rows, FisheyeProjection.PHOTO_FOV_DEGREES,
                 FisheyeProjection.PROJECTION_RECTILINEAR);
     }
 
-    /**
-     * @param fovDegrees 视野角度，含义和后视镜那一项完全一样
-     * @param projection 投影方式，决定直线掰得多直、画面留下多少
-     */
     public FisheyeTransformation(int columns, int rows, float fovDegrees, String projection) {
         this.columns = columns;
         this.rows = rows;

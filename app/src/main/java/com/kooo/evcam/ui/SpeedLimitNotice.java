@@ -18,13 +18,6 @@ import com.kooo.evcam.AppConfig;
 import com.kooo.evcam.AppLog;
 import com.kooo.evcam.R;
 
-/**
- * 限速的提示（docs/ui-spec.md §十五，项目所有者 2026-11-28）：装上这个版本后第一次在主界面时弹一次 ——
- * 新加坡、马来西亚、香港的用户可以下载限速数据，在哪里下载和开启；其他国家和地区的用户到 GitHub 的 Issues 页面提交需求。
- *
- * <p>弹没弹过存在单独一个文件里：不是设置，不进设置备份、诊断报告。点了哪个按钮、按返回键都算弹过；
- * 没点就被关掉的（界面被关）下次再弹。什么时候看一眼归主界面（{@code MainActivity}），该不该弹归这里。</p>
- */
 public final class SpeedLimitNotice {
 
     private static final String TAG = "SpeedLimitNotice";
@@ -34,7 +27,6 @@ public final class SpeedLimitNotice {
     private SpeedLimitNotice() {
     }
 
-    /** 该不该弹：没弹过、不用走初始设置、还没开「悬浮按钮显示限速」（开着的人已经知道了）。 */
     public static boolean due(Context context, AppConfig config) {
         return !shown(context) && !config.needsSetup() && !config.isSpeedLimitOnButton();
     }
@@ -51,9 +43,6 @@ public final class SpeedLimitNotice {
         return context.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
-    /**
-     * 弹出来。「打开设置」先记下弹过，再 {@code openSettings}；「知道了」、返回键只记下弹过。
-     */
     public static AlertDialog show(Activity activity, Runnable openSettings) {
         Context app = activity.getApplicationContext();
         AppLog.d(TAG, "弹出限速的提示");

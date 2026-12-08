@@ -12,16 +12,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 车速还原（{@link SpeedTrack}）。算错的表现：转速跟着车速一级一级地跳；匀加速时加速度一跳一跳（像急加速、急刹车）；
- * 停下来以后还一直当在减速；车机更新得慢一点，台阶又回来了。
- */
 public class SpeedTrackTest {
 
-    /** 和声音线程一样的一块：256 帧 / 48 kHz。 */
     private static final float DT = 256f / 48_000f;
 
-    /** 车机每 {@code updateMs} 刷新一次车速（真的车速按 {@code accel} m/s² 从 {@code v0} 变，不低于 0），每 20 ms 读一次。 */
     private static final class Drive {
         final SpeedTrack track = new SpeedTrack();
         final long updateMs;
@@ -36,7 +30,6 @@ public class SpeedTrackTest {
             this.updateMs = updateMs;
         }
 
-        /** 跑 {@code seconds} 秒：车速 = speedAt(t)。 */
         void run(float seconds, java.util.function.DoubleUnaryOperator speedAt) {
             int blocks = Math.round(seconds / DT);
             for (int b = 0; b < blocks; b++) {
@@ -89,7 +82,6 @@ public class SpeedTrackTest {
     public void stoppingEndsAtZeroAndTheDecelerationFades() {
         Drive d = new Drive(200L);
         d.run(1f, t -> 36.0);
-        // 4 m/s² 刹停：2.5 s 停住
         double from = d.t;
         float lowest = Float.MAX_VALUE;
         for (int i = 0; i < Math.round(2.5f / DT); i++) {
@@ -105,7 +97,6 @@ public class SpeedTrackTest {
 
     @Test
     public void readingsThatOnlyComeOnChangeStillLetTheAccelerationFall() {
-        // 只在变了的时候推来：加速到 36 以后一直不来了
         SpeedTrack s = new SpeedTrack();
         long now = 0L;
         for (int k = 0; k <= 20; k++) {

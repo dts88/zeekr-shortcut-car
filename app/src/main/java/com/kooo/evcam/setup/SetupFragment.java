@@ -36,27 +36,11 @@ import com.kooo.evcam.storage.StorageState;
 import com.kooo.evcam.ui.Motion;
 import com.kooo.evcam.ui.MotionPolicy;
 
-/**
- * 初始设置（ui-spec §十五，项目所有者 2026-11-12）：首次启动按用车的先后问一遍，七步 ——
- * 语言、开始之前、驾驶座位置、U 盘、录制、常用功能、完成。4.0 以前是两个框（语言、方向盘在哪边）加一个说明框。
- *
- * <p>用五个区里的 ① ② ③：① 写「初始设置」、右边「跳过设置」；② 是七步的名字，做过的打勾、现在这一步垫灰底；
- * ③ 是这一步的标题、说明和要选的东西，右下角「上一步」「下一步」。</p>
- *
- * <p><b>不另写一套设置。</b>第五、六步摆的就是设置页那几行（{@link SettingsPreferenceFragment#forRows}）：同一份行、同一份值、
- * 同一份接线，权限也在拨那一行时由它自己去要。语言和驾驶座位置写的是设置里那两项的同一份值。任何一步跳过，没选的照默认值。</p>
- *
- * <p>只走一次（{@link AppConfig#needsSetup}）；「设置 → 通用 → 初始设置」可以再走一遍，值从现在的设置起。
- * 选了别的语言时系统会重建界面：走到哪一步存在状态里，重建以后回到那一步。</p>
- */
 public class SetupFragment extends Fragment implements StorageState.Listener {
 
-    /** 所在的界面。 */
     public interface Host {
-        /** 走完了，或者跳过了：回主界面。 */
         void onSetupFinished();
 
-        /** 初始设置在不在屏幕上：在的时候抽屉拉不开。 */
         void onSetupShowing(boolean showing);
     }
 
@@ -69,22 +53,17 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
     static final int DONE = 6;
     static final int STEPS = 7;
 
-    /** 左边那一列上每一步的名字。 */
     private static final int[] NAMES = {R.string.setup_step_language, R.string.guide_title, R.string.setup_step_side,
             R.string.setup_step_drive, R.string.set_section_recording, R.string.setup_step_features,
             R.string.setup_step_done};
-    /** 右边这一步的标题。 */
     private static final int[] TITLES = {R.string.dlg_language_title, R.string.guide_title, R.string.dlg_rail_side_title,
             R.string.setup_step_drive, R.string.set_section_recording, R.string.setup_step_features,
             R.string.setup_done_title};
-    /** 标题下面那一句；0 = 没有。 */
     private static final int[] NOTES = {R.string.setup_language_note, 0, R.string.setup_side_note, 0,
             R.string.setup_record_note, R.string.setup_features_note, 0};
 
-    /** 第五步摆的设置行（「设置 → 录制」里的那几行）。 */
     private static final String[] RECORD_ROWS = {"pref_auto_record", "pref_screen_off_keep_recording",
             "pref_footage_audio", "pref_car_model", "pref_record_quality"};
-    /** 第六步摆的设置行（超级镜子、盲区画面、悬浮按钮各自的第一行）。 */
     private static final String[] FEATURE_ROWS = {"pref_rearview", "pref_side_view", "pref_recording_floating"};
 
     private static final String STATE_STEP = "step";
@@ -92,9 +71,7 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
 
     private AppConfig config;
     private int step;
-    /** 走到过的最远一步：它和它前面的，在左边那一列上能点回去。 */
     private int reached;
-    /** 正在换步（旧的一面还在退）：这时再点不接。 */
     private boolean moving;
     private boolean listening;
 
@@ -108,7 +85,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
     private TextView back;
     private TextView next;
     private View skip;
-    /** U 盘那一步的两行状态；不在那一步时是 null。 */
     private TextView driveTitle;
     private TextView driveNote;
 
@@ -200,7 +176,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         super.onDestroyView();
     }
 
-    /** 返回键：回上一步。已经在第一步，返回 false（所在的界面照主界面那样退到后台）。 */
     public boolean back() {
         if (step == 0) {
             return false;
@@ -209,16 +184,12 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         return true;
     }
 
-    /** 直接摆出某一步，不放动效（截图用）。 */
     void jumpTo(int target) {
         step = target;
         reached = Math.max(reached, target);
         render();
     }
 
-    // ------------------------------------------------------------------ 换步
-
-    /** 往前一步、往回一步（ui-spec §十四）：往前，旧的向左退、新的从右边进来；往回反过来。不放动效时直接换。 */
     private void go(int target) {
         if (target < 0 || target >= STEPS || target == step || moving || getView() == null) {
             return;
@@ -245,7 +216,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
                 }).start();
     }
 
-    /** 照现在这一步把整个界面摆好。 */
     private void render() {
         for (int i = 0; i < STEPS; i++) {
             boolean done = i != step && i <= reached;
@@ -297,7 +267,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         return getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
     }
 
-    /** 第五、六步：把设置里那几行摆进来；别的步把它拿走。 */
     private void showRows(@Nullable String[] keys) {
         FragmentManager manager = getChildFragmentManager();
         if (manager.isStateSaved()) {
@@ -317,9 +286,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         manager.beginTransaction().replace(R.id.setup_rows, SettingsPreferenceFragment.forRows(keys), tag).commit();
     }
 
-    // ------------------------------------------------------------------ 每一步的内容
-
-    /** 语言：一样一行，选了马上生效（语言真变了，系统重建界面，回到这一步）。 */
     private void language() {
         SettingSpec spec = SettingsRegistry.LANGUAGE;
         String current = spec.sanitize(config.getLanguageMode());
@@ -330,7 +296,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         for (int i = 0; i < values.length; i++) {
             String value = values[i];
             View card = choice(list, spec.label(requireContext(), value), null, null);
-            // 语言名各用各的文字写：对齐跟着界面方向，不跟着名字本身（从右往左时 English 也靠右）
             ((TextView) card.findViewById(R.id.setup_choice_title)).setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             card.setActivated(value.equals(current));
             card.setOnClickListener(v -> {
@@ -348,11 +313,9 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         body.addView(list);
     }
 
-    /** 驾驶座位置：左侧、右侧两块，各带一张小图（操作按钮那一列在哪边）。回主界面时那一列照它摆。 */
     private void side() {
         LinearLayout pair = new LinearLayout(requireContext());
         pair.setOrientation(LinearLayout.HORIZONTAL);
-        // 左侧那块在左、右侧那块在右：照实际方位摆，从右往左的语言里也不镜像（ui-spec §十七）
         pair.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         String[] sides = {"left", "right"};
         int[] names = {R.string.opt_rail_left, R.string.opt_rail_right};
@@ -380,7 +343,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         body.addView(pair);
     }
 
-    /** U 盘：不用选。两段说明，下面一块写此刻检测到没有（跟着插拔变）。没插也能往下走。 */
     private void drive() {
         LinearLayout column = new LinearLayout(requireContext());
         column.setOrientation(LinearLayout.VERTICAL);
@@ -421,7 +383,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         showDrive(snapshot);
     }
 
-    /** 只在 U 盘那一步、界面看得见时听插拔；先要一次新的（进程刚起来时快照还是空的）。 */
     private void listenStorage(boolean on) {
         if (on == listening || getContext() == null) {
             return;
@@ -435,7 +396,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         }
     }
 
-    /** 完成：列出现在的选择（两列），下面是出问题怎么办那一段。 */
     private void done() {
         Context context = requireContext();
         LinearLayout column = new LinearLayout(context);
@@ -494,9 +454,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    // ------------------------------------------------------------------ 零件
-
-    /** 一块能选的：上面可以有一张图，下面名字，再下面可以有一行小字。选中的描一圈能量色。 */
     private View choice(ViewGroup parent, CharSequence name, @Nullable CharSequence small, @Nullable View art) {
         View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_setup_choice, parent, false);
         ((TextView) card.findViewById(R.id.setup_choice_title)).setText(name);
@@ -513,7 +470,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         return card;
     }
 
-    /** 一段正文。 */
     private View paragraph(int text, ViewGroup parent) {
         TextView view = (TextView) LayoutInflater.from(requireContext())
                 .inflate(R.layout.item_setup_paragraph, parent, false);
@@ -521,7 +477,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         return view;
     }
 
-    /** 「完成」那一步的一行：左边是哪一项，右边是现在的值。 */
     private void summary(ViewGroup parent, int label, CharSequence value) {
         View row = LayoutInflater.from(requireContext()).inflate(R.layout.item_setup_summary, parent, false);
         ((TextView) row.findViewById(R.id.setup_summary_label)).setText(label);
@@ -533,9 +488,6 @@ public class SetupFragment extends Fragment implements StorageState.Listener {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    // ------------------------------------------------------------------ 收尾
-
-    /** 走完或者跳过：记下「问过了」，回主界面。 */
     private void finish() {
         config.setSetupDone();
         com.kooo.evcam.blackbox.BlackBox.noteImportant("setup: " + (step == DONE ? "done" : "skipped at " + (step + 1)));

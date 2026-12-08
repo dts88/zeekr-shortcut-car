@@ -16,7 +16,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 一张照片能有多大：先降画质、再降尺寸（{@link PictureBudget}）。 */
 public class PictureBudgetTest {
 
     @Test
@@ -28,7 +27,6 @@ public class PictureBudgetTest {
 
     @Test
     public void qualityDropsBeforeThePictureShrinks() {
-        // 前四步都是全尺寸，只是画质一档档往下
         for (int step = 0; step < 4; step++) {
             assertEquals(1.0f, PictureBudget.step(step)[0], 0.0001f);
         }
@@ -36,7 +34,6 @@ public class PictureBudgetTest {
         assertEquals(60, (int) PictureBudget.step(1)[1]);
         assertEquals(50, (int) PictureBudget.step(2)[1]);
         assertEquals(45, (int) PictureBudget.step(3)[1]);
-        // 第五步才开始缩图，而且回到最高的那一档画质
         assertEquals(0.85f, PictureBudget.step(4)[0], 0.0001f);
         assertEquals(70, (int) PictureBudget.step(4)[1]);
     }

@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  分段选择的底槽（ui-spec §三「分段选择」）：比设置行浅一档的面，段由 Segments 往里摆；pref_row_segmented 把它摆在行尾。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"

@@ -20,41 +20,19 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/**
- * 分享码 v1（验证期，可以随时改、不留兼容）：一条自动化 ⇄ 一串码。码就是规则本身：设置一样码就一样；不带名字、开关、id，
- * 地点只记编号 1–9（地点的名称、坐标、半径都不进码）。zeekr.autos 照同一份规格，两边都过测试资源里的
- * {@code sharecode/vectors.json}。
- *
- * <pre>
- * 版本（1）＋ 当（1 个记号）＋ 而且（0 到几个）＋ 就（C 一个）＋ 恢复（R，可有可无）＋ 长度位 ＋ 两位校验
- * 1A1G0C580963 = 1 | A1 到达地点 1 | G0 挡位是 P | C580 尾门开启上限 80 | 9 正文 9 个字符 | 63 MOD 97-10
- * </pre>
- *
- * <p>码本身是连着的一整串；给人看时每 4 个一组（{@link #display}），输入时空格、连字符都忽略（{@link #normalize}）。</p>
- */
 public final class ShareCode {
 
-    /** 不能分享、不能添加的几种原因（用例里的错误种类）。 */
     public enum Problem {
-        /** 有不用的字符，或者太短。 */
         FORMAT,
-        /** 长度位或两位校验对不上：多半是打错了。 */
         CHECKSUM,
-        /** 不认识的版本：要更新应用。 */
         VERSION,
-        /** 拆不成「当、而且、就、恢复」。 */
         SYNTAX,
-        /** 数超出范围，或者设置用在了它不能用的地方。 */
         VALUE,
-        /** 地点：超过 9 个、编号不连着、「在…」「不在…」不止一个。 */
         PLACES,
-        /** 跟存规则的要求一样：至少一个动作；关掉安全功能的，当必须会结束。 */
         RULE,
-        /** 不是规范的写法（同一条设置只有一个码）。 */
         NONCANONICAL
     }
 
-    /** 不能分享、不能添加。 */
     public static final class Rejected extends Exception {
 
         public final Problem problem;
@@ -66,19 +44,13 @@ public final class ShareCode {
     }
 
     static final char VERSION = '1';
-    /** 码里只用数字和这 13 个大写字母（不用 O、I，免得跟 0、1 混）。 */
     public static final String LETTERS = "ACEGLMPRTUVWX";
-    /** 显示时几个一组（项目所有者 2026-11-27）。 */
     public static final int GROUP = 4;
-    /** 最短的码：1 E C01，再加长度位、两位校验。打满这么多才验（输入框）。 */
     public static final int MIN_LENGTH = 8;
-    /** 一条能分享的规则最多用到几个地点（编号只有一位）。 */
     public static final int MAX_PLACES = 9;
 
-    /** 设置编号（规格 3.1）：由分享码自己定，不跟着 {@link Setting} 的先后变。位置就是编号。 */
     static final Setting[] SETTINGS = {Setting.SENTRY, Setting.DRIVE_MODE, Setting.CIRCULATION, Setting.REAR_CLIMATE,
             Setting.HILL_DESCENT, Setting.TAILGATE_LIMIT, Setting.LOW_SPEED_BRAKING, Setting.FRONT_CLIMATE};
-    /** 每一样的值：位置就是码里的那一位数。一段整数的（尾门开启上限）是 null，码里写两位。 */
     static final String[][] VALUES = {{"off", "on"}, {"comfort", "standard", "sport"}, {"auto", "outer", "inner"},
             {"off", "on"}, {"off", "on"}, null, {"off", "on"}, {"off", "on"}};
     static final String[] GEARS = {"P", "R", "N", "D"};
@@ -86,14 +58,6 @@ public final class ShareCode {
     private ShareCode() {
     }
 
-    // ---------- 编码 ----------
-
-    /**
-     * 一条自动化 → 分享码。名字、开关、id 不进码；地点按规格第 6 节编号（当里的地点；在「在…」也在「不在…」的；
-     * 只在「在…」的；只在「不在…」的）。
-     *
-     * @throws Rejected 地点超过 9 个、「在…」「不在…」不止一个（{@link Problem#PLACES}），或者规则本身不完整
-     */
     public static String encode(Rule rule) throws Rejected {
         if (rule == null || rule.trigger == null) {
             throw new Rejected(Problem.RULE, "no trigger");
@@ -109,7 +73,7 @@ public final class ShareCode {
         String tail = tail(rule);
         Map<String, Integer> slot = numbering(rule, places);
         StringBuilder body = new StringBuilder().append(VERSION).append(trigger(rule.trigger, slot));
-        TreeSet<String> conditions = new TreeSet<>(); // 一模一样的只留一个，按字符顺序排
+        TreeSet<String> conditions = new TreeSet<>();
         for (Condition c : rule.conditions) {
             conditions.add(condition(c, slot));
         }
@@ -120,7 +84,6 @@ public final class ShareCode {
         return body + checkDigits(body.toString());
     }
 
-    /** 用到的地点，照出现的先后（当里的，再是条件里的），重复的只算一次。 */
     private static List<String> placesOf(Rule rule) {
         LinkedHashSet<String> seen = new LinkedHashSet<>();
         if (rule.trigger.place != null) {
@@ -132,7 +95,6 @@ public final class ShareCode {
         return new ArrayList<>(seen);
     }
 
-    /** 某一种地点条件里不同的地点集合；一模一样的算一个。 */
     private static Set<Set<String>> placeSets(Rule rule, Condition.Kind kind) {
         Set<Set<String>> sets = new HashSet<>();
         for (Condition c : rule.conditions) {
@@ -143,7 +105,6 @@ public final class ShareCode {
         return sets;
     }
 
-    /** 地点编号（规格第 6 节）。同一类里谁先谁后码都一样，所以按出现的先后排（排序是稳定的）。 */
     private static Map<String, Integer> numbering(Rule rule, List<String> places) {
         String trigger = rule.trigger.place;
         Set<String> inside = new HashSet<>();
@@ -175,7 +136,6 @@ public final class ShareCode {
         return 3;
     }
 
-    /** 「就」和「恢复」：同一项设置只留最后一个，按设置编号排；该恢复的写 R（规格 5.4）。 */
     private static String tail(Rule rule) throws Rejected {
         if (rule.changes.isEmpty()) {
             throw new Rejected(Problem.RULE, "no change");
@@ -220,7 +180,6 @@ public final class ShareCode {
             case LEAVE:
                 return "L" + slot.get(t.place);
             default:
-                // 码里还没有的触发：不能分享（规格先加记号）
                 throw new Rejected(Problem.VALUE, "trigger " + t.kind);
         }
     }
@@ -281,7 +240,6 @@ public final class ShareCode {
         return String.valueOf(i);
     }
 
-    /** 「变为」「是」：设置编号 + 值的那一位；一段整数的不行。 */
     private static String state(Setting setting, String value) throws Rejected {
         int no = number(setting);
         if (VALUES[no] == null) {
@@ -290,7 +248,6 @@ public final class ShareCode {
         return no + value(no, value);
     }
 
-    /** 动作的值：几种值里的第几种（一位），一段整数的写两位。 */
     private static String value(int no, String value) throws Rejected {
         String[] names = VALUES[no];
         if (names == null) {
@@ -324,9 +281,6 @@ public final class ShareCode {
         return -1;
     }
 
-    // ---------- 校验：长度位 + 两位 ISO 7064 MOD 97-10（规格第 7 节） ----------
-
-    /** 跟在正文后面的三位：长度位（正文字符数的个位）+ 两位校验（算正文和长度位）。 */
     static String checkDigits(String body) {
         char length = (char) ('0' + body.length() % 10);
         int check = 98 - mod97(body + length + "00");
@@ -345,7 +299,6 @@ public final class ShareCode {
         return tail.charAt(0) == '0' + body.length() % 10 && mod97(body + tail) == 1;
     }
 
-    /** 字母换成两位数（A=10 …… Z=35）、数字照旧，接成一个大整数，取 mod 97（逐位算，不用大数）。 */
     private static int mod97(String s) {
         int r = 0;
         for (int i = 0; i < s.length(); i++) {
@@ -359,9 +312,6 @@ public final class ShareCode {
         return c >= '0' && c <= '9';
     }
 
-    // ---------- 显示与输入 ----------
-
-    /** 每 4 个一组（最后一组可以不满 4 个）。 */
     public static List<String> groups(String code) {
         List<String> out = new ArrayList<>();
         for (int i = 0; i < code.length(); i += GROUP) {
@@ -370,15 +320,10 @@ public final class ShareCode {
         return out;
     }
 
-    /** 给人看的样子：从左起每 4 个一组，组间空一格。复制、比对用码本身（不带空格）。 */
     public static String display(String code) {
         return String.join(" ", groups(code));
     }
 
-    /**
-     * 整理手打的码：全角转半角（NFKC）、转大写，去掉空格、制表符、换行和连字符，O 当 0、I 当 1。
-     * 要去掉的就是这几个字符（不用 {@code \s}：Java、JS、Python 各不一样；Java 正则的 {@code \v} 还不只一个字符）。
-     */
     public static String normalize(String text) {
         if (text == null) {
             return "";
@@ -409,14 +354,6 @@ public final class ShareCode {
         return out.toString();
     }
 
-    // ---------- 解码与验证（规格第 9 节） ----------
-
-    /**
-     * 分享码（可以是手打的样子）→ 一条自动化。地点是 "1"、"2"……（{@link #places}），添加前换成用户选的地点
-     * （{@link #adopt}）。解出来的没有 id、名字，开关是关的。
-     *
-     * @throws Rejected 不能添加的码；对用户只分「需要更新应用」（{@link Problem#VERSION}）和「分享码不对」（其余）
-     */
     public static Rule decode(String text) throws Rejected {
         String code = normalize(text);
         if (code.length() < MIN_LENGTH) {
@@ -470,14 +407,13 @@ public final class ShareCode {
                 || placeSets(rule, Condition.Kind.NOT_IN_PLACES).size() > 1) {
             throw new Rejected(Problem.PLACES, "more than one in / not-in condition");
         }
-        String again = encode(rule); // 规则不完整的在这里抛 RULE
+        String again = encode(rule);
         if (!again.equals(code)) {
             throw new Rejected(Problem.NONCANONICAL, "canonical form is " + again);
         }
         return rule;
     }
 
-    /** 正文（版本位以后）拆成「一个字母 + 几位数字」的记号。 */
     private static List<String[]> tokens(String body) throws Rejected {
         List<String[]> out = new ArrayList<>();
         int pos = 1;
@@ -639,7 +575,6 @@ public final class ShareCode {
         return s;
     }
 
-    /** 「变为」「是」的值：一段整数的设置不能用。 */
     private static String stateValue(int s, char d) throws Rejected {
         if (VALUES[s] == null) {
             throw new Rejected(Problem.VALUE, SETTINGS[s].key + " cannot be a state");
@@ -669,19 +604,10 @@ public final class ShareCode {
         return h * 60 + m;
     }
 
-    // ---------- 导入 ----------
-
-    /** 解出来的规则用到几个地点（编号 1……n）。 */
     public static int places(Rule shared) {
         return placesOf(shared).size();
     }
 
-    /**
-     * 解出来的规则（地点是编号 "1"……"n"）换成用户选的地点，成为一条新的自动化（开着、没有名字，同「添加」）。
-     *
-     * @param places 第 i 个是编号 i+1 的地点（{@link Place#id}），个数正好是 {@link #places}，不能重
-     * @return 地点个数不对、有重的是 null
-     */
     public static Rule adopt(Rule shared, String id, List<String> places) {
         int n = places(shared);
         if (places == null || places.size() != n || new HashSet<>(places).size() != n) {

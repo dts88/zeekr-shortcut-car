@@ -7,51 +7,21 @@
 
 package com.kooo.evcam.sound;
 
-/**
- * 「电动概念车」风格（{@link SoundStyle#ELECTRIC}，试制。项目所有者 2026-10-23：参考车三种主题里电动概念车声的那一种，照「超音速」的做法仿制；
- * 参考车说它代表高性能电动车「未来感」的声音，评测说是三种里最温和的、像电动车自己的声音）：一套电驱的声音，按车内喇叭播放来做。
- * 纯计算（{@code ElectricVoiceTest}），声音线程上一块一块地调，循环里不分配内存。量过的参考在 docs/local/drive-sound-plan.md §13。
- *
- * <ul>
- *   <li><b>电机</b>：电机的电磁力按转一圈的整数倍出声（阶次音），扭矩越大越响、高处的阶次越亮。这里的「转速」是虚拟发动机的
- *       （参考车的 e-Shift 也让这一套跟着模拟的 8 速走）：主音 {@link #MAIN_ORDER} 阶，全油门升挡点（6000 rpm）约 260 Hz ——
- *       参考全油门挂挡加速时主音在 155–275 Hz 之间，升挡掉回 0.7–0.8 倍，和发动机那一种一样。</li>
- *   <li><b>几根音</b>：主音、下面八度、2、4 倍，弱一点的 1.5、3 倍，和一根不成倍数的 7.45 倍（像逆变器、减速齿轮的啸叫，「电」的味道）。
- *       照参考量的：全油门时 4 倍只比主音低 1–2 dB、7.45 倍低 6 dB；轻踩时这两根低 12–17 dB（扭矩小，高处的阶次弱）。
- *       除了 7.45 倍都是下面八度的整数倍，彼此不拍；7.45 倍旁边没有别的线。线不抖。</li>
- *   <li><b>底子</b>：一层宽带噪声，一直到 8 kHz（参考 1–3 kHz 只比 300–1000 Hz 低 3–5 dB，3–8 kHz 低 8–16 dB），左右几乎各自独立；
- *       扭矩越大越响。宽的一层是「空气」和厚度，不是颗粒（「超音速」那里车主听出的颗粒是线两边窄窄的随机噪声）。</li>
- *   <li><b>宽度</b>：每根音左右错开一点相位（同一个频率，不拍），高处的错得多；参考左右的相关只有 0.3–0.5。参考车还让声场随横向
- *       加速度左右偏，这里没有横向加速度的信号，不做。</li>
- *   <li><b>回收</b>：松油门、刹车时电机在发电，扭矩是负的：音还在，按回收的几成，轻一些、暗一些。</li>
- *   <li><b>换挡</b>（e-Shift）：升挡断扭时电平掉一下，开头「嗞」一声（从高往低扫的短音；参考换挡时是一小串高频的「咔」）；
- *       降挡反过来，轻一点。</li>
- *   <li><b>启动、熄火</b>：从静止起转，音调从低往上走到怠速；熄火时落下去、越来越轻。</li>
- * </ul>
- *
- * <p>电平跟虚拟发动机变得比「超音速」多一点（声音跟着电机扭矩走）。音量、阀门（低通，现在一直全开）、30 Hz 高通、
- * 最后的限幅（{@link Limiter}）和别的风格一样，峰值不超过 {@link EngineVoice#CEILING}。</p>
- */
 final class ElectricVoice implements Voice {
 
-    // ---- 电机
     static final float IDLE_RPM = 900f;
-    /** 主音是虚拟转速的几阶；最低到多少（Hz）；跟着转速再平一点（秒）。 */
     static final float MAIN_ORDER = 2.6f;
     static final float MIN_HZ = 20f;
     static final float LAG_SEC = 0.03f;
 
-    // ---- 几根音：× 主音；扭矩小、满扭矩时的 dB（相对主音，中间按 dB 走）；右声道比左声道晚多少相位（周）
     static final float[] PARTIAL = {0.5f, 1f, 1.5f, 2f, 3f, 4f, 7.45f};
     static final float[] LIGHT_DB = {-7f, 0f, -24f, -8f, -20f, -16f, -24f};
     static final float[] FULL_DB = {-5f, 0f, -16f, -5f, -12f, -2f, -7f};
     static final float[] SPREAD = {0f, 0f, 0.08f, 0.1f, 0.15f, 0.18f, 0.22f};
-    /** 主音的电平（dB）；高处的线从这里（Hz）开始淡出、到那里没了。 */
     static final float MAIN_DB = -8f;
     static final float FADE_FROM_HZ = 6000f;
     static final float FADE_TOP_HZ = 9000f;
 
-    // ---- 底子：粉红噪声，高通、一阶低通压一点高处，二阶低通收尾；电平（相对主音 dB，扭矩小 / 满）；左右各自的、共用的份额
     static final float FLOOR_LIGHT_DB = -12f;
     static final float FLOOR_FULL_DB = 0f;
     static final float FLOOR_LOW_HZ = 180f;
@@ -60,8 +30,6 @@ final class ElectricVoice implements Voice {
     static final float FLOOR_OWN = 0.8f;
     static final float FLOOR_COMMON = 0.5f;
 
-    // ---- 换挡：「嗞」（Hz 从、到；多长、多快落下去（秒）；dB，满负荷升挡）；降挡是它的几成；断扭时电平掉多少（dB，和发动机那一种
-    //      一样掉 6 dB 左右）
     static final float ZAP_FROM_HZ = 3200f;
     static final float ZAP_TO_HZ = 900f;
     static final float ZAP_SEC = 0.06f;
@@ -71,11 +39,8 @@ final class ElectricVoice implements Voice {
     static final float ZAP_DOWN = 0.5f;
     static final float CUT_DIP_DB = -6f;
 
-    // ---- 回收：发电时的扭矩按收油的几成算
     static final float REGEN_SHARE = 0.35f;
 
-    // ---- 输出
-    /** 虚拟发动机电平的这个次方；总的倍数（全油门时限幅只压两三 dB）。 */
     static final float LEVEL_POW = 0.25f;
     static final float NORM = 0.5f;
 
@@ -163,7 +128,6 @@ final class ElectricVoice implements Voice {
         float load = VirtualEngine.clamp01(params.load);
         float over = VirtualEngine.clamp01(params.overrun);
         float cut = VirtualEngine.clamp01(params.cut);
-        // 扭矩：驱动时跟负荷，回收时按收油的几成（断扭只让电平掉一下，见 CUT_DIP_DB）
         float torque = Math.max(load, REGEN_SHARE * over);
         float target = Math.max(MIN_HZ, MAIN_ORDER * rpm / 60f);
         float start = rpm < IDLE_RPM ? VirtualEngine.clamp01(rpm / IDLE_RPM) : 1f;
@@ -172,7 +136,6 @@ final class ElectricVoice implements Voice {
             startNow = start;
         }
 
-        // ---- 换挡：升挡「嗞」，降挡轻一点
         if (!serialSeen) {
             serialSeen = true;
             lastSerial = params.shiftSerial;
@@ -184,7 +147,6 @@ final class ElectricVoice implements Voice {
             zapAmp = EngineVoice.dbToLin(ZAP_DB) * (0.3f + 0.7f * load) * (params.shiftUp ? 1f : ZAP_DOWN);
         }
 
-        // ---- 几根音的目标增益（按这一块的扭矩、主音；逐样本平滑走过去）
         float bright = EngineVoice.dbToLin(Math.max(0f, params.brightDb));
         for (int k = 0; k < PARTIALS; k++) {
             float f = target * PARTIAL[k];
@@ -206,7 +168,6 @@ final class ElectricVoice implements Voice {
             startNow += (start - startNow) * gainK;
             float inc = hz / rate;
 
-            // 几根音：左右错开一点相位
             float l = 0f;
             float r = 0f;
             for (int k = 0; k < PARTIALS; k++) {
@@ -221,7 +182,6 @@ final class ElectricVoice implements Voice {
                 }
             }
 
-            // 底子：左右各自的粉红噪声 + 共用的一份，高通，压一点高处，收尾
             floorNow += (floorTarget - floorNow) * ampK;
             float common = FLOOR_COMMON * pink(2, white());
             float fl = FLOOR_OWN * pink(0, white()) + common;
@@ -233,7 +193,6 @@ final class ElectricVoice implements Voice {
             l += floorLowpass[0].process(0.5f * (fl + floorTilt[0])) * floorNow;
             r += floorLowpass[1].process(0.5f * (fr + floorTilt[1])) * floorNow;
 
-            // 换挡的「嗞」（居中）
             if (zapPos >= 0) {
                 double f = ZAP_FROM_HZ * Math.exp(zapRatio * Math.min(zapPos, zapLength));
                 zapPhase += f / rate;
@@ -267,12 +226,10 @@ final class ElectricVoice implements Voice {
         }
     }
 
-    /** 此刻的主音（Hz）：测试看跟没跟上虚拟转速。 */
     float mainHz() {
         return hz;
     }
 
-    /** 第 {@code i} 股粉红噪声往前走一个样本（Paul Kellet 的三级近似，每倍频程低 3 dB）。 */
     private float pink(int i, float w) {
         int o = 3 * i;
         pinkState[o] = 0.99765f * pinkState[o] + w * 0.0990460f;
@@ -281,7 +238,6 @@ final class ElectricVoice implements Voice {
         return pinkState[o] + pinkState[o + 1] + pinkState[o + 2] + w * 0.1848f;
     }
 
-    /** 白噪声，方差 1。 */
     private float white() {
         int x = noise;
         x ^= x << 13;

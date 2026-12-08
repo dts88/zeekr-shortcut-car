@@ -13,12 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 黑匣子导出时的截断。
- *
- * <p>这份时间线是用来推断「系统到底听没听我们的」的，所以<b>不能从半行开始</b> ——
- * 半行会让人把两条记录读成一条，而报告里最不该出现的就是「看起来像真的」的假象。</p>
- */
 public class BlackBoxTest {
 
     private static final String LOG =
@@ -27,7 +21,6 @@ public class BlackBoxTest {
                     + "09-20 10:01:00  心跳\n"
                     + "09-20 10:02:00  心跳\n";
 
-    /** 刚轮换过：上一份接在前面，时间线不断。 */
     @Test
     public void theRotatedFileComesFirst() {
         assertEquals("a\nb\n", BlackBox.joined("a\n", "b\n"));
@@ -37,7 +30,6 @@ public class BlackBoxTest {
         assertEquals("a\n", BlackBox.joined("a\n", ""));
     }
 
-    /** U 盘那一份里比报告上那段更早的部分：按报告的第一条记录对齐（跳过「…」那句），只认整行。 */
     @Test
     public void usbCopyGivesWhatCameBefore() {
         String usb = "a\nb\nc\nd\n";
@@ -64,7 +56,6 @@ public class BlackBoxTest {
         assertTrue("留下的该是最后那几条", cut.endsWith("10:02:00  心跳\n"));
     }
 
-    /** 整个文件就一行（还没换行）时不能崩，也不能返回空。 */
     @Test
     public void survivesOneHugeLine() {
         StringBuilder huge = new StringBuilder();
@@ -82,7 +73,6 @@ public class BlackBoxTest {
         assertEquals("abc", BlackBox.tail("abc", 0));
     }
 
-    /** 广播 action 在汇总行里只写短名，否则一行放不下几个。 */
     @Test
     public void shortensBroadcastActions() {
         assertEquals("SCREEN_ON", BlackBox.shortAction("android.intent.action.SCREEN_ON"));

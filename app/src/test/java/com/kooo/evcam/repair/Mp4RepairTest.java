@@ -36,19 +36,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 断电留下的半截 MP4，补完索引之后要真的能读回来。
- *
- * <h3>为什么这条测试值得写</h3>
- *
- * <p>{@link Mp4Repair} 是<b>直接改用户文件</b>的代码，而且改的正是断电那一刻抢下来的
- * 那一段 —— 最不能再出事的一份。它又没法靠上车试：要造出一个没封口的文件，得在录制中途
- * 真的断一次电。</p>
- *
- * <p>所以这里自己造一个：按 MPEG4Writer 的写法拼出「ftyp + 预留的 free + 占位长度的 mdat
- * + 一串带长度前缀的 NAL」，再让修复跑一遍，然后<b>把补出来的索引重新解析一遍</b>，
- * 逐帧比对位置、大小和关键帧位置。造文件和读文件是两套代码，对上了才算数。</p>
- */
 public class Mp4RepairTest {
 
     @Rule
@@ -57,12 +44,8 @@ public class Mp4RepairTest {
     private static final long TIMESCALE = 90000;
     private static final int FRAMES = 30;
 
-    /** 每帧的字节数（含 4 字节长度前缀），造文件时记下来，验索引时用。 */
-    private final List<long[]> expected = new ArrayList<>();  // {偏移, 大小, 是否关键帧}
-    /** 夹在画面中间的声音块一共多少字节（录着声音的文件）。 */
+    private final List<long[]> expected = new ArrayList<>();
     private long soundBytes;
-
-    // ================================================================= 整个来回
 
     @Test
     public void rebuildsAnIndexThatMatchesTheFramesOnDisk() throws IOException {
@@ -75,7 +58,6 @@ public class Mp4RepairTest {
         assertEquals(Mp4Repair.Status.HEALTHY, Mp4Repair.scan(reference).status);
 
         Mp4Repair.Template template = Mp4Repair.templateFrom(reference);
-        // stts 是 (29 帧 × 3000) + (1 帧 × 6000)，平均 3100 —— 帧率不稳时按平均算
         assertEquals(TIMESCALE, template.timescale);
         assertEquals(3100, template.sampleTicks);
         assertEquals(1920, template.width);
@@ -91,29 +73,20 @@ public class Mp4RepairTest {
         assertEquals(Mp4Repair.Status.HEALTHY, Mp4Repair.scan(broken).status);
         assertTrue("索引是追加上去的，文件只会变长", broken.length() > brokenLength);
 
-        // 补出来的索引，逐帧对一遍
         byte[] file = Files.readAllBytes(broken.toPath());
         byte[] moov = child(file, 0, file.length, "moov");
         byte[] stbl = path(moov, "trak", "mdia", "minf", "stbl");
         checkSampleTable(stbl);
 
-        // mdat 的长度要正好停在索引前面，不能把索引也算进画面数据里
         long[] mdat = boxAt(file, "mdat");
         assertEquals(brokenLength, mdat[0] + mdat[1]);
 
-        // 抄过去的解码参数要和参考文件一模一样
         Mp4Repair.Template after = Mp4Repair.templateFrom(broken);
         assertArrayEquals(template.stsd, after.stsd);
         assertEquals(template.timescale, after.timescale);
         assertEquals(3100, after.sampleTicks);
     }
 
-    // ================================================================= 录着声音的文件
-
-    /**
-     * 环视那一路录着声音时，mdat 里画面一块、声音一块交替着。声音没有长度前缀：走到它就接不上了，
-     * 要找到下一块画面接着走 —— 一帧都不能少，位置、大小一个字节不差，声音那几块整块跳过。
-     */
     @Test
     public void skipsTheSoundBlocksBetweenPictureBlocks() throws IOException {
         File reference = writeReference(folder.newFile("20250101_120000_surround.mp4"));
@@ -129,10 +102,6 @@ public class Mp4RepairTest {
         checkSampleTable(path(child(file, 0, file.length, "moov"), "trak", "mdia", "minf", "stbl"));
     }
 
-    /**
-     * 一块声音的开头碰巧像一个 NAL，长度又落在文件里：照它走会一口跳过后面好几帧画面。
-     * 它后面接不上，在它自己那一截里能找到下一块画面 —— 所以它是假的，从那块画面接着走。
-     */
     @Test
     public void aSoundBlockThatStartsLikeANalDoesNotSwallowThePicturesAfterIt() throws IOException {
         File reference = writeReference(folder.newFile("20250101_120000_surround.mp4"));
@@ -146,10 +115,8 @@ public class Mp4RepairTest {
         checkSampleTable(path(child(file, 0, file.length, "moov"), "trak", "mdia", "minf", "stbl"));
     }
 
-    /** HEVC 的 NAL 头：层号要是 0、时域号不能是 0、禁止位是 0、类型是编码器会出的那几种。 */
     @Test
     public void hevcNalHeadersMustLookLikeAnEncoderMadeThem() throws IOException {
-        // 长度 4：两字节头 + 两字节内容
         assertNotNull("IDR_W_RADL", readOne(new byte[]{0, 0, 0, 4, 0x26, 0x01, (byte) 0x80, 0}, true));
         assertNotNull("TRAIL_R", readOne(new byte[]{0, 0, 0, 4, 0x02, 0x01, (byte) 0x80, 0}, true));
         assertNotNull("VPS", readOne(new byte[]{0, 0, 0, 4, 0x40, 0x01, 0x0C, 0}, true));
@@ -167,7 +134,6 @@ public class Mp4RepairTest {
         assertFalse("同一帧的第二个条带开不了一帧", second.opensPicture);
     }
 
-    /** H.264 的 NAL 头：nal_ref_idc 和类型对得上（IDR / 参数集不能是 0，SEI / 分隔符必须是 0）。 */
     @Test
     public void avcNalHeadersMustAgreeWithTheirReferenceIdc() throws IOException {
         assertNotNull("IDR", readOne(new byte[]{0, 0, 0, 2, 0x65, (byte) 0x80}, false));
@@ -230,8 +196,6 @@ public class Mp4RepairTest {
         }
     }
 
-    // ================================================================= 验索引
-
     private void checkSampleTable(byte[] stbl) {
         byte[] stsz = child(stbl, 8, stbl.length, "stsz");
         byte[] co64 = child(stbl, 8, stbl.length, "co64");
@@ -264,9 +228,6 @@ public class Mp4RepairTest {
         assertEquals(3100, (int) readU32(stts, 20));
     }
 
-    // ================================================================= 造文件
-
-    /** 完好的参考文件：ftyp + mdat（长度是真的）+ 一个够 templateFrom 读的 moov。 */
     private File writeReference(File file) throws IOException {
         byte[] payload = new byte[]{0, 0, 0, 2, 0x65, (byte) 0x80};
         byte[] mdat = box("mdat", payload);
@@ -280,20 +241,10 @@ public class Mp4RepairTest {
         return file;
     }
 
-    /**
-     * 断电留下的那一份。
-     *
-     * <p>按 MPEG4Writer 的实际写法：ftyp、一块给 moov 预留的 free、然后 mdat 的盒子头
-     * 用「长度 1 + 8 字节 0」占位，后面直接跟画面数据。</p>
-     */
     private File writeBroken(File file) throws IOException {
         return writeBroken(file, 0, false);
     }
 
-    /**
-     * @param soundEvery 每这么多帧后面插一块声音（几帧 AAC 的样子，没有长度前缀）；0 = 不插
-     * @param fakeNal    第一块声音的开头做成像一个 H.264 条带的样子，长度落在后面的画面里（但不正好落在一个 NAL 上）
-     */
     private File writeBroken(File file, int soundEvery, boolean fakeNal) throws IOException {
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         byte[] header = cat(ftyp(), freeBox(512), mdatPlaceholder());
@@ -304,12 +255,10 @@ public class Mp4RepairTest {
             boolean key = i % 10 == 0;
             long start = at;
             long size = 0;
-            // 每帧前面挂一个 SEI，和真实编码器的输出一样
             size += write(body, nal(0x06, new byte[]{0x01, 0x02}));
             size += write(body, nal(key ? 0x65 : 0x41,
                     cat(new byte[]{(byte) 0x80}, filler(40 + i))));
             if (i == 5) {
-                // 同一帧的第二个条带：first_mb_in_slice 不为 0，不该被当成新的一帧
                 size += write(body, nal(0x41, cat(new byte[]{0x40}, filler(20))));
             }
             at += size;
@@ -318,7 +267,6 @@ public class Mp4RepairTest {
                 byte[] sound = soundBlock(i);
                 if (fakeNal && fakeAt < 0) {
                     fakeAt = at;
-                    // 长度先空着（造完再定），后面一个字节像 H.264 的非 IDR 条带：nal_ref_idc 2、类型 1
                     sound[4] = 0x41;
                 }
                 body.write(sound);
@@ -327,7 +275,6 @@ public class Mp4RepairTest {
             }
         }
 
-        // 结尾：长度前缀说还有 999999 字节，实际只写了 10 个 —— 断电就断在这里
         body.write(new byte[]{0x00, 0x0F, 0x42, 0x3F});
         body.write(filler(10));
 
@@ -337,8 +284,6 @@ public class Mp4RepairTest {
             out.write(data);
         }
         if (fakeAt >= 0) {
-            // 假长度：越过这一块声音、落在后面的画面中间，又不正好落在一个认得出的 NAL 上
-            // （真碰上那种，从那里接着走也是对的 —— 这里要验的是「落在中间」那种常见的）
             long end = header.length + data.length;
             long length = 3000;
             try (Mp4Repair.Reader in = new Mp4Repair.Reader(file)) {
@@ -357,10 +302,6 @@ public class Mp4RepairTest {
         return file;
     }
 
-    /**
-     * 一块声音：6 帧 AAC 的样子（单声道 AAC 一帧的头一个字节是 0x00 或 0x01，后面是编码数据），每帧 150 字节。
-     * 内容按 seed 定，每次造出来一样。
-     */
     private static byte[] soundBlock(int seed) {
         byte[] out = new byte[6 * 150];
         long x = 0x9E3779B97F4A7C15L ^ seed;
@@ -379,7 +320,6 @@ public class Mp4RepairTest {
         return bytes.length;
     }
 
-    /** 一个带 4 字节长度前缀的 NAL。 */
     private static byte[] nal(int headerByte, byte[] payload) {
         byte[] body = cat(new byte[]{(byte) headerByte}, payload);
         return cat(u32(body.length), body);
@@ -401,7 +341,6 @@ public class Mp4RepairTest {
         return box("free", new byte[contentBytes]);
     }
 
-    /** MPEG4Writer 的占位写法：长度写 1，后面 8 字节的真长度留成 0，停止时才补。 */
     private static byte[] mdatPlaceholder() {
         return cat(u32(1), type("mdat"), new byte[8]);
     }
@@ -422,7 +361,6 @@ public class Mp4RepairTest {
         return fullBox("hdlr", 0, 0, cat(u32(0), type("vide"), new byte[12], new byte[]{0}));
     }
 
-    /** 29 帧 3000 刻度 + 1 帧 6000 刻度：平均 3100，专门用来验平均是按帧数加权的。 */
     private static byte[] referenceStts() {
         return fullBox("stts", 0, 0, cat(u32(2), u32(29), u32(3000), u32(1), u32(6000)));
     }
@@ -437,9 +375,6 @@ public class Mp4RepairTest {
         return fullBox("stsd", 0, 0, cat(u32(1), avc1));
     }
 
-    // ================================================================= 读盒子
-
-    /** 在 [start, end) 里找一个盒子，连头带内容整块返回。 */
     private static byte[] child(byte[] data, int start, int end, String name) {
         int at = start;
         while (at + 8 <= end) {
@@ -460,7 +395,6 @@ public class Mp4RepairTest {
         throw new AssertionError("找不到 " + name);
     }
 
-    /** 一层层往下找，返回最里面那个盒子。 */
     private static byte[] path(byte[] parent, String... names) {
         byte[] current = parent;
         for (String name : names) {
@@ -469,7 +403,6 @@ public class Mp4RepairTest {
         return current;
     }
 
-    /** 顶层盒子的 {起点, 长度}。 */
     private static long[] boxAt(byte[] data, String name) {
         int at = 0;
         while (at + 8 <= data.length) {

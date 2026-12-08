@@ -24,16 +24,11 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * 锁定清单（U 盘上的 locked.txt）的读写格式：一行一个文件名，只认本应用的文件名。
- * 换清单：换不上时原来那份留着，换到一半断了读旧的那份。回放里删：删之前重读一次清单。
- */
 public class FootageLocksTest {
 
     private static final String A = "20261003_101500_surround.mp4";
     private static final String B = "20261003_101600_surround.mp4";
 
-    /** 不让改名盖掉已有文件的文件系统。 */
     private static final FootageLocks.Rename NO_OVERWRITE = (from, to) -> !to.exists() && from.renameTo(to);
 
     @Rule
@@ -83,7 +78,6 @@ public class FootageLocksTest {
         File file = write(dir, "locked.txt", A);
         File tmp = write(dir, "locked.txt.tmp", A, B);
         File old = new File(dir, "locked.txt.old");
-        // 新清单怎么都放不上去：以前到这一步旧的已经删了，锁的全丢
         FootageLocks.Rename refuseNew = (from, to) -> !from.equals(tmp) && NO_OVERWRITE.to(from, to);
         assertFalse(FootageLocks.replace(tmp, file, old, refuseNew));
         assertEquals(names(A), FootageLocks.read(dir));
@@ -96,7 +90,7 @@ public class FootageLocksTest {
     public void aSwapCutHalfwayReadsTheOldList() throws IOException {
         File dir = temp.getRoot();
         write(dir, "locked.txt.old", A);
-        write(dir, "locked.txt.tmp", A, B); // 新的还没换上就断了电
+        write(dir, "locked.txt.tmp", A, B);
         assertEquals(names(A), FootageLocks.read(dir));
     }
 
@@ -111,13 +105,12 @@ public class FootageLocksTest {
     @Test
     public void unlockingEverythingRemovesTheLeftoverOldToo() throws IOException {
         File dir = temp.getRoot();
-        write(dir, "locked.txt.old", A); // 换到一半留下的：这时它就是清单
+        write(dir, "locked.txt.old", A);
         FootageLocks.forget(dir, Collections.singletonList(A));
         assertTrue(FootageLocks.read(dir).isEmpty());
         assertFalse(new File(dir, "locked.txt.old").exists());
     }
 
-    /** 回放里删：回放打开以后别处才锁上的（清单里有、回放上没显示）也留下。 */
     @Test
     public void aPlaybackDeleteKeepsWhatWasLockedAfterPlaybackOpened() throws IOException {
         File dir = temp.newFolder();
@@ -129,7 +122,6 @@ public class FootageLocksTest {
         assertFalse(b.exists());
     }
 
-    /** 锁定影像关着：清单里有的、回放上显示锁着的，都照删。 */
     @Test
     public void withLockingOffAPlaybackDeleteKeepsNothing() throws IOException {
         File dir = temp.newFolder();

@@ -13,10 +13,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link SideViewTrigger}：D 挡备着、打灯显示、灯灭后留 1 秒（再淡 1 秒）、离开 D 挡 30 秒后摘掉、原厂画面和熄屏立刻全收；
- * 左右各管各的（2026-11-04），只能显示一侧时的先后；情境（2026-11-09）。
- */
 public class SideViewTriggerTest {
 
     private static SideViewDecision.Input in(String gear, Integer turn) {
@@ -90,7 +86,6 @@ public class SideViewTriggerTest {
     public void leavingDriveDetachesThirtySecondsAfterLeaving() {
         SideViewTrigger t = new SideViewTrigger();
         t.update(0, in("D", 0), false);
-        // 在 D 挡停了很久、读数一直没变：30 秒从离开 D 挡那一刻起算，不从上一次判定起算
         SideViewTrigger.Result r = t.update(100_000, in("N", 0), false);
         assertTrue("30 秒内还备着", r.attached);
         assertEquals(100_000 + SideViewTrigger.READY_GRACE_MS, r.wakeAt);
@@ -192,8 +187,6 @@ public class SideViewTriggerTest {
         assertTrue(r.shown);
     }
 
-    // ------------------------------------------------------------------ 后视镜上的灯（2026-11-03）
-
     @Test
     public void doorWarningInParkShowsThenDetachesAfterTheHold() {
         SideViewTrigger t = new SideViewTrigger();
@@ -265,16 +258,12 @@ public class SideViewTriggerTest {
         assertEquals(LaneCycle.RIGHT, r.lane);
     }
 
-    // ------------------------------------------------------------------ 淡出（项目所有者 2026-11-04）
-
-    /** 装饰动效放得了（服务照 MotionPolicy 填）。 */
     private static SideViewDecision.Input fading(String gear, Integer turn) {
         SideViewDecision.Input in = in(gear, turn);
         in.fade = true;
         return in;
     }
 
-    /** 留够 1 秒之后再淡 1 秒：这一秒里照旧显示着、报还要淡多久，淡完才收。 */
     @Test
     public void afterTheHoldItFadesForOneSecondThenHides() {
         SideViewTrigger t = new SideViewTrigger();
@@ -298,7 +287,6 @@ public class SideViewTriggerTest {
         assertTrue("D 挡：回到备着", r.attached);
     }
 
-    /** 判定来晚了（留够之后 300 毫秒才来）：照留够那一刻起算，淡完的时刻不往后拖。 */
     @Test
     public void aLateWakeDoesNotStretchTheFade() {
         SideViewTrigger t = new SideViewTrigger();
@@ -311,7 +299,6 @@ public class SideViewTriggerTest {
         assertEquals(held + SideViewTrigger.FADE_MS, r.wakeAt);
     }
 
-    /** 淡出中同一侧又打灯：回到正常（不再淡），原来淡完的那一刻不收。 */
     @Test
     public void signallingAgainDuringTheFadeShowsAgain() {
         SideViewTrigger t = new SideViewTrigger();
@@ -327,7 +314,6 @@ public class SideViewTriggerTest {
         assertTrue("原来淡完的那一刻不收", r.shown);
     }
 
-    /** 淡出中另一侧打灯：换过去，不再淡。 */
     @Test
     public void theOtherSideDuringTheFadeSwitchesOver() {
         SideViewTrigger t = new SideViewTrigger();
@@ -341,7 +327,6 @@ public class SideViewTriggerTest {
         assertEquals(0, r.fadeMs);
     }
 
-    /** 装饰动效不放时照以前：留够就收；点关闭、倒挡当场收，不淡。 */
     @Test
     public void noFadeWhenNotAllowedNorOnDismissOrFactoryView() {
         long held = 1_000 + SideViewTrigger.HOLD_AFTER_SIGNAL_MS;
@@ -371,8 +356,6 @@ public class SideViewTriggerTest {
         assertEquals(0, r.fadeMs);
     }
 
-    // ------------------------------------------------------------------ 左右两侧（项目所有者 2026-11-04）
-
     private static SideViewDecision.Input lights(String gear, Integer turn, boolean left, boolean right) {
         SideViewDecision.Input in = in(gear, turn);
         in.mode = SideViewDecision.Mode.FULL;
@@ -381,7 +364,6 @@ public class SideViewTriggerTest {
         return in;
     }
 
-    /** 后视镜上的灯左右都亮：两侧都显示；只能显示一侧时先亮起来的那一侧。 */
     @Test
     public void bothLightsShowBothSides() {
         SideViewTrigger t = new SideViewTrigger();
@@ -393,7 +375,6 @@ public class SideViewTriggerTest {
         assertEquals("只能显示一侧时：先亮的右边", LaneCycle.RIGHT, r.lane);
     }
 
-    /** 同时亮起来的：只能显示一侧时先左边。 */
     @Test
     public void lightsComingOnTogetherPutTheLeftFirst() {
         SideViewTrigger.Result r = new SideViewTrigger().update(0, lights("D", 0, true, true), false);
@@ -402,7 +383,6 @@ public class SideViewTriggerTest {
         assertEquals(LaneCycle.LEFT, r.lane);
     }
 
-    /** 打着转向灯、另一侧的灯也亮：两侧都显示，只能显示一侧时转向灯那一侧优先（项目所有者 2026-11-04）。 */
     @Test
     public void aTurnSignalWithTheOtherSideLitShowsBothAndComesFirst() {
         SideViewTrigger t = new SideViewTrigger();
@@ -415,7 +395,6 @@ public class SideViewTriggerTest {
         assertEquals(SideViewTrigger.Cause.TURN, r.cause);
     }
 
-    /** 一侧灭了只收那一侧（留 1 秒、淡 1 秒），另一侧照旧；只能显示一侧时换到还亮着的那一侧。 */
     @Test
     public void eachSideHoldsAndFadesOnItsOwn() {
         SideViewTrigger t = new SideViewTrigger();
@@ -440,7 +419,6 @@ public class SideViewTriggerTest {
         assertTrue(r.right.shown);
     }
 
-    /** 关掉一侧：只关那一侧，另一侧照旧显示；两侧都能各自关掉。 */
     @Test
     public void closingOneSideLeavesTheOther() {
         SideViewTrigger t = new SideViewTrigger();
@@ -457,7 +435,6 @@ public class SideViewTriggerTest {
         assertTrue("D 挡：回到备着", r.attached);
     }
 
-    /** 一侧亮着、另一侧没有：D 挡照样备着，两侧各报各的（中控屏两块各管一侧时照它）。 */
     @Test
     public void eachSideReportsOnItsOwn() {
         SideViewTrigger.Result r = new SideViewTrigger().update(0, lights("D", 0, false, true), false);
@@ -467,8 +444,6 @@ public class SideViewTriggerTest {
         assertEquals(SideViewTrigger.Cause.BLIND_SPOT, r.side(LaneCycle.RIGHT).cause);
     }
 
-    // ------------------------------------------------------------------ 情境（项目所有者 2026-11-09）
-
     private static SideViewDecision.Input mode(SideViewDecision.Mode mode, Integer turn, Boolean left, Boolean right) {
         SideViewDecision.Input in = in("D", turn);
         in.mode = mode;
@@ -477,7 +452,6 @@ public class SideViewTriggerTest {
         return in;
     }
 
-    /** 简洁：只打转向灯、只是盲区指示灯亮都不显示；往亮着的一侧打灯才显示，不看车速。 */
     @Test
     public void minimalShowsOnlyWhenSignallingTowardALitSide() {
         SideViewDecision.Mode minimal = SideViewDecision.Mode.MINIMAL;
@@ -493,7 +467,6 @@ public class SideViewTriggerTest {
         assertEquals(SideViewTrigger.Cause.TURN_TOWARD_CAR, r.cause);
     }
 
-    /** 简洁：打着灯、盲区的车过去了（灯灭了）：留 1 秒就收，不等转向灯关。 */
     @Test
     public void minimalHidesAfterTheHoldOnceTheCarHasPassed() {
         SideViewDecision.Mode minimal = SideViewDecision.Mode.MINIMAL;
@@ -506,7 +479,6 @@ public class SideViewTriggerTest {
         assertFalse("还打着灯也收", r.shown);
     }
 
-    /** 开门预警三档都有。 */
     @Test
     public void everyModeShowsTheDoorWarning() {
         for (SideViewDecision.Mode m : SideViewDecision.Mode.values()) {
@@ -520,7 +492,6 @@ public class SideViewTriggerTest {
         }
     }
 
-    /** 标准：打转向灯显示（看最低车速），只是灯亮不显示；往亮着的一侧打灯不看车速，车过去了还打着灯照样显示。 */
     @Test
     public void standardShowsTheTurnSignalButNotASteadyLight() {
         SideViewDecision.Mode standard = SideViewDecision.Mode.STANDARD;
@@ -546,7 +517,6 @@ public class SideViewTriggerTest {
         assertEquals(SideViewTrigger.Cause.TURN, r.cause);
     }
 
-    /** 关掉往有车的一侧打灯的那一次：灯还亮着不再弹；灯灭了又亮（又来一辆车）照样显示，同一次打灯也一样。 */
     @Test
     public void closingATurnTowardACarLastsUntilTheLightGoesOut() {
         SideViewDecision.Mode minimal = SideViewDecision.Mode.MINIMAL;
@@ -558,7 +528,6 @@ public class SideViewTriggerTest {
         assertTrue("又来一辆车", t.update(2_000, mode(minimal, 2, false, true), false).shown);
     }
 
-    /** 标准：关掉只打转向灯的那一次以后，这一侧来了车（灯亮了）照样显示：是新的情形。 */
     @Test
     public void aCarArrivingAfterClosingTheTurnSignalShowsAgain() {
         SideViewDecision.Mode standard = SideViewDecision.Mode.STANDARD;

@@ -12,7 +12,6 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-/** 稳住了才算：变了要持续那么久，中途跳回来的不算；第一个读数和读不到马上算。 */
 public class SettledTest {
 
     @Test
@@ -37,7 +36,6 @@ public class SettledTest {
         s.update(0, false);
         s.update(100, true);
         assertEquals(Boolean.FALSE, s.update(200, false));
-        // 跳回来之后重新计时
         assertEquals(Boolean.FALSE, s.update(300, true));
         assertEquals(Boolean.FALSE, s.update(1299, true));
         assertEquals(Boolean.TRUE, s.update(1300, true));

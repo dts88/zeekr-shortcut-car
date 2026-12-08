@@ -16,16 +16,11 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
-/**
- * 每一台相机的来历（项目所有者 2026-10-15 批准，2.11.5 第 D1、D3 项）：车机重新初始化以来开过几台、眼下那一台是第几台；
- * 退出、装新版不清（存盘、读回来），车机重启、开机时长从头来过才清；读回来之前记下的并进去；最后一次关跨进程留着。
- */
 public class CameraHistoryTest {
 
     private static final long WALL = 1_760_000_000_000L;
     private static final long ELAPSED = 5_000_000L;
 
-    /** 10-14 21:01:55 相机 2 回来了，之后一共开了 5 台（含一次救援重开）：第 5 台。重置以后再开从 1 数，之前那一台的编号不变。 */
     @Test
     public void countsDevicesSinceTheLastReset() {
         CameraHistory h = new CameraHistory();
@@ -47,7 +42,6 @@ public class CameraHistoryTest {
         assertEquals(WALL + 1_000, c.lastResetWall);
         assertEquals(ELAPSED + 1_000, c.resetElapsed);
 
-        // 车机醒来时自己用了 1 秒：从头数；开着的那一台（之前开的）编号不变
         h.reset("2", CameraHistory.Reset.TAKEN, WALL + 9_000, ELAPSED + 9_000);
         c = h.camera("2");
         assertEquals(0, c.opens);
@@ -57,7 +51,6 @@ public class CameraHistoryTest {
         assertEquals(CameraHistory.Reset.TAKEN, h.camera("2").lastReset);
     }
 
-    /** 退出、装新版：存下、读回来，接着数；最后一次关跨进程留着（「离上次关」）。 */
     @Test
     public void survivesAProcessRestartInTheSameBoot() {
         CameraHistory before = new CameraHistory();
@@ -85,7 +78,6 @@ public class CameraHistoryTest {
         assertEquals("存了再读一样", after.encode(1), roundTrip(after).encode(1));
     }
 
-    /** 车机重启过：每一台从开机那一刻重新数，上一次开机里的关不算；之后第一次见到的相机也从开机数。 */
     @Test
     public void aRebootStartsEveryCameraOver() {
         CameraHistory before = new CameraHistory();
@@ -108,7 +100,6 @@ public class CameraHistoryTest {
         assertEquals("开机以后才第一次见到的也从开机数", CameraHistory.Reset.BOOT, after.camera("0").reset);
         assertEquals(CameraHistory.Reset.BOOT, after.camera("0").lastReset);
 
-        // 同一次开机里的下一个进程：没再重启，之后第一次见到的相机照旧从开机数
         CameraHistory next = new CameraHistory();
         next.restore(after.encode(50_000), false, bootWall + 60_000, 60_000);
         next.opened("1", bootWall + 61_000);
@@ -116,7 +107,6 @@ public class CameraHistoryTest {
         assertEquals(bootWall, next.camera("1").resetWall);
     }
 
-    /** 开机时长比存的时候还短：从头来过了，算车机重启（黑匣子没判出来也一样）。 */
     @Test
     public void elapsedGoingBackwardsIsAReboot() {
         CameraHistory before = new CameraHistory();
@@ -128,7 +118,6 @@ public class CameraHistoryTest {
         assertEquals(0, after.camera("2").opens);
     }
 
-    /** 读回来之前（进程刚起来那几毫秒）记下的并进去：只开过的接在后面；重置过的照它。 */
     @Test
     public void whatHappenedBeforeTheRestoreIsMergedIn() {
         CameraHistory before = new CameraHistory();
@@ -156,7 +145,6 @@ public class CameraHistoryTest {
         assertEquals("之前开的那一台编号不变", 1, front.lastOrdinal);
     }
 
-    /** 读不懂的跳过：别的版本、坏了的数、认不出的名字只扔那一台。 */
     @Test
     public void unreadableTextIsSkipped() {
         CameraHistory h = new CameraHistory();

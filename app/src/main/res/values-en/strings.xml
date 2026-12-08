@@ -1,10 +1,7 @@
 <resources>
-    <!-- 英文环境下的应用名；默认（中文）名见 values/strings.xml -->
     <string name="app_name">Zeekr Shortcut</string>
-    <!-- 完整名只有中文才带「（车机版）」，英文这边两条一样 -->
     <string name="app_name_full">Zeekr Shortcut</string>
 
-    <!-- Settings screen -->
     <string name="set_back_to_recording">Back to main screen</string>
     <string name="set_check_update_title">Check for updates</string>
     <string name="set_check_update_summary">Current version %1$s</string>
@@ -12,7 +9,6 @@
     <string name="upd_none_release">No installable stable release found</string>
     <string name="set_section_recording">Recording</string>
     <string name="set_section_storage">Storage</string>
-    <!-- 设置页里的分组标题（项目所有者 2026-10-19） -->
     <string name="set_group_auto_record">Automatic recording</string>
     <string name="set_group_window">Window</string>
     <string name="set_group_appearance">Appearance</string>
@@ -121,7 +117,6 @@
     <string name="floating_action_toggle_drive_sound">Simulated drive sound on / off</string>
     <string name="floating_action_play_outside_voice">Play the courtesy message on the exterior speaker</string>
     <string name="msg_outside_voice_failed">The exterior speaker didn\'t play</string>
-    <!-- 灵动贴（试验性，2026-10-30 项目所有者批准，button.SmartButtons） -->
     <string name="dlg_smart_button_bind_connecting">Connecting to the smart button…</string>
     <string name="smart_button_name">Smart button %1$s</string>
     <string name="smart_button_battery">Battery %1$d%%</string>
@@ -322,11 +317,6 @@
     <string name="set_auto_start_summary">After the head unit restarts or the system closes the app, restarts it; the features that were on come back when you get in. When off, it isn\'t restarted.</string>
     <string name="set_auto_record_title">Record on launch</string>
     <string name="set_auto_record_summary">Starts recording when the app opens and resumes a recording stopped by screen-off when the screen turns on; never restarts one you stopped</string>
-    <!-- Screen-off recording was switched off on 2026-11-02 and removed from the developer options; restore these with it -->
-    <!-- <string name="set_screen_off_title">Screen-off recording (keep awake)</string> -->
-    <!-- <string name="set_screen_off_summary">If recording when the screen turns off, keep recording the surround view and keep the head unit awake for up to the set time</string> -->
-    <!-- <string name="set_screen_off_wake_title">Keep awake for up to (hours)</string> -->
-    <!-- <string name="set_screen_off_wake_value">Up to %1$s h</string> -->
     <string name="set_screen_off_keep_title">Keep recording when the screen goes off</string>
     <string name="set_screen_off_keep_summary">Keeps recording the surround view after you leave the car. Requires Sentry Mode to keep the head unit awake.</string>
     <string name="set_screen_off_fps_title">Screen-off frame rate</string>
@@ -366,12 +356,10 @@
     <string name="settings_import_action">Import and exit</string>
     <string name="settings_import_failed">Can\'t import settings</string>
     <string name="settings_imported_reopen">Settings imported; they take effect after the app is reopened</string>
-    <!-- Vehicle signals (experimental): groups, signal names, values -->
     <string name="set_vehicle_info_title">Vehicle signals</string>
     <string name="vi_legend">Ticked items appear on the Driving info bar (requires Settings → Recording → Driving info bar): as an icon where one exists, otherwise as text for now, as noted under each row; items that don\'t fit are left out. Label color shows how well a signal is verified: normal text color, consistent in on-car tests (still cross-checked); grey, usable with details pending; faint grey, readable but unverified, can be ticked only with developer options on.</string>
     <string name="vi_position">Position (lat/long)</string>
     <string name="vi_position_source">System location</string>
-    <!-- Vehicle signals status line under the legend (VehicleInfoFragment.status); how each signal ID is read (VehicleInfoFragment.address; IDs and zones stay hex) -->
     <string name="vi_status_known">Data for %1$d/%2$d signals</string>
     <string name="vi_status_car_connected">Vehicle interface: connected</string>
     <string name="vi_status_car_unavailable">Vehicle interface: unavailable</string>
@@ -385,7 +373,6 @@
     <string name="vi_kind_sensor_value">sensor value</string>
     <string name="vi_kind_setting">settings service</string>
     <string name="vi_kind_setting_zone">settings service·zone %1$s</string>
-    <!-- Under each Vehicle signals row: how a tick shows on the info bar (InfoBarLayout.cellsFor); info bar cell names (InfoBarLayout.Cell) -->
     <string name="vi_bar_icon">Info bar icon: %1$s</string>
     <string name="vi_bar_text">Info bar text (no icon yet)</string>
     <string name="vi_bar_join">", "</string>
@@ -527,12 +514,10 @@
     <string name="lang_ms">Bahasa Melayu</string>
     <string name="lang_ar">العربية</string>
 
-    <!-- Enumerated setting options -->
     <string name="opt_mode_auto">Automatic (recommended)</string>
     <string name="opt_model_zeekr">Surround</string>
     <string name="opt_model_zeekr_multi">Surround + rear cabin</string>
 
-    <!-- Settings prompts and dialogs -->
     <string name="msg_stream_changed">Stream profile set to “%1$s”.</string>
     <string name="dlg_internal_title">Use internal storage?</string>
     <string name="dlg_internal_msg">Recording writes data continuously. Internal storage has limited write endurance and usually can\'t be replaced.\n\nA USB drive is recommended: it can be replaced if it fails, and removed to copy files.</string>
@@ -548,8 +533,6 @@
     <string name="dlg_internal_locked_msg">Recording writes data continuously. Internal storage has limited write endurance and usually can\'t be replaced, so without developer options, recordings go to a USB drive only.\n\nTo use it anyway, go to Settings → Updates &amp; about → About &amp; credits and tap Safety notice to turn on developer options.</string>
     <string name="msg_storage_changed">Storage location set to “%1$s”. Takes effect from the next recording.</string>
     <string name="msg_enter_number">Enter a number</string>
-    <!-- Only the screen-off recording hours box used this (switched off on 2026-11-02); restore it with it -->
-    <!-- <string name="msg_enter_positive_number">Enter a number greater than 0</string> -->
     <string name="info_unlimited">No limit</string>
     <string name="info_reading">Reading…</string>
     <string name="info_read_failed">Can\'t read</string>
@@ -565,7 +548,6 @@
     <string name="msg_need_overlay">Grant the overlay permission first</string>
     <string name="dlg_language_title">Choose a language</string>
 
-    <!-- Camera mapping and language hint -->
     <string name="msg_camera_list_failed">Camera list unavailable</string>
     <string name="opt_camera_auto">Automatic</string>
     <string name="opt_camera_id">Camera %1$s</string>
@@ -580,7 +562,6 @@
     <string name="msg_mapping_saved">Camera mapping saved.</string>
     <string name="msg_mapping_cleared">Automatic assignment restored.</string>
 
-    <!-- Main interface -->
     <string name="about_title">About &amp; credits</string>
     <string name="zeekr_composite_not_found">No surround composite stream found. This head unit may not be supported.</string>
     <string name="msg_no_camera_available">No camera available</string>
@@ -589,13 +570,11 @@
     <string name="zeekr_lane_left">Left</string>
     <string name="zeekr_lane_right">Right</string>
 
-    <!-- First-launch guide -->
     <string name="guide_title">Before you start</string>
     <string name="guide_1">Experimental, unofficial software with no vehicle safety certification. It does not replace the factory dashcam, reversing camera or blind-spot monitor. Do not use it while driving, and do not rely on its picture to judge the road.</string>
     <string name="guide_2">Videos and photos go to a USB drive only; without one, recording doesn\'t start and no photos can be taken. Continuous writing would wear out the head unit\'s internal storage, which usually can\'t be replaced. Videos and photos aren\'t encrypted: anyone with the drive can read them.</string>
     <string name="guide_4">If something goes wrong, restart the app. If it continues, export a report from Settings → General → Diagnostics and attach it to an issue.</string>
 
-    <!-- Main screen, notifications, playback -->
     <string name="msg_need_camera_storage">Camera and storage permissions are required</string>
     <string name="msg_camera_access_failed">Can\'t access the cameras</string>
     <string name="msg_storage_full_stopped">USB drive full. Recording stopped. No video storage cap is set, so old recordings aren\'t cleaned up automatically.</string>
@@ -673,7 +652,6 @@
     <string name="msg_recording_interrupted_resuming">Recording interrupted: %1$s. Resuming…</string>
     <string name="rec_reason_unknown">unknown cause</string>
     <string name="rec_reason_write_stalled">can\'t write to the file</string>
-    <!-- The reason in "X failed: reason", picked from the exception by ui/FailureReason; otherwise no reason is shown -->
     <string name="reason_no_network">no network connection</string>
     <string name="reason_timeout">connection timed out</string>
     <string name="reason_no_space">not enough storage space</string>
@@ -736,7 +714,6 @@
     <string name="msg_no_share_target">No app available to share with</string>
     <string name="msg_file_unreadable">File missing or unreadable</string>
 
-    <!-- Navigation drawer and player -->
     <string name="nav_recording">Main screen</string>
     <string name="nav_video_playback">Videos</string>
     <string name="nav_photo_playback">Photos</string>
@@ -751,7 +728,6 @@
     <string name="action_close">Close</string>
     <string name="nav_header_version">Version %1$s</string>
 
-    <!-- Update check -->
     <string name="upd_checking">Checking for updates…</string>
     <string name="upd_check_failed">Update check failed: %1$s</string>
     <string name="upd_cannot_check">Can\'t check for updates. Try again</string>
@@ -786,13 +762,11 @@
     <string name="msg_keep_one_camera_refuse">No camera is on. Turn one on in Edit stream profile.</string>
     <string name="msg_refuse_no_external">No USB drive found. Recording starts when one is inserted.</string>
 
-    <!-- About screen -->
     <plurals name="date_group_count">
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
     </plurals>
 
-    <!-- Photo playback -->
     <string name="photo_mode_multi">All cameras</string>
     <string name="photo_mode_single">%1$s</string>
     <plurals name="photo_share_count">
@@ -806,7 +780,6 @@
     <string name="msg_share_failed">Can\'t share the photos</string>
     <string name="msg_share_path_unsupported">Sharing failed: this file path is not supported</string>
 
-    <!-- Photo playback screen -->
     <string name="action_refresh">Refresh</string>
     <string name="action_multi_select">Select</string>
     <string name="action_select_all">Select all</string>
@@ -818,7 +791,6 @@
     <string name="photo_tap_hint">Tap a view to enlarge it</string>
     <string name="photo_fisheye">Straighten</string>
 
-    <!-- Send to phone -->
     <string name="action_send_to_phone">Send to phone</string>
     <string name="share_phone_title">Send to phone</string>
     <string name="share_phone_steps">Scan the QR code with your phone → the file opens in the browser → long-press it and choose Save</string>
@@ -831,7 +803,6 @@
     <string name="share_phone_need_hotspot_title">Connect to a network first</string>
     <string name="share_phone_need_hotspot_msg">The head unit is not on Wi-Fi and its hotspot is off.</string>
 
-    <!-- Share hints -->
     <string name="share_phone_network_hint">The phone and head unit must be on the same network. Turn on the phone\'s hotspot and connect the head unit to it.</string>
     <string name="share_video_segment_note">Sends only the current clip (%1$s each). In the all-cameras or surround view (even with one camera zoomed in), the surround recording is sent; when viewing a cabin camera alone, that camera\'s clip is sent. To send another part, drag the progress bar there first.</string>
     <string name="share_minutes">%1$d min</string>
@@ -851,7 +822,6 @@
     <string name="msg_plate_cleaned">Saved as %1$s</string>
     <string name="msg_restart_required">Takes effect after restarting the app</string>
 
-    <!-- Main screen (shared skeleton) -->
     <string name="main_title">Zeekr Shortcut</string>
     <string name="record_start">Start recording</string>
     <string name="record_stop">Stop recording</string>
@@ -873,7 +843,6 @@
     <string name="opt_rail_right">Right</string>
     <string name="opt_rail_left">Left</string>
 
-    <!-- Interface section · first-launch side question · record unavailable · status bar -->
     <string name="set_reduce_motion_title">Less motion while recording</string>
     <string name="set_reduce_motion_summary">Turns off transitions and other decorative animation while recording, leaving the GPU to the encoder. The record button and progress ring still animate.</string>
     <string name="set_vehicle_status_title">Vehicle status</string>
@@ -906,7 +875,6 @@
     <string name="status_internal_storage">internal storage</string>
     <string name="nav_group_switches">Switches</string>
 
-    <!-- Stream profile editor -->
     <string name="editor_reset">Reset</string>
     <string name="editor_resolution">Resolution</string>
     <string name="editor_reset_msg">Restore this profile to its defaults? Changes made here will be lost.</string>
@@ -1000,7 +968,6 @@
     <string name="editor_camera_summary">Camera %1$s</string>
     <string name="editor_splits">split into four</string>
 
-    <!-- Continuous playback -->
     <plurals name="player_session_title">
         <item quantity="one">%1$s · %2$d clip · %3$s</item>
         <item quantity="other">%1$s · %2$d clips · %3$s</item>
@@ -1024,9 +991,6 @@
         <item quantity="other">%1$d clips</item>
     </plurals>
 
-    <!-- Look before saving a profile -->
-
-    <!-- Developer options unlock -->
     <string name="dev_unlock_hint">Password</string>
     <string name="dev_unlock_title">Developer options</string>
     <string name="dev_unlock_msg">Unfinished features and troubleshooting tools. They stay on until you tap Safety notice again.</string>
@@ -1037,21 +1001,18 @@
     <string name="dev_lock_confirm">Turn off</string>
     <string name="dev_locked">Developer options off</string>
 
-    <!-- Notifications -->
     <string name="notif_recording_title">Recording</string>
     <string name="notif_waiting_cameras_title">Waiting for cameras. Recording resumes automatically when they\'re available.</string>
     <string name="notif_recording_tap">Tap to return to the app</string>
     <string name="notif_background_title">Running in the background</string>
     <string name="notif_tap_to_return">Tap to return to the app</string>
 
-    <!-- Storage volumes -->
     <string name="storage_volume_desc">%1$s · %2$s free of %3$s</string>
     <string name="storage_external_named">USB drive (%1$s)</string>
     <string name="storage_external_n">USB drive %1$d</string>
     <string name="storage_external_n_named">USB drive %1$d (%2$s)</string>
     <string name="storage_external_missing">USB drive (not found)</string>
 
-    <!-- Photo playback -->
     <plurals name="photo_count_badge">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
@@ -1059,9 +1020,6 @@
     <string name="cd_expand">Expand or collapse</string>
     <string name="cd_selected">Select</string>
 
-    <!-- Developer: preview correction · current profile -->
-
-    <!-- Main screen: surround stream summary in the status bar · super view · debug overlay -->
     <string name="composite_summary">Surround %1$d×%2$d · %3$s</string>
     <string name="composite_split">2×2 grid</string>
     <string name="composite_whole">full frame</string>
@@ -1078,7 +1036,6 @@
     <string name="debug_model">Profile: %1$s · cameras: %2$d</string>
     <string name="debug_version">Version: %1$s</string>
 
-    <!-- Diagnostics -->
     <string name="diag_subtitle">Cameras, display, storage and logs. Save or copy the report to send it. The report is in Chinese.</string>
     <string name="diag_btn_save">Save</string>
     <string name="diag_btn_copy">Copy</string>
@@ -1097,7 +1054,6 @@
     <string name="diag_copy_failed">Can\'t copy to the clipboard</string>
     <string name="diag_exporting">Exporting…</string>
 
-    <!-- Image adjustment floating window -->
     <string name="adj_title">Image adjustment</string>
     <string name="adj_unsupported">This camera doesn\'t support image adjustment</string>
     <string name="adj_exposure">Exposure compensation</string>
@@ -1128,7 +1084,6 @@
     <string name="effect_sepia">Sepia</string>
     <string name="effect_aqua">Aqua</string>
 
-    <!-- Developer options section -->
     <string name="set_section_developer">Developer options</string>
     <string name="dev_permissions_title">Permissions</string>
     <string name="dev_permissions_summary">Manage the permissions the app needs</string>
@@ -1275,7 +1230,6 @@
     <string name="set_rearview_camera_label_title">Direction label</string>
     <string name="set_rearview_camera_label_summary">Shows the direction of the current view in the top-left corner of the window</string>
 
-    <!-- 4.0 设置的结构（ui-spec §十六；项目所有者 2026-11-12 批准中文，英文、马来文 2026-11-12 整理过一遍，待项目所有者看） -->
     <string name="set_section_keys">Buttons</string>
     <string name="set_section_general">General</string>
     <string name="set_section_update_about">Updates &amp; about</string>
@@ -1317,10 +1271,8 @@
         <item quantity="one">About %1$s GB per hour; about %2$s hour left on the USB drive</item>
         <item quantity="other">About %1$s GB per hour; about %2$s hours left on the USB drive</item>
     </plurals>
-    <!-- 主界面动作栏的四块开关（ui-spec §十三） -->
     <string name="quick_on">On</string>
     <string name="quick_off">Off</string>
-    <!-- 4.0 初始设置（ui-spec §十五） -->
     <string name="setup_skip">Skip setup</string>
     <string name="setup_back">Back</string>
     <string name="setup_next">Next</string>
@@ -1343,7 +1295,6 @@
     <string name="setup_features_note">Turn on what\'s needed. These can be changed in Settings → Super mirror, Settings → Blind spot view and Settings → Buttons</string>
     <string name="setup_done_title">Setup complete</string>
 
-    <!-- Sentry alerts (bottom of Settings → Recording) -->
     <string name="set_group_sentry_alerts">Sentry alerts</string>
     <string name="set_sentry_alerts_mode_title">Phone subscription</string>
     <string name="set_sentry_alerts_mode_summary">Sends an alert to the phone when Sentry Mode is triggered (warning or alarm). Requires Keep recording when the screen goes off and recording to be running when you lock the car. Alerts are sent directly, not through the developer\'s servers.</string>
@@ -1382,7 +1333,6 @@
     <string name="sentry_alerts_reason_refused">the server refused it (HTTP %1$d)</string>
     <string name="sentry_alerts_qr_failed">Couldn\'t create the QR code</string>
     <string name="msg_ntfy_server_address_only">Enter only the server address, for example ntfy.sh</string>
-    <!-- 地点与自动化（ui-spec §十六、§十八） -->
     <string name="set_section_automation">Places and automation</string>
     <string name="auto_group_rules">Automation</string>
     <string name="auto_add">Add automation</string>
@@ -1474,7 +1424,6 @@
     <string name="auto_pick_then_climate_desc">Air circulation, rear climate</string>
     <string name="auto_pick_then_scenes_desc">Sentry Mode</string>
 
-    <!-- 地点与自动化：地点（ui-spec §十六「地点」） -->
     <string name="auto_group_places">Places</string>
     <string name="auto_place_here">Current place: %1$s</string>
     <string name="auto_place_no_fix">No location</string>
@@ -1521,7 +1470,6 @@
     <string name="auto_template_away_desc">When shifted to P and not at any of your places, turn on Sentry Mode</string>
     <string name="auto_template_away_unavailable">Turn on Sentry Mode when parked away from your places (add a place under Places first)</string>
 
-    <!-- 地点与自动化：尾门开启上限（issue 155） -->
     <string name="auto_setting_tailgate_limit">Tailgate opening limit</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">Tailgate opening limit</string>
@@ -1531,7 +1479,6 @@
     <string name="auto_template_tailgate_unavailable">Set the tailgate opening limit by place (add a place under Places first)</string>
     <string name="auto_tailgate_beep">Two short beeps from the rear of the cabin mean the tailgate opening limit has been adjusted</string>
 
-    <!-- Places & automation: share code (ui-spec §18; approved by the project owner 2026-11-27) -->
     <string name="action_add">Add</string>
     <string name="auto_share_label">Share code</string>
     <string name="auto_share_title">Share this automation</string>
@@ -1540,7 +1487,6 @@
     <string name="auto_share_too_many_places">Can\'t be shared: uses more than %1$d places</string>
     <string name="auto_share_place_conditions">Can\'t be shared: at most one in-place and one not-in-place condition</string>
     <string name="auto_share_unsupported">Can\'t be shared</string>
-    <!-- Share to zeekr.autos (owner 2026-11-28). Approved by the owner 2026-11-28 -->
     <string name="auto_share_site">Share to zeekr.autos</string>
     <string name="auto_share_site_note">Share to zeekr.autos sends only this share code (%1$d characters), about 6 KB of data including the secure connection. No names, places, car or personal information is sent; zeekr.autos keeps only share codes and how many times each was shared.</string>
     <string name="auto_share_site_sending">Sharing…</string>
@@ -1559,14 +1505,12 @@
         <item quantity="other">This one uses %1$d places. Add them under Places first</item>
     </plurals>
     <string name="auto_import_pick">Choose a place</string>
-    <!-- Speed limits (added to developer options by the owner 2026-11-28, moved to Settings → Buttons the same day after testing in the car). Approved by the owner 2026-11-28 -->
     <string name="set_speed_limit_title">Show speed limit on floating button</string>
     <string name="set_speed_limit_summary">Shows the limit of the road you are on in the middle of the floating button and on the cluster, from downloaded speed limit data</string>
     <string name="set_cluster_limit_size_title">Speed limit size on the cluster (temporary)</string>
     <string name="set_speed_limit_data_title">Speed limit data</string>
     <string name="set_speed_limit_data_none">Not downloaded</string>
     <string name="set_speed_limit_data_some">Downloaded: %1$s</string>
-    <!-- Speed limit notice: shown once on the main screen after installing this version (ui-spec §15, owner 2026-11-28). Approved by the owner 2026-11-28 -->
     <string name="notice_speed_limit_msg">Users in Singapore, Malaysia and Hong Kong can download speed limit data to show the limit of the road you are on in the middle of the floating button. Download the data and turn it on in Settings → Buttons → Show speed limit on floating button. Users in other countries and regions who need speed limit data can request it on the GitHub Issues page.\n\ngithub.com/dts88/zeekr-shortcut-car/issues</string>
     <string name="sl_network_title">Network</string>
     <string name="sl_network_checking">Checking…</string>

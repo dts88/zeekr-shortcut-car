@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ④ 动作栏：这个界面能做的事，按重要性从上往下。三份主界面布局 <include> 同一份。
-
-  按钮：btn_start_record（第三行小字是 record_hint；右边有时切一块给 btn_sentry_on）/ btn_take_photo /
-  btn_video_playback / btn_photo_playback /
-  quick_switches / vehicle_status_panel / btn_settings / btn_minimize。四宫格键撤了 —— 放大哪一格改成直接点那一格，
-  再点还原（MainActivity.setupCompositeControls），拍照因此独占一行。右下角原来的「×」改成
-  「隐藏到后台」；真正的退出在抽屉和设置左栏的最底下。
-
-  主操作只有录制一个：它大一档（132dp），状态由左侧的点（圆 ⇄ 方）和外圈分段进度环表示，
-  红色只出现在那一小块上 —— 红标的是「正在录」这件事，不是这个按钮。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/action_rail"
@@ -18,10 +6,6 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!--
-      应用名。原来在标题栏左侧，标题栏拆掉之后它归到这一列的顶上 ——
-      这一列本来就是「这个界面能做的事」，名字挂在最上面不占画面。
-    -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -33,11 +17,6 @@
         android:textAppearance="@style/TextAppearance.Cam.Title"
         android:textStyle="bold" />
 
-    <!--
-      中间这一段（录制键到车辆状态）放在一个能滚的容器里，底下「设置」那一行固定：实车的应用区域只有 848 dp 高
-      （4.0.0 照 1197 dp 排，把「设置」「隐藏到后台」顶出了屏幕）。各块的高度是照 848 dp 排的，平时刚好排下、不用滚；
-      字放大了、或者车辆状态面板开着排不下时，滚的是这一段，「设置」那一行不会再被顶出去。
-    -->
     <ScrollView
         android:id="@+id/rail_scroll"
         android:layout_width="match_parent"
@@ -51,10 +30,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-    <!--
-      录制键那一行（ui/RecordKeyRow）：平时录制键占满；录着、只差哨兵模式就能熄屏接着录时，右边切一块给
-      「开启哨兵模式」那个键（项目所有者 2026-11-13；什么时候在由 RecordButtonUi 说）
-    -->
     <com.kooo.evcam.ui.RecordKeyRow
         android:id="@+id/record_key_row"
         android:layout_width="match_parent"
@@ -99,7 +74,6 @@
                     app:trackCornerRadius="2dp"
                     app:trackThickness="4dp" />
 
-                <!-- 形状在代码里画：圆角半径和缩放一起动，就是圆 ⇄ 方 -->
                 <View
                     android:id="@+id/record_dot"
                     android:layout_width="26dp"
@@ -115,7 +89,6 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <!-- 宽占满、高固定一行：右边切出去一块时字那一块变窄，放不下的语言由代码把这一行的字缩小 -->
                 <TextView
                     android:id="@+id/record_title"
                     android:layout_width="match_parent"
@@ -137,11 +110,6 @@
                     android:textColor="@color/text_secondary"
                     android:textAppearance="@style/TextAppearance.Cam.Caption" />
 
-                <!--
-                  录制中、等待摄像头时才有：熄屏后这段录像会怎样（自己读设置和这一次录像里有没有环视，熄屏 v3 起不看哨兵模式；
-                  RecordButtonUi 管显隐）。只是说明，不能单独点：4.0.0 把它拿到录制键下面单独一行、点了去设置，
-                  项目所有者 2026-11-13 定放回这里、不带跳转
-                -->
                 <com.kooo.evcam.ui.ScreenOffHintView
                     android:id="@+id/record_hint"
                     android:layout_width="wrap_content"
@@ -156,13 +124,6 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-        <!--
-          「开启哨兵模式」：只在录着、只差哨兵模式就能熄屏接着录时从右边滑进来；点了打开车的哨兵模式，开上之后图标
-          从没开变成开着（灯芯像警灯一样红白转几圈后定成红的，三道光长成红的），再滑出去，录制键回到原来的宽；
-          滑出去一半之前再点一下是反悔，关掉哨兵模式。键上只写「哨兵 / 模式」两行（项目所有者 2026-11-14：
-          删掉「开启」，中文也折行，省宽度）。和「拍照」一样的灰底（项目所有者 2026-11-13：不要橙色实底）。宽照字来
-          （@dimen/sentry_key_width，三种语言一样宽，照字最宽的那一种定）：项目所有者说四分之一只是估的，能窄就窄
-        -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btn_sentry_on"
             android:layout_width="@dimen/sentry_key_width"
@@ -186,11 +147,6 @@
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
-                <!--
-                  图标（30 × 33dp：项目所有者 2026-11-14 定比原来的 44dp 小三成、再高一些）。五层叠着：三道光、灯罩和底座、灯芯
-                  是图标的本色；灯芯和三道光各另有一份红的盖在上面，平时不露，点亮时按窗口露出来 —— 红的灯芯像警灯一样
-                  转几圈后整颗定住，红的光从靠灯的一头长出去（RecordButtonUi 着色、定窗口）
-                -->
                 <FrameLayout
                     android:id="@+id/sentry_key_icon"
                     android:layout_width="30dp"
@@ -247,7 +203,6 @@
         </com.google.android.material.card.MaterialCardView>
     </com.kooo.evcam.ui.RecordKeyRow>
 
-    <!-- 拍照独占一行：四宫格键撤了，放大一格改成直接点画面。4.0.1 起矮一档（图标在字左边），给下面的开关让地方 -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_take_photo"
         style="@style/Widget.Cam.RailSmall"
@@ -284,12 +239,6 @@
             app:icon="@drawable/ic_photo" />
     </LinearLayout>
 
-    <!--
-      四块开关（ui-spec §十三）：超级镜子、盲区画面、模拟声浪、鱼眼校正。4.0.0 是六块，「悬浮按钮」「灵动贴」两块
-      项目所有者 2026-11-13 定删掉。原来这里是一个临时的「鱼眼校正」键。控件自己管点击和显示（ui/QuickSwitches）。
-      「鱼眼校正」那一块和图片回看、视频回看上的按钮是同一个开关：只改屏幕上的样子，录像不动；画面那边由
-      FourLaneContainer 自己听开关
-    -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -305,10 +254,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <!--
-      车辆状态（试验性，设置 → 界面）：用信息条的图标显示哨兵模式、刹车 / 油门、驾驶辅助、喇叭。
-      控件自己管开关和收信号（VehicleStatusPanel），关着就不占地方，MainActivity 不用接线。
-    -->
     <com.kooo.evcam.ui.VehicleStatusPanel
         android:id="@+id/vehicle_status_panel"
         android:layout_width="match_parent"
@@ -335,12 +280,6 @@
             android:text="@string/rail_settings"
             app:icon="@drawable/ic_settings" />
 
-        <!--
-          隐藏到后台：录制、悬浮按钮照旧，只把界面收起来。
-          原来这里是「×退出」，× 既像「关掉这一页」又像「全部退出」，按之前猜不到是哪个。
-          真正的退出挪到抽屉和设置左栏的最底下 —— 往下找得到，手滑点不到。
-          长按这个键也是退出：长按不会是手滑碰出来的。
-        -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_minimize"
             style="@style/Widget.Cam.IconButton"

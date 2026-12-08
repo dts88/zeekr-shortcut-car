@@ -26,24 +26,9 @@ import com.kooo.evcam.profile.Profile;
 import com.kooo.evcam.profile.ProfileStore;
 import com.kooo.evcam.profile.QualityPreset;
 
-/**
- * 左栏：设置的分区列表。
- *
- * <p>先整份载入 {@code preferences.xml}，读出顶层每一个分区的 key 和名字，再换成左栏自己的行
- * （{@link HeaderRow}）。这样分区名和顺序仍然只在那个 XML 里声明一次 ——
- * 另写一份导航列表的话，加了新分区却忘了同步，左栏就会少一项。</p>
- *
- * <p>换成自己的行，是为了三件默认的行做不到的事：每一项一个图标；<b>当前在哪个分区</b>看得出来（选中那一项垫一块灰）；
- * 分区名下面一行<b>这一类现在的状态</b>（4.0，ui-spec §十三「左栏的状态」）—— 不用点进去就知道哪个开着、U 盘还剩多少。</p>
- *
- * <p>左栏只有分区（4.0，项目所有者 2026-11-12）：以前顶上的「返回主界面」、底下的「退出应用」去掉了（左上角就是返回，退出在抽屉里），
- * 「关于与致谢」是「更新与关于」里的一行。开发者选项没解锁时整块拿掉，和右栏的判断保持一致。</p>
- */
 public class SettingsHeadersFragment extends PreferenceFragmentCompat {
 
-    /** 上一次建这份列表时，开发者选项是不是解锁着的。 */
     private boolean builtUnlocked;
-    /** 右栏正在显示的分区。 */
     private String selectedKey;
 
     @Override
@@ -60,14 +45,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         PreferenceRows.styleList(this, 0, 12);
     }
 
-    /**
-     * 解锁开发者模式是在「关于本应用」里做的 —— <b>那是另一个 Activity</b>。
-     *
-     * <p>从那儿回来时，这份列表还是解锁之前建的，「开发者选项」不会出现；
-     * 原先要退出设置再进来一次才看得见。这里发现状态变了就重建一次。</p>
-     *
-     * <p>状态那一行也在这时重写：录制、超级镜子、U 盘都可能在别处变过。</p>
-     */
     @Override
     public void onResume() {
         super.onResume();
@@ -78,7 +55,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 右栏换了分区：左栏跟着把选中块挪过去。 */
     void markSelected(String key) {
         selectedKey = key;
         PreferenceScreen screen = getPreferenceScreen();
@@ -93,19 +69,16 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 某个分区叫什么。标题区要用它，分区名只在 preferences.xml 里声明一次。 */
     CharSequence titleOf(String key) {
         Preference row = key == null || getPreferenceScreen() == null ? null : getPreferenceScreen().findPreference(key);
         return row == null ? null : row.getTitle();
     }
 
-    /** 某个分区在左栏里是第几行（换分区时内容往上还是往下走看它）；没有这个分区返回 -1。 */
     int orderOf(String key) {
         Preference row = key == null || getPreferenceScreen() == null ? null : getPreferenceScreen().findPreference(key);
         return row instanceof HeaderRow ? ((HeaderRow) row).order : -1;
     }
 
-    /** 每个分区名下面那一行状态照现在的设置重写。 */
     void refreshStatus() {
         PreferenceScreen screen = getPreferenceScreen();
         if (screen == null || getContext() == null) {
@@ -124,7 +97,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         builtUnlocked = DeveloperMode.isUnlocked();
         Context context = requireContext();
 
-        // 分区的名字和顺序只从这里来
         setPreferencesFromResource(R.xml.preferences, null);
         PreferenceScreen source = getPreferenceScreen();
 
@@ -159,16 +131,11 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
         setPreferenceScreen(screen);
         refreshStatus();
-        // 行建好了，标题区才问得到分区名
         if (getParentFragment() instanceof SettingsShellFragment) {
             ((SettingsShellFragment) getParentFragment()).refreshTitle();
         }
     }
 
-    /**
-     * 这一类现在的样子，一行说完（ui-spec §十三）。只读已有的状态：设置里存的值、相机管家说在不在录、存储的快照 ——
-     * 不为它去碰盘、不为它读车辆信号。没什么可写的（通用、开发者选项）返回 null，那一行不占地方。
-     */
     @Nullable
     private CharSequence statusOf(String key, AppConfig config) {
         Context context = requireContext();
@@ -179,7 +146,7 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
             case "screen_storage": {
                 com.kooo.evcam.storage.StorageState.Snapshot state = com.kooo.evcam.storage.StorageState.current();
                 if (!state.known) {
-                    return null;  // 还没探测过，先不写
+                    return null;
                 }
                 return state.root != null
                         ? getString(R.string.header_storage_free, StorageHelper.formatSize(state.freeBytes))
@@ -209,7 +176,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 录像开没开着：问相机管家（录制键、悬浮按钮、通知问的是同一处，ui-spec §八）。问不到按没在录写。 */
     private static boolean isRecording(Context context) {
         try {
             return com.kooo.evcam.camera.CameraKeeper.get(context).recordingWanted();
@@ -218,7 +184,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 现在这份配置选的录制画质；有哪一路单独调过写「自定义」。 */
     private String qualityName(Context context) {
         Profile profile = new ProfileStore(context).current();
         for (com.kooo.evcam.profile.CameraProfile camera : profile.cameras) {
@@ -256,7 +221,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** 左栏的一行：记得自己排第几、现在是不是选中的那一项。 */
     static final class HeaderRow extends Preference {
 
         final int order;
@@ -278,7 +242,6 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
         @Override
         public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
             super.onBindViewHolder(holder);
-            // 激活态会传给所有子控件：底色、图标、字一起变
             holder.itemView.setActivated(selected);
         }
     }

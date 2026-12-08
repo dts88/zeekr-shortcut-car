@@ -14,19 +14,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link SideViewProjection}：转动虚拟相机后，画面中心落到鱼眼原图的哪里。
- *
- * <p>来源：FerixzTanz 的 PR #4、wysie 的 PR #19（GPL-3.0）。</p>
- */
 public class SideViewProjectionTest {
 
     private static final float EPS = 1e-4f;
 
-    /**
-     * 逐点夹住的那个映射（PR #4 原来的画法）：视野夹在范围里，每个点夹在 0..1。
-     * 画面现在走 {@link SideViewFraming}；这里留着它，测朝向，也给 {@code SideViewFramingTest} 对照。
-     */
     static void clampedPoint(float u, float v, float fovDegrees, float backDegrees, float upDegrees,
                              int lane, float aspectRatio, float[] out, int offset) {
         float fov = Math.max(SideViewProjection.MIN_FOV_DEGREES,
@@ -52,7 +43,6 @@ public class SideViewProjectionTest {
 
     @Test
     public void ninetyDegreesBackIsTheLaneEdge() {
-        // 偏 90° = 原图半径 0.5；只转 80° 封顶，所以是 80/90 × 0.5
         float[] left = center(90f, 0f, LaneCycle.LEFT);
         float[] right = center(90f, 0f, LaneCycle.RIGHT);
         float expected = 80f / 90f * 0.5f;

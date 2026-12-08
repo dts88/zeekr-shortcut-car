@@ -1,12 +1,10 @@
 {
   "spec": "Zeekr Shortcut automation share code",
   "version": 1,
-  "note": "验证期：可以随时改，改了重新生成本文件，应用和网站一起照改",
   "letters": "ACEGLMPRTUVWX",
   "display": {
     "group": 4,
-    "separator": " ",
-    "note": "只是显示；码本身是不带空格的一整串"
+    "separator": " "
   },
   "settings": [
     {

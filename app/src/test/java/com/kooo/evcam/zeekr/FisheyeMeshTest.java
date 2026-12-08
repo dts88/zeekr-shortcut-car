@@ -12,17 +12,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link FisheyeMesh} 算网格那一部分的单元测试。
- *
- * <p>超级镜子、主界面预览、视频回看都靠这张网格。它算错的表现是「画面偏了一点、
- * 格子之间错开了」，在车上很难说清是哪一步的问题，所以钉在这里。</p>
- */
 public class FisheyeMeshTest {
 
     private static final float TOLERANCE = 0.01f;
 
-    /** 合成流第二路（后）在一块 1000×4000 的子视图里的位置：竖排四格里的第二格。 */
     private static final float LANE_LEFT = 0f;
     private static final float LANE_TOP = 1000f;
     private static final float LANE_WIDTH = 1000f;
@@ -40,7 +33,6 @@ public class FisheyeMeshTest {
         return new float[]{LANE_LEFT + p[0] * LANE_WIDTH, LANE_TOP + p[1] * LANE_HEIGHT};
     }
 
-    /** 每个角点就是那一点的反投影，再换到这一路在子视图里的位置 —— 和后视镜原来的逐角计算一致。 */
     @Test
     public void everyCornerIsTheProjectionOfThatPoint() {
         for (String projection : new String[]{FisheyeProjection.PROJECTION_RECTILINEAR,
@@ -60,7 +52,6 @@ public class FisheyeMeshTest {
         }
     }
 
-    /** 正中间那个角点落在这一路的正中间：光心假设在画面正中。 */
     @Test
     public void theMiddleCornerIsTheMiddleOfTheLane() {
         FisheyeMesh mesh = mesh(110f, FisheyeProjection.PROJECTION_RECTILINEAR);
@@ -69,10 +60,6 @@ public class FisheyeMeshTest {
         assertEquals(LANE_TOP + LANE_HEIGHT / 2f, mesh.sourceY(8, 8), TOLERANCE);
     }
 
-    /**
-     * 合成流四路上下紧挨着：网格上任何一点越出这一路，取到的就是隔壁摄像头。
-     * 取景窗故意伸到这一路外面去也一样。
-     */
     @Test
     public void noCornerLeavesTheLane() {
         for (String projection : new String[]{FisheyeProjection.PROJECTION_RECTILINEAR,
@@ -91,7 +78,6 @@ public class FisheyeMeshTest {
         }
     }
 
-    /** 取景窗是在校正之后的画面里取的：窗口的左上角就是校正后画面里那一点。 */
     @Test
     public void theWindowIsTakenFromTheCorrectedPicture() {
         FisheyeMesh mesh = mesh(120f, FisheyeProjection.PROJECTION_RECTILINEAR);
@@ -104,7 +90,6 @@ public class FisheyeMeshTest {
         assertEquals(bottomRight[1], mesh.sourceY(10, 10), TOLERANCE);
     }
 
-    /** 视野按投影夹：直线投影上限 140°，另外两种 180° —— 界面显示多少，生效的就是多少。 */
     @Test
     public void theFieldOfViewIsClampedPerProjection() {
         assertEquals(FisheyeProjection.MAX_FOV_DEGREES,
@@ -115,7 +100,6 @@ public class FisheyeMeshTest {
         assertEquals(FisheyeProjection.PROJECTION_RECTILINEAR, mesh(110f, null).projection());
     }
 
-    /** 格数跟着屏幕上的大小走，夹在上下限之间：四宫格每路约 800px 是 16 格。 */
     @Test
     public void divisionsFollowTheSizeOnScreen() {
         assertEquals(FisheyeMesh.MIN_DIVISIONS, FisheyeMesh.divisionsFor(0f));

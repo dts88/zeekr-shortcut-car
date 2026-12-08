@@ -16,13 +16,6 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.kooo.evcam.R;
 
-/**
- * 展开以后的一行「标签 + 内容」（ui-spec §十六「地点与自动化」）：名称、当、而且、就 —— 标签在前（次要文字色，同一个宽度），
- * 内容在后（正文色），从上往下读是一句话。同一个标签下的第二行起标签空着。
- *
- * <p>「添加条件」「添加动作」这一种（{@link #setAdd}）：标签空着，内容是加号带文字，用 {@code energy_text}。
- * 卡片的形状、›、行间的线照 {@link CardItemPreference}。</p>
- */
 public class ClauseItemPreference extends CardItemPreference {
 
     private CharSequence label;
@@ -44,7 +37,6 @@ public class ClauseItemPreference extends CardItemPreference {
         return label;
     }
 
-    /** 加号带文字的那一种（「添加条件」「添加动作」）。 */
     void setAdd(boolean add) {
         if (this.add != add) {
             this.add = add;

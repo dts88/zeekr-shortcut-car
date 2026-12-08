@@ -12,14 +12,12 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** {@link SideViewFrames}：两个框互为镜像，动哪个都只改左边那个；比例不变；左边那个不过中线。 */
 public class SideViewFramesTest {
 
     private static final int W = 2560;
     private static final int H = 1440;
     private static final float REACH = 40f;
 
-    /** 默认的左边那个：(77, 482) 1045 × 475。 */
     private static SideViewPlacement.Rect start() {
         return SideViewPlacement.compute(W, H, LaneCycle.LEFT);
     }

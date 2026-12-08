@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 连续回放左栏的日期分组标题。 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/timeline_date_header"
     android:layout_width="match_parent"

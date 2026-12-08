@@ -13,12 +13,6 @@ import android.widget.Toast;
 import com.kooo.evcam.R;
 import com.kooo.evcam.camera.MultiCameraManager;
 
-/**
- * 拍照之后跟用户说什么 —— 主界面的拍照键和悬浮按钮说同一套话。
- *
- * <p>说的是相机层回报的真实结果（存下了几路，或者没有 U 盘、一路都没拍），不是「按了」。
- * 用应用级 Context：结果到的时候，按键的那个界面可能已经不在了。</p>
- */
 public final class PhotoFeedback implements MultiCameraManager.PhotoCallback {
 
     private final Context context;
@@ -51,7 +45,6 @@ public final class PhotoFeedback implements MultiCameraManager.PhotoCallback {
         Toast.makeText(context, R.string.msg_photo_no_drive, Toast.LENGTH_LONG).show();
     }
 
-    /** 和拒录说同一句（相机管家）。 */
     @Override
     public void onNoCameraEnabled() {
         Toast.makeText(context, R.string.msg_keep_one_camera_refuse, Toast.LENGTH_LONG).show();

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 浮起来的收回去：倒过来，比出来快一点 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="@integer/motion_collapse"
     android:interpolator="@android:interpolator/accelerate_cubic">

@@ -37,16 +37,11 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 
-/**
- * 多路布局里画面区怎么分（{@link PreviewStageLayout}，ui-spec §一「主界面画面区怎么分」）：照实车的尺寸摆出来量，
- * 顺带画成图片（{@link Shots}）。电脑上没有相机，画面是空的 —— 图上每一格垫了一块色、写着是哪一路，看的是格子摆在哪。
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class PreviewStageShotsTest {
 
-    /** 合成流里四路的次序。 */
     private static final int FRONT = 0;
     private static final int REAR = 1;
     private static final int LEFT = 2;
@@ -73,8 +68,6 @@ public class PreviewStageShotsTest {
         assertNull(PreviewStageLayout.threeByTwoCell(4));
     }
 
-    /** 环视 + 后座舱（实车 2026-11-13 的那种配置）：三列两行，座舱占右上两格，四边和别的格子对齐。 */
-    /** 环视四格也铺满：照「适应」的话画面上下各留一条黑边，和铺满的座舱对不齐（实车 2026-11-13）。 */
     @Test
     public void threeByTwoSurroundCellsFill() {
         for (FourLaneContainer.Cell cell : threeByTwoCells()) {
@@ -106,7 +99,6 @@ public class PreviewStageShotsTest {
         assertEquals("后座舱那一格占满这一列", cabin.width(), stage.rearCabin.getWidth());
         assertEquals(cabin.height(), stage.rearCabin.getHeight());
 
-        // 和环视的格子对齐：左边对着「后」的左边，右边对着「右」的右边，下边对着「前」的下边，左边贴着「前」的右边
         assertEquals("座舱的左边和「后」那一格的左边不齐", lane(stage, REAR).left, cabin.left, 1f);
         assertEquals("座舱的右边和「右」那一格的右边不齐", lane(stage, RIGHT).right, cabin.right, 1f);
         assertEquals("座舱的下边和「前」那一格的下边不齐", lane(stage, FRONT).bottom, cabin.bottom, 1f);
@@ -119,7 +111,6 @@ public class PreviewStageShotsTest {
         assertTrue(file + " 是空的", file.length() > 10_000);
     }
 
-    /** 环视 + 前后两路座舱：照旧左右并排，22 份对 14 份，中间一道缝。 */
     @Test
     public void surroundWithBothCabinsStaysSideBySide() {
         Stage stage = inflate();
@@ -138,7 +129,6 @@ public class PreviewStageShotsTest {
         assertTrue(file + " 是空的", file.length() > 10_000);
     }
 
-    /** 放大一格时别的藏起来：剩下的那一样占满，收回（都显示回来）又是原来的摆法。 */
     @Test
     public void whatIsLeftFillsTheStage() {
         Stage stage = inflate();
@@ -148,33 +138,27 @@ public class PreviewStageShotsTest {
         int height = stage.panes.getHeight();
         Rect whole = new Rect(0, 0, width, height);
 
-        // 放大环视的一格：座舱那一列让出来
         stage.column.setVisibility(View.GONE);
         stage.layout();
         assertEquals(Arrangement.SINGLE, stage.panes.arrangement());
         assertEquals(whole, bounds(stage.wrapper));
 
-        // 放大座舱：环视让出来
         stage.column.setVisibility(View.VISIBLE);
         stage.wrapper.setVisibility(View.GONE);
         stage.layout();
         assertEquals(Arrangement.SINGLE, stage.panes.arrangement());
         assertEquals(whole, bounds(stage.column));
 
-        // 收回
         stage.wrapper.setVisibility(View.VISIBLE);
         stage.layout();
         assertEquals(Arrangement.THREE_BY_TWO, stage.panes.arrangement());
         assertEquals(new Rect(Math.round(width / 3f), 0, width, Math.round(height / 2f)), bounds(stage.column));
 
-        // 座舱那一格没建出来（藏了）：这一列里没有看得见的，环视占满，不留一条空列
         stage.rearCabin.setVisibility(View.GONE);
         stage.layout();
         assertEquals(Arrangement.SINGLE, stage.panes.arrangement());
         assertEquals(whole, bounds(stage.wrapper));
     }
-
-    // ------------------------------------------------------------------
 
     private static void assertCell(String message, float[] cell, float x, float y) {
         assertNotNull(message, cell);
@@ -184,7 +168,6 @@ public class PreviewStageShotsTest {
         assertEquals(message + "：一格高一半", 0.5f, cell[3], 0.0001f);
     }
 
-    /** 主界面交给四宫格容器的那一份：位置、铺满照三列两行，别的都是默认。 */
     private static FourLaneContainer.Cell[] threeByTwoCells() {
         FourLaneContainer.Cell[] cells = new FourLaneContainer.Cell[4];
         for (int lane = 0; lane < cells.length; lane++) {
@@ -200,7 +183,6 @@ public class PreviewStageShotsTest {
         return new Rect(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
     }
 
-    /** 环视的某一路在画面区里占的矩形（环视那一块就在画面区的左上角起，容器铺满那一块）。 */
     private static RectF lane(Stage stage, int lane) {
         RectF bounds = new RectF();
         assertTrue("环视容器还没量出尺寸", stage.surround.laneBounds(lane, bounds));
@@ -243,7 +225,6 @@ public class PreviewStageShotsTest {
         View frontCabin;
         View rearCabin;
 
-        /** 照实车的尺寸量一遍、摆一遍（和 {@link Shots#save} 画之前做的一样）。 */
         void layout() {
             Shots.settle();
             View root = activity.getWindow().getDecorView();
@@ -254,7 +235,6 @@ public class PreviewStageShotsTest {
             Shots.settle();
         }
 
-        /** 每一格垫一块色、写上是哪一路：电脑上没有画面，不垫的话图上是一片白。 */
         void tint() {
             int[] names = {R.string.zeekr_lane_front, R.string.zeekr_lane_back, R.string.zeekr_lane_left,
                     R.string.zeekr_lane_right};
@@ -276,7 +256,6 @@ public class PreviewStageShotsTest {
             }
             for (View cabin : new View[]{frontCabin, rearCabin}) {
                 if (cabin.getVisibility() == View.VISIBLE) {
-                    // 垫在画布上面、角标下面（画布在电脑上是一块白）
                     View fill = new View(activity);
                     fill.setBackgroundColor(0xFF9FD3C2);
                     ((ViewGroup) cabin).addView(fill, 1, new FrameLayout.LayoutParams(

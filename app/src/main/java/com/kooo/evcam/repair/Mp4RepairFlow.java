@@ -40,30 +40,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 「修复缺少索引的录像」这个开发者入口的全部流程。
- *
- * <h3>不碰不该碰的</h3>
- *
- * <ul>
- *   <li><b>录制中不给修。</b>正在录的那一段本来就没有索引，看起来和断电留下的一模一样，
- *       但 MediaMuxer 还在往里写 —— 这时候往文件尾追加东西，就是在毁掉正在录的片段。</li>
- *   <li><b>只看本应用录的文件</b>（{@link StoragePlan#isOwnClip}），U 盘上别人的东西一律不碰。</li>
- *   <li><b>刚写过的不碰</b>：两分钟内动过的文件当成还在录，跳过。</li>
- *   <li><b>修完要验</b>：用 MediaExtractor 真读一遍，读不出来就原样退回去。</li>
- * </ul>
- */
 public final class Mp4RepairFlow {
 
     private static final String TAG = "Mp4RepairFlow";
 
-    /** 这么短时间内动过的文件，当成还在录，不碰。 */
     private static final long FRESH_MS = 120_000L;
 
     private Mp4RepairFlow() {
     }
-
-    // ================================================================= 入口
 
     public static void start(Activity activity, boolean recording) {
         if (recording) {
@@ -102,11 +86,9 @@ public final class Mp4RepairFlow {
                     }
                 }
             }
-            // 按名字里的时刻排：数字换成 0–9 再比（以前的版本起过 ٠–٩ 的名字）
             Comparator<File> byTime = Comparator.comparing(f -> SharedSegmentName.asciiDigits(f.getName()));
             Collections.sort(broken, byTime);
             for (List<File> list : healthy.values()) {
-                // 最近的那个当参考：参数和坏文件最接近
                 Collections.sort(list, byTime.reversed());
             }
             final int scanned = total;
@@ -117,8 +99,6 @@ public final class Mp4RepairFlow {
             });
         }, "mp4-repair-scan").start();
     }
-
-    // ================================================================= 扫描结果
 
     private static void showFindings(Activity activity, List<File> broken,
                                      Map<String, List<File>> healthy, int scanned) {
@@ -153,8 +133,6 @@ public final class Mp4RepairFlow {
                 .setPositiveButton(R.string.dev_repair_start, (d, w) -> repairAll(activity, broken, healthy))
                 .setNegativeButton(R.string.action_cancel, null));
     }
-
-    // ================================================================= 修
 
     private static void repairAll(Activity activity, List<File> broken,
                                   Map<String, List<File>> healthy) {
@@ -202,7 +180,6 @@ public final class Mp4RepairFlow {
         }, "mp4-repair").start();
     }
 
-    /** 修一个的结果：写进报告的那句话，和算不算修好（计数看这个，不去比文字）。 */
     private static final class Outcome {
         final boolean fixed;
         final String text;
@@ -213,7 +190,6 @@ public final class Mp4RepairFlow {
         }
     }
 
-    /** 修一个。 */
     private static Outcome repairOne(Activity activity, File file,
                                      Map<String, List<File>> healthy,
                                      Map<String, Mp4Repair.Template> templates, ProgressBar bar) {
@@ -234,7 +210,6 @@ public final class Mp4RepairFlow {
                 }
             }
             if (template == null) {
-                // 读不出的原因（Mp4Repair 抛的中文说明、系统的英文原话）只进日志，报告里只说跳过了
                 AppLog.w(TAG, key + " 的参考片段都读不出解码参数，跳过 " + file.getName(), last);
                 return new Outcome(false, activity.getString(R.string.dev_repair_skip_bad_reference));
             }
@@ -274,12 +249,6 @@ public final class Mp4RepairFlow {
                 ? activity.getString(R.string.dev_repair_ok_tail, done) : done);
     }
 
-    /**
-     * 真读一遍，确认补出来的索引是对的。
-     *
-     * <p>只看 setDataSource 成不成不够 —— 索引结构对、但每帧的位置算错了，它一样能打开。
-     * 所以还要真读出第一帧来。</p>
-     */
     private static boolean playable(File file) {
         MediaExtractor extractor = new MediaExtractor();
         try {
@@ -310,9 +279,6 @@ public final class Mp4RepairFlow {
         }
     }
 
-    // ================================================================= 零碎
-
-    /** 要看的录像目录（此刻没有就是空的）。 */
     private static Set<File> dirs(Activity activity) {
         Set<File> dirs = new LinkedHashSet<>();
         File video = StorageHelper.getVideoDir(activity);
@@ -322,7 +288,6 @@ public final class Mp4RepairFlow {
         return dirs;
     }
 
-    /** {@code 20250101_120000_front.mp4} → {@code front}。 */
     static String cameraKey(String name) {
         if (name == null) {
             return "";
@@ -332,8 +297,6 @@ public final class Mp4RepairFlow {
         if (underscore < 0 || dot <= underscore) {
             return "";
         }
-        // 归一到对外的槽位名：改名那一版前后的文件是同一路相机，
-        // 不归一的话，新的坏文件会找不到旧的完好片段当参考
         return com.kooo.evcam.camera.CameraSlots.canonical(
                 name.substring(underscore + 1, dot));
     }
@@ -401,7 +364,6 @@ public final class Mp4RepairFlow {
         try {
             dialog.dismiss();
         } catch (Exception ignored) {
-            // 界面已经没了
         }
     }
 }

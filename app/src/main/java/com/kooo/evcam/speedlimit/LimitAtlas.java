@@ -16,13 +16,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 装着的几个包合在一起查：一块瓦片的路 = 每个有这一块的包里的路（国界上两个包都有）。
- * 解开的瓦片留最近用过的几块，开车时一般只在当前这块和旁边几块之间来回。只在一个线程上用（{@link LimitDisplay}）。
- */
 public final class LimitAtlas implements Closeable {
 
-    /** 留几块解开的瓦片。 */
     private static final int CACHE_TILES = 16;
 
     private final List<LimitPackage> packages;
@@ -37,7 +32,6 @@ public final class LimitAtlas implements Closeable {
         this.packages = new ArrayList<>(packages);
     }
 
-    /** 打开这几个文件；打不开的跳过（{@code skipped} 收它们的名字，可以是 null）。 */
     public static LimitAtlas open(List<File> files, List<String> skipped) {
         List<LimitPackage> opened = new ArrayList<>();
         for (File f : files) {
@@ -56,7 +50,6 @@ public final class LimitAtlas implements Closeable {
         return packages.isEmpty();
     }
 
-    /** 一块瓦片里的路；哪个包都没有这一块就是空的。 */
     public List<LimitRoad> roads(int x, int y) throws IOException {
         long key = Tiles.key(x, y);
         List<LimitRoad> cached = cache.get(key);
@@ -91,7 +84,6 @@ public final class LimitAtlas implements Closeable {
             try {
                 p.close();
             } catch (IOException ignored) {
-                // 只读的文件，关不上也没有要收拾的
             }
         }
         packages.clear();

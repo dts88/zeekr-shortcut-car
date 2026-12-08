@@ -19,11 +19,6 @@ import com.kooo.evcam.camera.CameraRound.Phase;
 
 import org.junit.Test;
 
-/**
- * 一轮（{@link CameraRound}）：什么时候结束、回调来了怎么办（第 1 步「轮次 + 账本」，项目所有者 2026-10-29 批）。
- * 「设备」用随便一个对象（SingleCamera 交的是 CameraDevice，按对象认）；关相机那一下、openCamera、回调都照 SingleCamera 的样子
- * 一件一件调，每一次改完问一次 {@link CameraRound#takeEnd}。没有哪一下要等谁。
- */
 public class CameraRoundTest {
 
     private static final long T0 = 1_000L;
@@ -33,7 +28,6 @@ public class CameraRoundTest {
         return new CameraRound(1, "1", owner, CameraSlots.KEY_CABIN_REAR, T0);
     }
 
-    /** 开好、挂上的那一次：哪一次 openCamera、交来的哪一台。 */
     private static final class Opened {
         final Call call;
         final Object device;
@@ -44,7 +38,6 @@ public class CameraRoundTest {
         }
     }
 
-    /** 开好、挂上（ADOPT）：这一轮稳稳开着。 */
     private static Opened openToAdopt(CameraRound round, long at) {
         Call call = round.beginCall(at);
         assertNotNull(call);
@@ -57,9 +50,6 @@ public class CameraRoundTest {
         return new Opened(call, device);
     }
 
-    // ================================================================= 下达关的那一刻还没进 openCamera
-
-    /** 开之前就被关了（开的那一下排在关相机那一下前面）：不进 openCamera；关相机那一下做完当场结束，不等任何回调。 */
     @Test
     public void aCancelBeforeOpenCameraEndsAsSoonAsTheCloseIsDone() {
         CameraRound round = issue();
@@ -76,7 +66,6 @@ public class CameraRoundTest {
         assertEquals("一直有开或关没返回：钟从下达那一刻起，没从头算", T0, round.outstandingSince());
     }
 
-    /** 同上，次序反过来（开之前查列表、查参数的时候被关了：关相机那一下先跑完）：开的那一下跑到、不进 openCamera 时这一轮才结束。 */
     @Test
     public void aCancelWhileTheOpenIsStillListingEndsWhenTheOpenGivesUp() {
         CameraRound round = issue();
@@ -87,9 +76,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    // ================================================================= openCamera 抛了
-
-    /** openCamera 抛了（没被关）：这一次没有在等的，当场结束 —— 报开不起来。框架照样 post 的那一声回调不归账。 */
     @Test
     public void anOpenCameraThatThrowsEndsTheRoundAtOnce() {
         CameraRound round = issue();
@@ -100,7 +86,6 @@ public class CameraRoundTest {
         assertEquals("抛了那一次的回调：不归账", Action.STRAY, round.failed(call, new Object(), false, T0 + 10));
     }
 
-    /** 被关之后 openCamera 才抛：关相机那一下做完就结束，不等回调。 */
     @Test
     public void anOpenCameraThatThrowsAfterACancelEndsWithTheClose() {
         CameraRound round = issue();
@@ -112,7 +97,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    /** 查列表、查参数就没成（不在列表里）：没进 openCamera，当场结束。 */
     @Test
     public void anOpenThatFailsBeforeOpenCameraEndsAtOnce() {
         CameraRound round = issue();
@@ -120,12 +104,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    // ================================================================= openCamera 返回了、回调还没来就被关了
-
-    /**
-     * openCamera 返回之后、onOpened 之前被关了（熄屏、退出赶上开座舱）：关相机那一下做完也不结束 —— 那一次还在等回调；
-     * 晚到的 onOpened 交来一台设备，就地关掉（CLOSE_LATE），关完才结束。钟一直从下达那一刻起。
-     */
     @Test
     public void aCancelAfterOpenCameraReturnedEndsOnlyAfterTheLateDeviceIsClosed() {
         CameraRound round = issue();
@@ -146,7 +124,6 @@ public class CameraRoundTest {
         assertEquals(T0, round.outstandingSince());
     }
 
-    /** 同上，晚到的是 onError：那一个设备对象也关掉，关完才结束。 */
     @Test
     public void aCancelledOpenAnsweredByAnErrorEndsAfterItsDeviceIsClosed() {
         CameraRound round = issue();
@@ -161,7 +138,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    /** 同上，晚到的是 onDisconnected（和 onError 同一个入口）；关相机那一下比回调晚做完也一样。 */
     @Test
     public void aCancelledOpenAnsweredByADisconnectEndsAfterTheCloseAndTheDevice() {
         CameraRound round = issue();
@@ -176,7 +152,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    /** 开不起来（还没开好就报错，没被关）：OPEN_FAILED，那一个设备对象关完才结束 —— 结束了才报开不起来。 */
     @Test
     public void anOpenAnsweredByAnErrorEndsAfterItsDeviceIsClosed() {
         CameraRound round = issue();
@@ -190,9 +165,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    // ================================================================= 开着的时候
-
-    /** 挂着的那一台丢了（被断开、报错）：在丢，关完结束；之后同一台再来一声不归账。 */
     @Test
     public void aLossThenItsCloseEndsTheRound() {
         CameraRound round = issue();
@@ -209,7 +181,6 @@ public class CameraRoundTest {
         assertEquals(Action.STRAY, round.failed(call, device, false, T0 + 11_001));
     }
 
-    /** 下达关之后挂着的那一台才报错：关相机那一下在关它，什么都不做（不是丢了）。 */
     @Test
     public void anErrorAfterTheCloseWasOrderedIsLeftToTheClose() {
         CameraRound round = issue();
@@ -223,7 +194,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    /** 关卡住了（close() 不返回）：永远不结束，钟停在开始关的那一刻 —— 10 分钟以后也一样。 */
     @Test
     public void aStuckCloseNeverEndsTheRound() {
         CameraRound round = issue();
@@ -237,7 +207,6 @@ public class CameraRoundTest {
         assertFalse(round.ended());
     }
 
-    /** openCamera 卡在相机服务里（不返回）：永远不结束；被关了也一样（关相机那一下做完了，openCamera 还在调）。 */
     @Test
     public void aStuckOpenCameraNeverEndsTheRound() {
         CameraRound round = issue();
@@ -252,12 +221,6 @@ public class CameraRoundTest {
         assertEquals("closing openCamera", round.status().kinds());
     }
 
-    // ================================================================= 关了那一轮（救援的重开也是：先关这一轮，再开新的一轮，第 2b 步）
-
-    /**
-     * 开着的那一轮下达了关：关完、关相机那一下做完就结束 —— 一轮里只有那一次开，结束了不再开；那一台之前那一次的回调晚到，不归账。
-     * 救援的重开就是这样：调度先下达关，这一轮结束（账本划掉），再下达开（新的一轮）。
-     */
     @Test
     public void aClosedRoundEndsAndAnOlderCallbackAfterItIsStray() {
         CameraRound round = issue();
@@ -275,7 +238,6 @@ public class CameraRoundTest {
         assertEquals(Action.STRAY, round.failed(open.call, open.device, false, T0 + 10_400));
     }
 
-    /** 结束了的那一轮不再收关：相机层当它没开着。 */
     @Test
     public void anEndedRoundRefusesAClose() {
         CameraRound round = issue();
@@ -284,12 +246,6 @@ public class CameraRoundTest {
         assertFalse(round.closeRequested(T0 + 1));
     }
 
-    // ================================================================= 相机服务那边算不算我们的（第 2 步：被踢记在这一轮里）
-
-    /**
-     * 被踢（被断开、报错 1 / 2）之后那一次关在做：相机服务那边已经不算我们的 —— 那几秒里它报的「被占用」是新的主人；
-     * 那一次关返回就又算（这一轮马上结束）。在开、开着、照常在关都算我们的。账本上这一台的那一轮谁问都一样答。
-     */
     @Test
     public void aKickedLossIsNotOursInTheServiceUntilItsCloseReturns() {
         CameraRound round = issue();
@@ -308,7 +264,6 @@ public class CameraRoundTest {
         assertTrue(round.takeEnd());
     }
 
-    /** 设备错误（3 / 4 / 5）之后那一次关：我们的连接还在，关完之前照样算我们占着。 */
     @Test
     public void aDeviceErrorLossStaysOursInTheServiceWhileItCloses() {
         CameraRound round = issue();
@@ -319,10 +274,6 @@ public class CameraRoundTest {
         assertFalse(round.holdsDevice());
     }
 
-    /**
-     * 账本记「我们最近一次关完」只认一次关做完才结束的那一轮：下达过关的、丢过的算；开不起来、没下达关就结束的不算
-     * （那一下不是我们的关，相机服务那时说的话照旧按别人的算）。
-     */
     @Test
     public void onlyARoundEndedByACloseCountsAsOurClose() {
         CameraRound closedByUs = issue();

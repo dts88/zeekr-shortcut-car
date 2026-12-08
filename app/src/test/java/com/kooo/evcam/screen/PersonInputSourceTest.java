@@ -22,13 +22,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * 「人碰了界面」只认界面真的收到的触摸和按键（lifecycle-spec §3.3）：各界面在 {@code dispatchTouchEvent}、
- * {@code dispatchKeyEvent} 里报（{@code ScreenState.touched} / {@code keyed}），不用 {@code onUserInteraction} ——
- * 界面被别的界面盖住、要离开前台时安卓也叫它，那不是人碰的。
- *
- * <p>照源码查：以后新加的界面也算在内。</p>
- */
 public class PersonInputSourceTest {
 
     @Test

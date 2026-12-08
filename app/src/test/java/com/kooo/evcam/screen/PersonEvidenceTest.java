@@ -14,12 +14,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 有人的证据怎么记（{@link PersonEvidence}）：各算一分钟，熄屏那一下作废，熄屏时还开着的车门要先关上再拉开。 */
 public class PersonEvidenceTest {
 
     private static final long FRESH = ScreenTransitions.EVIDENCE_FRESH_MS;
 
-    /** 拉开车门、碰应用各算一分钟；没有的时候什么都不算。 */
     @Test
     public void evidenceCountsForAMinute() {
         PersonEvidence e = new PersonEvidence();
@@ -40,7 +38,6 @@ public class PersonEvidenceTest {
         assertEquals(100, e.touchAgoMs(2_100));
     }
 
-    /** 车门一直开着：每一批都算，关上以后从最后一次读到开着起算一分钟。 */
     @Test
     public void aDoorKeptOpenStaysFreshUntilAMinuteAfterItCloses() {
         PersonEvidence e = new PersonEvidence();
@@ -51,7 +48,6 @@ public class PersonEvidenceTest {
         assertFalse(e.door(100_001 + FRESH));
     }
 
-    /** 熄屏那一下之前的都作废；之后再拉开车门、再碰应用照常算。 */
     @Test
     public void goingDarkVoidsWhatCameBefore() {
         PersonEvidence e = new PersonEvidence();
@@ -70,7 +66,6 @@ public class PersonEvidenceTest {
         assertTrue(e.touch(6_000));
     }
 
-    /** 熄屏那一下还开着的车门：读到开着不算，要先读到关上、再读到开着。 */
     @Test
     public void aDoorOpenWhenItWentDarkMustCloseFirst() {
         PersonEvidence e = new PersonEvidence();
@@ -86,7 +81,6 @@ public class PersonEvidenceTest {
         assertTrue(e.door(5_000));
     }
 
-    /** 记下是哪几扇门给的证据（只给记录看）：跟着最近一次算数的那一下走，熄屏清掉。 */
     @Test
     public void whichDoorGaveTheEvidenceIsKept() {
         PersonEvidence e = new PersonEvidence();

@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  主题图标用的单色层（Android 13 起）。系统只取形状，颜色由系统按壁纸上色。
-  和前景同一套几何；车窗挖空，否则车身是一整块。
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

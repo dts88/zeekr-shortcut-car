@@ -33,28 +33,10 @@ import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 诊断页：一次性列出相机、屏幕、存储、黑匣子与最近日志，并支持导出。
- *
- * <p>导出提供三种方式，因为车机上能用哪种不一定：</p>
- * <ul>
- *   <li><b>保存到存储</b>——写成 .json，U 盘拔下来就能拷走，最可靠；</li>
- *   <li><b>复制到剪贴板</b>——车机上没有文件管理器时的退路；</li>
- *   <li><b>发送到手机</b>——扫码下载，只在开发者模式下有。</li>
- * </ul>
- *
- * <p>以前还有一个系统「分享」：车机上没有能接收分享的应用，每次都失败，删了（1.43.0）。</p>
- *
- * <p>导出的是 JSON 而不是纯文本：屏幕上那份为了能翻，每块有条数上限、长值会截断，
- * 而这些上限对事后分析是有害的 —— <b>被截掉的那部分恰恰可能是要找的东西</b>。
- * JSON 那份不设上限、不截断，人看的完整文本也一并放在 {@code text_report} 字段里，
- * 一个文件两用。</p>
- */
 import androidx.appcompat.app.AppCompatActivity;
 
 public class DiagnosticsActivity extends AppCompatActivity {
 
-    /** 人碰了界面（触摸、按键）：人在车上的证据（{@code ScreenState.touched}：只认真的触摸和按键）。 */
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         com.kooo.evcam.screen.ScreenState.touched(event, "ui");
@@ -110,7 +92,6 @@ public class DiagnosticsActivity extends AppCompatActivity {
         runCollection();
     }
 
-    /** 采集可能读 logcat 和文件系统，放后台线程。 */
     private void runCollection() {
         setButtonsEnabled(false);
         if (reportView != null) {
@@ -123,7 +104,6 @@ public class DiagnosticsActivity extends AppCompatActivity {
             try {
                 result = DiagnosticsCollector.collect(getApplicationContext());
             } catch (Throwable t) {
-                // 采集失败是代码的问题，异常原文只进日志
                 AppLog.e(TAG, "采集诊断信息失败", t);
                 result = getString(R.string.diag_collect_failed);
             }
@@ -138,18 +118,11 @@ public class DiagnosticsActivity extends AppCompatActivity {
                             + "ms (" + finalResult.length() + " chars)");
                 }
                 setButtonsEnabled(true);
-                // 贴上去之后还要排版、画第一帧，再多看两秒
                 gaps.stopAfter(2000L);
             });
         }).start();
     }
 
-    /**
-     * 生成报告时「卡一下」卡在哪：记下这段时间里界面两帧之间最长隔了多久。
-     *
-     * <p>从开始采集看到结果贴上去之后两秒，然后自己停，把结果写进日志。
-     * 主线程被堵住时下一帧就来得晚，隔多久就是卡了多久。</p>
-     */
     private final class FrameGapWatch implements android.view.Choreographer.FrameCallback {
         private final long startMs = android.os.SystemClock.uptimeMillis();
         private long stopAtMs = Long.MAX_VALUE;
@@ -200,14 +173,6 @@ public class DiagnosticsActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * 写到日志目录（跟随当前存储位置设置，通常就是 U 盘），方便直接拷走。
-     */
-    /**
-     * 写出诊断报告。
-     *
-     * <p>写文件是 I/O，调用方必须在后台线程上调它 —— 主线程卡住在车机上立刻能感觉到。</p>
-     */
     private File saveReport() {
         if (report == null || report.isEmpty()) {
             toast(getString(R.string.diag_not_ready));
@@ -267,11 +232,6 @@ public class DiagnosticsActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * 保存到后台线程上去做，完成后回到主线程。
-     *
-     * @param then 保存完要做的事（例如接着发到手机）；不需要就传 null
-     */
     private void saveInBackground(java.util.function.Consumer<File> then) {
         toast(getString(R.string.diag_exporting));
         new Thread(() -> {
@@ -284,21 +244,11 @@ public class DiagnosticsActivity extends AppCompatActivity {
         }, "diagnostics-save").start();
     }
 
-    /**
-     * 扫码发到手机：和照片、视频回看的「发送到手机」同一套。
-     *
-     * <p>每次都重新存一份：页面上的报告可能刚刷新过，发出去的要和眼前看到的一样。</p>
-     */
     private void sendToPhone() {
         saveInBackground(file -> com.kooo.evcam.share.PhoneShare.show(this, file,
                 getString(R.string.diag_send_phone_note)));
     }
 
-    /**
-     * saveReport 在后台线程上跑，也会走到这里。没有 Looper 的线程上 Toast.makeText 直接抛异常，
-     * 而后台线程的异常会让整个进程崩掉 —— 诊断报告每存一次，应用就被重启一次
-     * （2026-09-15 那几份报告的进程号各不相同，就是这个）。一律抛回主线程。
-     */
     private void toast(String message) {
         Context app = getApplicationContext();
         mainHandler.post(() -> Toast.makeText(app, message, Toast.LENGTH_LONG).show());

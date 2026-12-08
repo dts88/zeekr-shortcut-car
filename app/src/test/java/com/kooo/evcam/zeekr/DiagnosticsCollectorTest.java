@@ -17,12 +17,6 @@ import com.kooo.evcam.telemetry.Telemetry;
 
 import org.junit.Test;
 
-/**
- * 诊断报告「3.1 熄屏」「6.2 车辆信号」和通道调度那一节登记表那一行共用的几处写法（熄屏 v3，设计 v3 §6）。
- *
- * <p>报告是下一次上车后对着黑匣子看的：谁判的熄屏、从什么时候起、两项车辆信号是什么，写错了就会看错。
- * 读不到（null）的每一项都要有字，不能在报告里抛出来。</p>
- */
 public class DiagnosticsCollectorTest {
 
     @Test
@@ -81,10 +75,6 @@ public class DiagnosticsCollectorTest {
         assertFalse(seen.contains(DiagnosticsCollector.linkText(null)));
     }
 
-    /**
-     * 「2.3.3 相机步骤统计」（2.11.4 R2，项目所有者 2026-10-14）：按相机、动作数；按哨兵等分开数；备选方案「关座舱时先短暂关环视」
-     * 要比的那一组（R3）；最近几步一步一行。没记下的时候也有一句。
-     */
     @Test
     public void stepStatisticsCountByLaneAndMoveSplitByConditionsAndListTheLatestSteps() {
         assertEquals("还没有记下的步骤（2.11.4 起每结束一步记一条）\n",
@@ -114,10 +104,6 @@ public class DiagnosticsCollectorTest {
         assertTrue("最近的在前", text.indexOf("前座舱 开 → 出画面") < text.indexOf("后座舱 关 → 关了"));
     }
 
-    /**
-     * 2.11.5（项目所有者 2026-10-15 批准，第 D0、D1、D3 项）：关座舱时环视那一条单独数（不算步数），按环视是不是第一台、主界面在不在前分开；
-     * 丢了之后那一次关单算一行；存下的「我们的输出接不住」里开始 0 的照今天的规矩写成 HAL 只回了错误；环视那一台是第几台写在那一步后面。
-     */
     @Test
     public void stepStatisticsSplitTheSurroundSideByLineageAndMainScreen() {
         java.util.List<com.kooo.evcam.camera.StepStats.Entry> entries = java.util.Arrays.asList(
@@ -145,10 +131,6 @@ public class DiagnosticsCollectorTest {
                 text.indexOf("关座舱时环视最近 10 次")).contains("关座舱时"));
     }
 
-    /**
-     * 2.11.6（项目所有者 2026-10-15 定：关座舱前先关环视）：环视开回来的那几次单独一组 —— 出画面 / 没画面 / 出错、出画面用时、环视断了多久、
-     * 中间座舱关得慢的几次；那一步自己那一行带着这一趟。座舱的关记「环视关着」，进「关座舱时先短暂关环视」那一组。没有的时候也有一句。
-     */
     @Test
     public void stepStatisticsCountTheSurroundFirstReopens() {
         java.util.List<com.kooo.evcam.camera.StepStats.Entry> none = java.util.Collections.singletonList(

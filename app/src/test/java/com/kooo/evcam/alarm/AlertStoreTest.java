@@ -26,12 +26,6 @@ import org.robolectric.annotation.Config;
 import com.kooo.evcam.alarm.ntfy.NtfyRequest;
 import com.kooo.evcam.settings.SettingsBackup;
 
-/**
- * 哨兵提醒存的东西（{@link AlertStore}）：关了再开话题、同意都留着；服务器只收 https；话题不进设置备份。
- *
- * The sentry alerts' store ({@link AlertStore}): topic and consent survive Off; the server is https only;
- * the topic never reaches the settings backup.
- */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = android.app.Application.class)
 public class AlertStoreTest {
@@ -122,7 +116,6 @@ public class AlertStoreTest {
         assertEquals("云备份、换机两段都排除了", 2, excludes(com.kooo.evcam.R.xml.data_extraction_rules, file));
     }
 
-    /** 规则文件里排除这个共享设置文件的有几处。How many rules in the file leave this shared-prefs file out. */
     private int excludes(int xml, String file) throws Exception {
         int found = 0;
         android.content.res.XmlResourceParser parser = app.getResources().getXml(xml);

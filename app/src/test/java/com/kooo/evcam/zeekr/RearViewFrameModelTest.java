@@ -11,9 +11,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * {@link RearViewFrameModel} 的单元测试：窗口编辑框里按在哪、拖边拖角、拖框内。
- */
 public class RearViewFrameModelTest {
 
     private static final int MIN = 120;
@@ -31,15 +28,13 @@ public class RearViewFrameModelTest {
         assertEquals("height", h, f.height);
     }
 
-    // ---------- 按在哪 ----------
-
     @Test
     public void edgesCornersInsideAndOutside() {
-        RearViewFrameModel.Frame f = frame(1000, 400, 900, 340);   // 右 1900，下 740
+        RearViewFrameModel.Frame f = frame(1000, 400, 900, 340);
         float reach = 40;
 
         assertEquals(RearViewFrameModel.LEFT, RearViewFrameModel.hit(f, 1010, 570, reach));
-        assertEquals(RearViewFrameModel.LEFT, RearViewFrameModel.hit(f, 970, 570, reach));     // 边外一点也算
+        assertEquals(RearViewFrameModel.LEFT, RearViewFrameModel.hit(f, 970, 570, reach));
         assertEquals(RearViewFrameModel.RIGHT, RearViewFrameModel.hit(f, 1895, 570, reach));
         assertEquals(RearViewFrameModel.TOP, RearViewFrameModel.hit(f, 1450, 395, reach));
         assertEquals(RearViewFrameModel.BOTTOM, RearViewFrameModel.hit(f, 1450, 760, reach));
@@ -55,13 +50,10 @@ public class RearViewFrameModelTest {
     @Test
     public void aSmallFrameStillHasRoomToMoveInTheMiddle() {
         RearViewFrameModel.Frame f = frame(100, 100, MIN, MIN);
-        // 抓取范围 60 的话两边早就盖满了；框里一侧最多四分之一（30）
         assertEquals(RearViewFrameModel.MOVE, RearViewFrameModel.hit(f, 160, 160, 60));
         assertEquals(RearViewFrameModel.LEFT, RearViewFrameModel.hit(f, 120, 160, 60));
         assertEquals(RearViewFrameModel.RIGHT, RearViewFrameModel.hit(f, 200, 160, 60));
     }
-
-    // ---------- 拖边、拖角 ----------
 
     @Test
     public void draggingAnEdgeMovesOnlyThatEdge() {
@@ -92,12 +84,10 @@ public class RearViewFrameModelTest {
     public void sizeStopsAtTheMinimumAndTheEdgesStayOnScreen() {
         RearViewFrameModel.Frame f = frame(1000, 400, 900, 340);
 
-        // 往里拖过头：停在最小，对边不动
         assertFrame(1000, 400, MIN, 340, RearViewFrameModel.resize(f, RearViewFrameModel.RIGHT,
                 -5000, 0, MIN, SCREEN_W, SCREEN_H, SCREEN_W, SCREEN_H));
         assertFrame(1780, 400, MIN, 340, RearViewFrameModel.resize(f, RearViewFrameModel.LEFT,
                 5000, 0, MIN, SCREEN_W, SCREEN_H, SCREEN_W, SCREEN_H));
-        // 往外拖过头：停在屏幕边
         assertFrame(1000, 400, SCREEN_W - 1000, 340, RearViewFrameModel.resize(f,
                 RearViewFrameModel.RIGHT, 5000, 0, MIN, SCREEN_W, SCREEN_H, SCREEN_W, SCREEN_H));
         assertFrame(1000, 0, 900, 740, RearViewFrameModel.resize(f, RearViewFrameModel.TOP,
@@ -106,13 +96,10 @@ public class RearViewFrameModelTest {
 
     @Test
     public void sizeStopsAtTheWindowLimitEvenWhenTheFrameHasRoom() {
-        // 编辑框比窗口能有的高度高（状态栏那一截）：框的高度照窗口的上限停
         RearViewFrameModel.Frame f = frame(0, 0, 900, 340);
         assertFrame(0, 0, 900, 1100, RearViewFrameModel.resize(f, RearViewFrameModel.BOTTOM,
                 0, 5000, MIN, SCREEN_W, 1100, SCREEN_W, SCREEN_H));
     }
-
-    // ---------- 拖框内、收回屏幕 ----------
 
     @Test
     public void movingKeepsTheSizeAndStaysInside() {
@@ -127,7 +114,6 @@ public class RearViewFrameModelTest {
 
     @Test
     public void aWindowDockedHalfOffScreenOpensFullyInside() {
-        // 贴边藏着时窗口一大半在屏幕外
         assertFrame(SCREEN_W - 900, 40, 900, 340,
                 RearViewFrameModel.keepInside(SCREEN_W - 72, 40, 900, 340, SCREEN_W, SCREEN_H));
         assertFrame(0, 40, 900, 340,

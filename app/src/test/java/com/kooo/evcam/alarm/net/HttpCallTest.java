@@ -29,38 +29,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * 两条出口共用的那一层：发出去的是什么，读回来的又是什么。
- *
- * <h3>测的是什么</h3>
- *
- * <p>这一层原来是两份代码，两份的差别没有一处是故意的。所以这里钉的不是「能连上」——
- * 那件事网络自己会证明 —— 而是两份代码合起来之后必须一致的三条：</p>
- *
- * <ol>
- *   <li>请求体、方法、头，真的发出去了（对面收到了才算）</li>
- *   <li>4xx 的说明从 {@code errorStream} 读回来，不是空的</li>
- *   <li>回复只读一次、最多 4 MiB、按 UTF-8 解；{@code null} 流当空回复</li>
- * </ol>
- *
- * <p>第三条尤其重要：{@code errorStream} 在对面没写错误体的时候就是 {@code null}，
- * 原来 ntfy 那一份读 {@code null} 得空串，Telegram 那一份会抛 —— 合起来之后只有一种行为。</p>
- *
- * <p>对面是一个本地的一次性 socket：不连任何外部服务，也不连 ntfy.sh。车机上的测试不该出门。</p>
- *
- * <h3>What is tested</h3>
- *
- * <p>This layer was two copies of the same code, and nothing about where they differed was deliberate.
- * So the tests pin what has to be one behaviour now, not "it connects" (the network proves that): the
- * body, method and headers really leave; a 4xx explanation comes back from {@code errorStream}; the reply
- * is read once, capped at 4 MiB, decoded as UTF-8, and a null stream counts as empty.</p>
- *
- * <p>The last one matters most: {@code errorStream} is null when the other side wrote no error body. One
- * copy read that as an empty string, the other threw. There is one behaviour now.</p>
- *
- * <p>The other side is a one-shot local socket: no outside service, and never ntfy.sh — a test on the
- * head unit has no business leaving the car.</p>
- */
 public class HttpCallTest {
 
     private ServerSocket socket;
@@ -82,8 +50,6 @@ public class HttpCallTest {
                 try {
                     serveOne();
                 } catch (IOException ignored) {
-                    // 测试自己失败会说出原因，这里不抢话
-                    // A failing test says why; this thread does not compete for the last word
                 }
             }
         });
@@ -121,8 +87,6 @@ public class HttpCallTest {
 
     @Test
     public void aBufferedBodyArrivesWholeAndUncounted() throws IOException {
-        // Telegram 的 multipart 走这条：不报长度，让实现自己缓冲好再发
-        // Telegram's multipart takes this path: no declared length, the implementation buffers first
         replyBody = "ok";
         byte[] body = new byte[] {'-', '-', 'z', 'e', 'e', 'k', 'r', 0, 1, 2, 3, '-', '-'};
 
@@ -179,8 +143,6 @@ public class HttpCallTest {
 
     @Test
     public void aNullStreamReadsAsEmptyInsteadOfThrowing() throws IOException {
-        // 对面没写错误体的时候 errorStream 就是 null：两份旧代码在这里一个得空串、一个抛
-        // errorStream is null when the other side wrote no error body: one old copy returned "", one threw
         assertEquals("", HttpCall.read(null));
     }
 
@@ -193,8 +155,6 @@ public class HttpCallTest {
 
     @Test
     public void aHugeReplyStopsAtTheCap() throws IOException {
-        // 5 MiB 的回复：读到底会把内存吃掉，所以最多读到上限附近就停
-        // A 5 MiB reply: reading to the end would eat memory, so it stops around the cap
         int size = 5 * 1024 * 1024;
         byte[] huge = new byte[size];
         java.util.Arrays.fill(huge, (byte) 'x');
@@ -206,7 +166,6 @@ public class HttpCallTest {
         assertTrue("不该读到 5 MiB：" + body.length(), body.length() < size);
     }
 
-    /** 收一次请求，记下来，回一句，然后关掉。Take one request, record it, answer, close. */
     private void serveOne() throws IOException {
         try (Socket client = socket.accept()) {
             client.setSoTimeout(10_000);

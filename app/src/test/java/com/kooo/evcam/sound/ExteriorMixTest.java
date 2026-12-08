@@ -12,16 +12,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * 车外喇叭那一路（项目所有者 2026-10-24 要加的外放测试）：左右合成一路、去掉小喇叭放不出的低音、压一点。
- *
- * <p>算错的表现：车外喇叭只响一边的声音（另一边丢了）、低音硬推进小喇叭（破音）、车外音量加了没用或者加多了削波。</p>
- */
 public class ExteriorMixTest {
 
     private static final int RATE = 48_000;
 
-    /** 立体声的正弦（左右交错）：左边 {@code left} 倍、右边 {@code right} 倍。 */
     private static float[] sine(double hz, float left, float right, int frames) {
         float[] x = new float[2 * frames];
         for (int i = 0; i < frames; i++) {
@@ -32,7 +26,6 @@ public class ExteriorMixTest {
         return x;
     }
 
-    /** 过车外那一路，后半段的 RMS（左声道）；顺带查左右一样。 */
     private static double rmsAfter(float[] in) {
         return rmsAfter(in, 1f);
     }
@@ -51,7 +44,6 @@ public class ExteriorMixTest {
 
     @Test
     public void bothSidesGoToTheOneSpeaker() {
-        // 只有左边有声、只有右边有声：车外喇叭都听得到，各一半（小声，限幅不动）
         double left = rmsAfter(sine(1000, 0.3f, 0f, RATE));
         double right = rmsAfter(sine(1000, 0f, 0.3f, RATE));
         assertEquals(left, right, left * 1e-3);
@@ -61,8 +53,6 @@ public class ExteriorMixTest {
 
     @Test
     public void theExteriorVolumeIsASoftwareGainCappedByTheLimiter() {
-        // 项目所有者 2026-10-24：车外音量过低，音量键也调不到车外 —— 只能在软件里加（开发者选项「车外音量」）。小声时照加，
-        // 1 kHz 加 12 dB 正好大 12 dB；加多了靠限幅压住，峰值不过 EngineVoice.CEILING，不削波
         double base = rmsAfter(sine(1000, 0.05f, 0.05f, RATE));
         double plus12 = rmsAfter(sine(1000, 0.05f, 0.05f, RATE), EngineVoice.dbToLin(12f));
         assertEquals("小声时加 12 dB", 12.0, 20 * Math.log10(plus12 / base), 0.3);

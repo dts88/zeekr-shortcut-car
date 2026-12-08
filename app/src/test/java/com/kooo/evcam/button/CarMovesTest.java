@@ -27,10 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
 
-/**
- * 灵动贴写车的那些动作（{@link CarMoves}）：换法、执行前的两样检查、读回怎么算。车辆接口、常量名都是假的
- * （号码随便编的，只看规则）。
- */
 public class CarMovesTest {
 
     private static final int ALL = 0x80000000;
@@ -76,26 +72,20 @@ public class CarMovesTest {
     private static final int DEFROST_FRONT = 0xCE00;
     private static final int HILL_DESCENT = 0xCF00;
     private static final int PEB = 0xD500;
-    /** 尾门开启上限（假的号）。 */
     private static final int TAILGATE = 0xD600;
-    /** 低速紧急制动开着时车机报的值（假的，真的从车机的常量里取）。 */
     private static final int PEB_ON = 0xD501;
-    /** 挡位传感器事件的原值（{@link Signal#GEAR}）。 */
     private static final int GEAR_P = 0x00200230;
     private static final int GEAR_D = 0x00200220;
     private static final int AMBIENT_MAIN = 0xD100;
     private static final int AMBIENT_TOP = 0xD200;
 
-    /** 假的车辆接口：值按「号@区域」存；写了照写进去（{@link #applies}），也可以不受理。 */
     private static class FakeCar implements CarAccess {
         final Map<String, Integer> values = new HashMap<>();
         final List<String> writes = new ArrayList<>();
         boolean acceptZoned = true;
         boolean acceptPlain = true;
-        /** 受理了也不变（这台车没有这个功能）。 */
         boolean applies = true;
         Float speed;
-        /** 车机说「号@区域」能不能用；没放的是 active，放 null 是问不了。 */
         final Map<String, String> statuses = new HashMap<>();
 
         void set(int id, int zone, int value) {
@@ -176,7 +166,6 @@ public class CarMovesTest {
             return type == Signal.SPEED.id ? speed : null;
         }
 
-        /** 现读的挡位（传感器事件的原值）：默认 P；null 是读不到。 */
         Integer gearEvent = GEAR_P;
 
         @Override
@@ -535,8 +524,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.NO_CHANGE, run(stuck, CarMoves.temperature(-1)));
     }
 
-    // ---- 换法
-
     @Test
     public void toggleSwapsZeroAndOne() {
         FakeCar car = new FakeCar();
@@ -548,7 +535,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(0), car.get(LOCK, ALL));
     }
 
-    /** 读到别的（比如哨兵锁车后的那个值）不写。 */
     @Test
     public void toggleLeavesOtherValuesAlone() {
         FakeCar car = new FakeCar();
@@ -558,7 +544,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 这台车机上没有这个常量：做不了，一个号都不写。 */
     @Test
     public void aMissingFunctionIsUnavailable() {
         FakeCar car = new FakeCar();
@@ -567,7 +552,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 后视镜：读到几写几；读到的变了算成了，没变是没生效。 */
     @Test
     public void mirrorsWriteWhatTheyReadAndCountAChange() {
         FakeCar car = new FakeCar();
@@ -581,7 +565,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 写进去以后车上真的折了、读到的跟着变：算成了。 */
     @Test
     public void mirrorsCountAFlippedReading() {
         FakeCar car = new FakeCar() {
@@ -597,7 +580,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(1), car.get(MIRROR, ALL));
     }
 
-    /** 加热、通风：关 → 3 → 2 → 1 → 关，读到别的写 3 档。 */
     @Test
     public void levelsGoOffThreeTwoOne() {
         FakeCar car = new FakeCar();
@@ -613,7 +595,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(HEAT + 3), car.get(HEAT, DRIVER));
     }
 
-    /** 车机受理了、车上没变：这台车多半没有这个功能（座椅加热），提示一句，选项照留。 */
     @Test
     public void anAcceptedWriteThatChangesNothingIsReported() {
         FakeCar car = new FakeCar();
@@ -632,7 +613,6 @@ public class CarMovesTest {
                 run(car, CarMoves.levels("IHvac", "HVAC_FUNC_SEAT_VENTILATION", CarNames.DRIVER)));
     }
 
-    /** 全车：带「全车」区域写不进，再不带区域写；读也一样。 */
     @Test
     public void wholeCarFallsBackToNoZone() {
         FakeCar car = new FakeCar();
@@ -644,7 +624,6 @@ public class CarMovesTest {
         assertEquals(VIEW_360 + "=1", car.writes.get(1));
     }
 
-    /** 主界面的「开启哨兵模式」只开不关：关着写 1；开着、布防不写，算做成；写了没变是没生效；车机不受理是做不了。 */
     @Test
     public void sentryOnOnlyTurnsOn() {
         FakeCar car = new FakeCar();
@@ -667,7 +646,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.UNAVAILABLE, run(car, CarMoves.sentryOn()));
     }
 
-    /** 主界面那个键亮着时再点一下（反悔）只关不开：开着写 0；关着不写，算做成；布防、读不到不写；写了没变是没生效。 */
     @Test
     public void sentryOffOnlyTurnsOff() {
         FakeCar car = new FakeCar();
@@ -686,7 +664,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.NO_CHANGE, run(car, CarMoves.sentryOff()));
     }
 
-    /** 灵动贴的「哨兵模式」照旧是 0 / 1 互换，和「开启哨兵模式」写的是同一个。 */
     @Test
     public void sentryToggleFlipsTheSameSwitch() {
         FakeCar car = new FakeCar();
@@ -697,7 +674,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(1), car.get(SENTRY, ALL));
     }
 
-    /** 360、充电灯语：是 1 写 0，别的都写 1。 */
     @Test
     public void onUnlessOnTurnsOffOnlyWhenOn() {
         FakeCar car = new FakeCar();
@@ -710,7 +686,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(1), car.get(VIEW_360, ALL));
     }
 
-    /** 按摩：关着就打开、调到 3 档；之后往下降一档；1 档时关开关。 */
     @Test
     public void massageStartsAtThreeAndSwitchesOffAfterOne() {
         FakeCar car = new FakeCar();
@@ -727,7 +702,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(0), car.get(MASSAGE_SWITCH, DRIVER));
     }
 
-    /** 循环模式：自动 → 外 → 内 → 自动，读到别的写外循环。 */
     @Test
     public void circulationGoesAutoOutsideInside() {
         FakeCar car = new FakeCar();
@@ -743,7 +717,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(CIRCULATION + 2), car.get(CIRCULATION, ALL));
     }
 
-    /** 二排座椅加热：照左边换档，两侧写同一档。 */
     @Test
     public void rearSeatsHeatTogether() {
         FakeCar car = new FakeCar();
@@ -754,7 +727,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(HEAT + 2), car.get(HEAT, ROW_2_RIGHT));
     }
 
-    /** 行车灯语：照位置灯那个开关，两个开关一起换。 */
     @Test
     public void drivingLightsFollowThePositionLamp() {
         FakeCar car = new FakeCar();
@@ -765,7 +737,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(0), car.get(DAY_LIGHT, ALL));
     }
 
-    /** 香氛：三个香槽都没装（0、255、读不到）提示没装、不写。 */
     @Test
     public void fragranceNeedsAFittedSlot() {
         FakeCar car = new FakeCar();
@@ -775,7 +746,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 香氛：关着就打开、调到淡雅；开着就往下一档，到关把开关也关掉。 */
     @Test
     public void fragranceTurnsOnAtTheLightestThenSteps() {
         FakeCar car = new FakeCar();
@@ -791,7 +761,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(0), car.get(FRAGRANCE_SWITCH, 0));
     }
 
-    /** 一键运动：不在运动就记下现在的、切运动；在运动就回到记下的，没记过回标准。 */
     @Test
     public void sportRemembersTheModeItLeft() {
         FakeCar car = new FakeCar();
@@ -808,15 +777,12 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(Signal.DRIVE_MODE_STANDARD), car.read(id));
     }
 
-    /** 驾驶模式照车上验证过的不带区域写。 */
     @Test
     public void driveModeWritesWithoutAZone() {
         FakeCar car = new FakeCar();
         assertEquals(CarMoves.Result.DONE, run(car, CarMoves.driveMode(Signal.DRIVE_MODE_SPORT)));
         assertEquals(Signal.DRIVE_MODE.id + "=" + Signal.DRIVE_MODE_SPORT, car.writes.get(0));
     }
-
-    // ---- 自动化（地点与自动化，ui-spec §十八）：读写的做法、下面这些情形照 Calvin 的 PR 261
 
     private static CarMoves.Job automation(CarMoves.Target target, int value, BiPredicate<Integer, String> stillWanted) {
         return CarMoves.automationJob(target, value, stillWanted, new Integer[1]);
@@ -826,7 +792,6 @@ public class CarMovesTest {
         return automation(target, value, (ignition, gear) -> true);
     }
 
-    /** 驾驶模式：已经是要的那个就不写；不是就不带区域写、读回。车机不受理是做不了。 */
     @Test
     public void driveModeIsWrittenOnlyWhenTheCarIsInAnotherMode() {
         FakeCar car = new FakeCar();
@@ -853,7 +818,6 @@ public class CarMovesTest {
                 run(ignoring, automation(CarMoves.Target.DRIVE_MODE, Signal.DRIVE_MODE_SPORT)));
     }
 
-    /** 轮到写的时候说不要了（排队时挂出了 P 挡）：不写，是 MOVING；已经是要的那个照样算做成。 */
     @Test
     public void automationAsksAgainJustBeforeWriting() {
         FakeCar car = new FakeCar();
@@ -869,10 +833,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /**
-     * 问完还要不要，到写为止不再读车：读车要等车机回话，等的那一下挂出 P 挡的话，回来就写了。
-     * 这里每读一次就算挂出了 P 挡 —— 问的时候还在 P 挡的只有「最后一次读之后才问」这一种次序。
-     */
     @Test
     public void automationDoesNotReadTheCarBetweenAskingAndWriting() {
         boolean[] inPark = {true};
@@ -905,7 +865,6 @@ public class CarMovesTest {
         assertEquals("写之前：读驾驶模式、现读点火、现读挡位、问、写",
                 Arrays.asList("read", "read", "gear", "ask", "write"), order.subList(0, 5));
 
-        // 写之前的那一次读车时挂出了 P 挡：读完再问，问到的是不在 P 挡，不写
         FakeCar shifting = new FakeCar() {
             @Override
             public Integer read(int id) {
@@ -919,7 +878,6 @@ public class CarMovesTest {
         assertTrue(shifting.writes.isEmpty());
     }
 
-    /** 临写之前现读的挡位交给问的那一下：车上已经是 D 挡、读不到，都不写（发布出来的读数这里根本不看）。 */
     @Test
     public void automationAsksWithTheGearReadFromTheCar() {
         List<String> asked = new ArrayList<>();
@@ -944,7 +902,6 @@ public class CarMovesTest {
         assertEquals(Arrays.asList("D", "null", "null", "P"), asked);
     }
 
-    /** 写之前读到的值交出来（结束时恢复要它）。 */
     @Test
     public void theValueBeforeTheWriteIsHandedBack() {
         FakeCar car = new FakeCar();
@@ -955,7 +912,6 @@ public class CarMovesTest {
         assertEquals(Signal.DRIVE_MODE_STANDARD, (int) before[0]);
     }
 
-    /** 结束时恢复：此刻还是自动化写的才写回原来的；中途被人改过的不动，算做成。 */
     @Test
     public void restoreWritesBackOnlyWhatIsStillOurs() {
         FakeCar car = new FakeCar();
@@ -971,9 +927,6 @@ public class CarMovesTest {
         assertTrue(changed.writes.isEmpty());
     }
 
-    // ---- 空调重新打开后恢复循环模式、二排空调（Calvin：整个空调关掉再打开，循环模式回到自动、二排关掉）
-
-    /** 空调刚重新打开的样子：循环模式自动、二排空调关着、前挡除雾关着。 */
     private static FakeCar climateJustOn() {
         FakeCar car = new FakeCar();
         car.set(CIRCULATION, ALL, CIRCULATION + 3);
@@ -992,7 +945,6 @@ public class CarMovesTest {
         assertEquals(1, (int) car.get(CLIMATE_POWER, ROW_2));
         assertEquals(2, car.writes.size());
 
-        // 已经是要的：再做一遍一笔都不写
         car.writes.clear();
         assertEquals(CarMoves.Result.DONE, run(car, automation(CarMoves.Target.CIRCULATION, CarMoves.CIRCULATION_INNER)));
         assertEquals(CarMoves.Result.DONE, run(car, automation(CarMoves.Target.REAR_CLIMATE, 1)));
@@ -1011,7 +963,6 @@ public class CarMovesTest {
         assertEquals(CIRCULATION + 3, (int) rearOnly.get(CIRCULATION, ALL));
         assertEquals(1, (int) rearOnly.get(CLIMATE_POWER, ROW_2));
 
-        // 二排空调也能关、循环模式也能回到自动
         assertEquals(CarMoves.Result.DONE, run(rearOnly, automation(CarMoves.Target.REAR_CLIMATE, 0)));
         assertEquals(0, (int) rearOnly.get(CLIMATE_POWER, ROW_2));
         rearOnly.set(CIRCULATION, ALL, CIRCULATION + 1);
@@ -1019,7 +970,6 @@ public class CarMovesTest {
         assertEquals(CIRCULATION + 3, (int) rearOnly.get(CIRCULATION, ALL));
     }
 
-    /** 前挡除雾开着、读不到：不往内循环切，也不算没做成。外循环不看除雾。 */
     @Test
     public void innerCirculationIsLeftAloneUnlessFrontDefrostReadsOff() {
         FakeCar defrosting = climateJustOn();
@@ -1042,7 +992,6 @@ public class CarMovesTest {
         assertEquals(CIRCULATION + 2, (int) defrosting.get(CIRCULATION, ALL));
     }
 
-    /** 车上没变是没生效、车机不受理是做不了；已经是要的那一样不写。 */
     @Test
     public void eachClimateWriteReportsItsOwnResult() {
         FakeCar car = climateJustOn();
@@ -1062,7 +1011,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.NO_CHANGE, run(half, automation(CarMoves.Target.REAR_CLIMATE, 1)));
         assertEquals("只写了二排空调", 1, half.writes.size());
 
-        // 二排的区域写不进：做不了（按排写的不退回全车）
         FakeCar rowRefused = new FakeCar() {
             @Override
             public boolean write(int id, int zone, int value) {
@@ -1077,12 +1025,10 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.UNAVAILABLE, run(rowRefused, automation(CarMoves.Target.REAR_CLIMATE, 1)));
     }
 
-    /** 每一笔写之前都看用户退出了没有：循环模式读回的时候退出了，二排空调那一件不再写。 */
     @Test
     public void exitingDuringTheCirculationReadbackStopsTheRearWrite() {
         boolean[] exited = {false};
         FakeCar fake = climateJustOn();
-        // 写了要等几次读回才变：等的时候（sleeper）用户退出了
         fake.applies = false;
         CarMoves.Car car = new CarMoves.Car(fake, NAMES, ms -> exited[0] = true, null, null);
         car.blocked = () -> exited[0];
@@ -1092,7 +1038,6 @@ public class CarMovesTest {
         assertEquals(CIRCULATION + "@" + ALL + "=" + (CIRCULATION + 1), fake.writes.get(0));
         assertEquals(0, (int) fake.get(CLIMATE_POWER, ROW_2));
 
-        // 一开始就退出了：一笔都不写（驾驶模式、陡坡缓降不带区域的写法也一样）
         FakeCar none = climateJustOn();
         none.values.put(String.valueOf(HILL_DESCENT), 0);
         CarMoves.Car blocked = new CarMoves.Car(none, NAMES, ms -> { }, null, null);
@@ -1106,7 +1051,6 @@ public class CarMovesTest {
         assertTrue(none.writes.isEmpty());
     }
 
-    /** 带「全车」区域的那一笔车机不受理、等它回话的时候用户退出了：不带区域的那一笔不再写。 */
     @Test
     public void exitingDuringARefusedZonedWriteStopsTheUnzonedFallback() {
         boolean[] exited = {false};
@@ -1127,7 +1071,6 @@ public class CarMovesTest {
         assertEquals("只有带区域的那一笔", 1, fake.writes.size());
         assertEquals(CIRCULATION + "@" + ALL + "=" + (CIRCULATION + 1), fake.writes.get(0));
 
-        // 没退出时照旧：带区域的不受理，再不带区域写
         exited[0] = false;
         car.blocked = () -> false;
         fake.writes.clear();
@@ -1136,7 +1079,6 @@ public class CarMovesTest {
                 fake.writes);
     }
 
-    /** 前排空调的电源按排读（只读）；读不到是 null。循环模式读成自动、外循环、内循环。 */
     @Test
     public void climateReadsTheFrontRowAndTheCirculationMode() {
         FakeCar car = new FakeCar();
@@ -1157,9 +1099,6 @@ public class CarMovesTest {
         assertNull(CarMoves.value(car(car), CarMoves.Target.CIRCULATION));
     }
 
-    // ---- 陡坡缓降（Calvin：刚通电时用不了，挂过 D 挡才能用）
-
-    /** 能不能用照车机说的：active 是能，notactive 是不能，别的、问不了是 null。 */
     @Test
     public void hillDescentAvailabilityFollowsTheHeadUnit() {
         FakeCar car = new FakeCar();
@@ -1180,7 +1119,6 @@ public class CarMovesTest {
         assertEquals("别的那几样总是能写", 1, (int) CarMoves.available(car(car), CarMoves.Target.DRIVE_MODE));
     }
 
-    /** 能用、关着才写开（不带区域）；已经开着不写；车机说用不了不写、是做不了。 */
     @Test
     public void hillDescentIsSwitchedOnOnlyWhenTheHeadUnitSaysItCan() {
         FakeCar car = new FakeCar();
@@ -1205,7 +1143,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.NO_CHANGE, run(ignoring, automation(CarMoves.Target.HILL_DESCENT, 1)));
     }
 
-    /** 能用、但开关读不到或读到别的值：不当它关着，不写、是做不了。 */
     @Test
     public void hillDescentIsNotWrittenWhenTheSwitchCannotBeRead() {
         FakeCar unread = new FakeCar();
@@ -1218,9 +1155,6 @@ public class CarMovesTest {
         assertTrue(odd.writes.isEmpty());
     }
 
-    // ---- 哨兵模式、低速紧急制动
-
-    /** 哨兵模式：锁车后布防（2）也算开着；关着写 1，已经布防的不写。 */
     @Test
     public void sentryCountsArmedAsOn() {
         FakeCar car = new FakeCar();
@@ -1235,7 +1169,6 @@ public class CarMovesTest {
         assertEquals(SENTRY + "@" + ALL + "=1", car.writes.get(0));
     }
 
-    /** 车机上区域 0 写尾门开启上限，不带区域读得到新值（Lab 2026-11-24 车上的样子）。 */
     private static FakeCar tailgateCar(int limit, Integer trunk) {
         FakeCar car = new FakeCar() {
             @Override
@@ -1254,7 +1187,6 @@ public class CarMovesTest {
         return car;
     }
 
-    /** 尾门开启上限：整数百分比，区域 0 写、读回；一样就不写；50–95 以外不写；尾门不是读到关着就不写（等它关上）。 */
     @Test
     public void tailgateLimitIsWrittenInZoneZeroOnlyWithTheTailgateClosed() {
         FakeCar car = tailgateCar(95, 0);
@@ -1281,7 +1213,6 @@ public class CarMovesTest {
         assertTrue(unknown.writes.isEmpty());
     }
 
-    /** 低速紧急制动：开是车机的那个值、关是 0，不带区域写；读到别的值不认识。 */
     @Test
     public void lowSpeedBrakingUsesTheHeadUnitValue() {
         FakeCar car = new FakeCar();
@@ -1298,21 +1229,17 @@ public class CarMovesTest {
         assertNull(CarMoves.value(car(car), CarMoves.Target.LOW_SPEED_BRAKING));
     }
 
-    // ---- 后雾灯闪烁（jlunnn 的 PR #160，从 7X-U 搬来）
-
-    /** 闪三下：亮灭各 350ms，三次「亮=1、灭=0」，完结回 0；有一下读到 1 算成了。 */
     @Test
     public void rearFogFlashesThreeTimes() {
         FakeCar car = new FakeCar();
         car.set(Signal.REAR_FOG.id, ALL, 0);
         assertEquals(CarMoves.Result.DONE, run(car, CarMoves.rearFogFlash()));
-        assertEquals(6, car.writes.size());                       // 每下一开一关，三下六笔
-        assertEquals(Signal.REAR_FOG.id + "=1", car.writes.get(0));            // 亮
-        assertEquals(Signal.REAR_FOG.id + "=0", car.writes.get(1));            // 灭
-        assertEquals(Signal.REAR_FOG.id + "=0", car.writes.get(5));            // 完结回 0
+        assertEquals(6, car.writes.size());
+        assertEquals(Signal.REAR_FOG.id + "=1", car.writes.get(0));
+        assertEquals(Signal.REAR_FOG.id + "=0", car.writes.get(1));
+        assertEquals(Signal.REAR_FOG.id + "=0", car.writes.get(5));
     }
 
-    /** 车机不受理（车机没这个号、写不进）：做不了，不数成。 */
     @Test
     public void rearFogRefusedIsUnavailable() {
         FakeCar car = new FakeCar();
@@ -1320,15 +1247,12 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.UNAVAILABLE, run(car, CarMoves.rearFogFlash()));
     }
 
-    /** 受理了但车上一直没亮：没生效（这台车多半没这功能，照实报）。 */
     @Test
     public void rearFogNeverLitIsNoChange() {
         FakeCar car = new FakeCar();
-        car.applies = false;                                      // 写了也不变，读到的一直是 null
+        car.applies = false;
         assertEquals(CarMoves.Result.NO_CHANGE, run(car, CarMoves.rearFogFlash()));
     }
-
-    // ---- 关门（项目所有者 2026-11-15）
 
     private static final int DOOR = Signal.DOOR_DRIVER.id;
 
@@ -1336,7 +1260,6 @@ public class CarMovesTest {
         return CarMoves.closeDoors(Signal.DOOR_DRIVER, Signal.DOOR_PASSENGER, Signal.DOOR_REAR_LEFT, Signal.DOOR_REAR_RIGHT);
     }
 
-    /** 开着的、停在半路的写 0，本来关着的不写；读回都关好了算成了。 */
     @Test
     public void closeDoorsClosesOnlyTheOpenOnes() {
         FakeCar car = new FakeCar();
@@ -1350,7 +1273,6 @@ public class CarMovesTest {
         assertEquals(DOOR + "@" + Signal.DOOR_REAR_LEFT.zone + "=0", car.writes.get(1));
     }
 
-    /** 几扇一起关：一扇一扇写，两扇之间隔 200 ms（车自己的设置页逐扇关就是这样）。 */
     @Test
     public void doorsAreWrittenOneAtATime() {
         FakeCar car = new FakeCar();
@@ -1366,7 +1288,6 @@ public class CarMovesTest {
         assertEquals(DOOR + "@" + Signal.DOOR_REAR_RIGHT.zone + "=0", car.writes.get(4));
     }
 
-    /** 都关着：一个都不写，算做成（按了没事可做）。 */
     @Test
     public void closedDoorsNeedNothing() {
         FakeCar car = new FakeCar();
@@ -1375,7 +1296,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 车机说这一扇不是 active（没有电动门）、问不了：不写；开着的一扇都写不了是做不了。 */
     @Test
     public void doorsTheCarCannotMoveAreLeftAlone() {
         FakeCar car = new FakeCar();
@@ -1389,7 +1309,6 @@ public class CarMovesTest {
         }
     }
 
-    /** 四扇一起：写不了的那扇跳过，别的照关；写了的关好了算做成。 */
     @Test
     public void allDoorsClosesWhatItCan() {
         FakeCar car = new FakeCar();
@@ -1402,7 +1321,6 @@ public class CarMovesTest {
         assertEquals(Integer.valueOf(1), car.get(DOOR, Signal.DOOR_PASSENGER.zone));
     }
 
-    /** 读不到、读到不认识的值：那一扇不写；一扇都读不到是做不了。 */
     @Test
     public void unreadableDoorsAreSkipped() {
         FakeCar car = new FakeCar();
@@ -1414,7 +1332,6 @@ public class CarMovesTest {
         assertTrue(car.writes.isEmpty());
     }
 
-    /** 关门要几秒：读回等得比 1 秒久，读到关好就停；车机受理了、门一直没关上是没生效。 */
     @Test
     public void closingWaitsForTheDoorToGetThere() {
         int[] reads = {0};
@@ -1427,7 +1344,6 @@ public class CarMovesTest {
 
             @Override
             public Integer read(int id, int zone) {
-                // 写了以后读到第 20 下（约 4 秒）才关好
                 if (!writes.isEmpty() && ++reads[0] >= 20) {
                     set(id, zone, 0);
                 }
@@ -1445,7 +1361,6 @@ public class CarMovesTest {
         assertEquals(1, stuck.writes.size());
     }
 
-    /** 关到一半受阻、停在半路（读到号加 1）：到时是做不了，不说「此车可能没有该功能」。 */
     @Test
     public void aDoorThatStopsHalfwayIsUnavailable() {
         FakeCar car = new FakeCar() {
@@ -1465,7 +1380,6 @@ public class CarMovesTest {
         assertEquals(DOOR + "@" + Signal.DOOR_TRUNK.zone + "=0", car.writes.get(0));
     }
 
-    /** 车机不受理写：做不了。 */
     @Test
     public void aRefusedCloseIsUnavailable() {
         FakeCar car = new FakeCar();
@@ -1474,7 +1388,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.UNAVAILABLE, run(car, CarMoves.closeDoors(Signal.DOOR_DRIVER)));
     }
 
-    /** 车机回的可用状态：只有 active 算能用（枚举名带类名的也认）。 */
     @Test
     public void onlyActiveCounts() {
         assertTrue(CarMoves.active("active"));
@@ -1486,9 +1399,6 @@ public class CarMovesTest {
         assertFalse(CarMoves.active(null));
     }
 
-    // ---- 执行前的检查
-
-    /** 超级省电时不执行；读不到超级省电当没开。 */
     @Test
     public void powerSavingBlocks() {
         FakeCar car = new FakeCar();
@@ -1501,7 +1411,6 @@ public class CarMovesTest {
         assertEquals(CarMoves.Result.DONE, run(car, heat));
     }
 
-    /** 要车停稳：车速读得到、不超过 1 km/h；读不到也不执行。 */
     @Test
     public void standstillNeedsAKnownLowSpeed() {
         FakeCar car = new FakeCar();
@@ -1515,8 +1424,6 @@ public class CarMovesTest {
         car.speed = 0.2f;
         assertEquals(CarMoves.Result.DONE, run(car, job));
     }
-
-    // ---- 纯函数
 
     @Test
     public void flipOnlyKnowsZeroAndOne() {

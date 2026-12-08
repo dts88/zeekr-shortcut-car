@@ -13,15 +13,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@link FrameRateMeter} 的单元测试。
- *
- * <p>时间由调用方传进来，所以这里能喂一段确定的时间轴，
- * 不用真的等两秒钟。</p>
- */
 public class FrameRateMeterTest {
 
-    /** 每 40ms 一帧就是 25fps。 */
     private static float measure(FrameRateMeter meter, int intervalMs, int frames) {
         long t = 1000L;
         for (int i = 0; i < frames; i++) {
@@ -45,12 +38,6 @@ public class FrameRateMeterTest {
         assertEquals(15f, fps, 1.5f);
     }
 
-    /**
-     * 第一个窗口结算之前没有读数。
-     *
-     * <p>这一条要紧：界面上「尚未测出」和「测出来是 0」必须分得开 ——
-     * 前者是还没到时候，后者是这一路根本没在出帧。</p>
-     */
     @Test
     public void noReadingBeforeTheFirstWindowCloses() {
         FrameRateMeter meter = new FrameRateMeter(2000L);

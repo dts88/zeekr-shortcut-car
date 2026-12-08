@@ -18,10 +18,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * {@link RecordRetries}：录像输出被会话带不上之后什么时候再试（相机管家 3c 第二步 2b；时机照旧：隔 12 秒，连着 3 次就等
- * 相机走了回来、登记表变了或者亮屏）。时间和次数照批过的写死，改了规则这里跟着改。
- */
 public class RecordRetriesTest {
 
     private long now = 1000L;
@@ -35,7 +31,6 @@ public class RecordRetriesTest {
             },
             () -> now);
 
-    /** 拨到这一刻：到点的都跑一遍。 */
     private void advanceTo(long time) {
         now = time;
         for (int i = 0; i < tasks.size(); i++) {
