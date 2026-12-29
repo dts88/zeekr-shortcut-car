@@ -163,11 +163,14 @@ public final class CarMoves {
     }
 
     public enum Target {
-        SENTRY, DRIVE_MODE, CIRCULATION, REAR_CLIMATE, HILL_DESCENT, LOW_SPEED_BRAKING, TAILGATE_LIMIT, FRONT_CLIMATE
+        SENTRY, DRIVE_MODE, CIRCULATION, REAR_CLIMATE, HILL_DESCENT, LOW_SPEED_BRAKING, TAILGATE_LIMIT, FRONT_CLIMATE,
+        PARK_COMFORT
     }
 
     public static final int TAILGATE_MIN = 50;
     public static final int TAILGATE_MAX = 95;
+    static final String PARK_COMFORT_FIELD = "SETTING_FUNC_PARK_COMFORT_MODE_TIMER";
+    static final float PARK_COMFORT_ALWAYS = 8.5f;
 
     public static final class Outcome {
         public final Result result;
@@ -288,6 +291,14 @@ public final class CarMoves {
                 Integer v = id == null ? null : c.access.read(id);
                 return v != null && v >= 0 && v <= 100 ? v : null;
             }
+            case PARK_COMFORT: {
+                Integer id = c.function(PARK_COMFORT_FIELD, "IVehicle");
+                Float v = id == null ? null : c.access.readFloat(id, c.all());
+                if (v == null || v < 0f || v > PARK_COMFORT_ALWAYS + 0.01f) {
+                    return null;
+                }
+                return v < 0.01f ? Integer.valueOf(0) : Integer.valueOf(1);
+            }
             default:
                 return null;
         }
@@ -363,6 +374,13 @@ public final class CarMoves {
                     return Result.UNAVAILABLE;
                 }
                 return c.back(() -> c.access.read(id), value, before);
+            }
+            case PARK_COMFORT: {
+                Integer id = c.function(PARK_COMFORT_FIELD, "IVehicle");
+                if (id == null || !c.writeFloat(id, c.all(), value == 1 ? PARK_COMFORT_ALWAYS : 0f)) {
+                    return Result.UNAVAILABLE;
+                }
+                return c.back(() -> value(c, Target.PARK_COMFORT), value == 1 ? 1 : 0, before);
             }
             default:
                 c.note(target + " is read-only");
@@ -617,6 +635,15 @@ public final class CarMoves {
             return accepted;
         }
 
+        boolean writeFloat(int id, int zone, float value) {
+            if (blocked()) {
+                return false;
+            }
+            boolean accepted = access.writeFloat(id, zone, value);
+            note(String.format(Locale.US, "write %s@%s=%s %s", hex(id), hex(zone), value, accepted ? "ok" : "refused"));
+            return accepted;
+        }
+
         Result set(int id, int zone, int value) {
             Integer before = read(id, zone);
             if (!write(id, zone, value)) {
@@ -735,6 +762,13 @@ public final class CarMoves {
 
     static Job sentryToggle() {
         return toggle(SENTRY_IFACE, SENTRY_FIELD, CarNames.ALL);
+    }
+
+    static Job parkComfortToggle() {
+        return c -> {
+            Integer cur = value(c, Target.PARK_COMFORT);
+            return set(c, Target.PARK_COMFORT, cur != null && cur == 1 ? 0 : 1, cur);
+        };
     }
 
     static Job sentryOn() {

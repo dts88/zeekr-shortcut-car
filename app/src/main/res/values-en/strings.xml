@@ -183,6 +183,7 @@
     <string name="smart_button_action_theater_driver">Theater mode (driver)</string>
     <string name="smart_button_action_theater_passenger">Theater mode (passenger)</string>
     <string name="smart_button_action_camping">Camping mode</string>
+    <string name="smart_button_action_park_comfort">Parking comfort</string>
     <string name="smart_button_action_sentry">Sentry Mode</string>
     <string name="msg_car_action_unavailable">Can\'t run %1$s</string>
     <string name="msg_car_action_no_change">%1$s didn\'t take effect; this car may not have it</string>
@@ -1422,7 +1423,7 @@
     <string name="auto_pick_get_in_blocked">You get in (not while an action turns off a safety feature)</string>
     <string name="auto_pick_then_drive_desc">Drive mode, hill descent control, low-speed emergency braking</string>
     <string name="auto_pick_then_climate_desc">Air circulation, rear climate</string>
-    <string name="auto_pick_then_scenes_desc">Sentry Mode</string>
+    <string name="auto_pick_then_scenes_desc">Sentry Mode, parking comfort</string>
 
     <string name="auto_group_places">Places</string>
     <string name="auto_place_here">Current place: %1$s</string>
@@ -1471,6 +1472,7 @@
     <string name="auto_template_away_unavailable">Turn on Sentry Mode when parked away from your places (add a place under Places first)</string>
 
     <string name="auto_setting_tailgate_limit">Tailgate opening limit</string>
+    <string name="auto_setting_park_comfort">Parking comfort</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">Tailgate opening limit</string>
     <string name="auto_tailgate_note">Changed only in P with the tailgate closed. When it changes, two short beeps come from the rear of the cabin to tell you the tailgate opening limit has been adjusted. Not restored when the rule ends.</string>

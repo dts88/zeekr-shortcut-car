@@ -46,6 +46,8 @@ final class AutomationTexts {
                 return c.getString(R.string.auto_setting_low_speed_braking);
             case TAILGATE_LIMIT:
                 return c.getString(R.string.auto_setting_tailgate_limit);
+            case PARK_COMFORT:
+                return c.getString(R.string.auto_setting_park_comfort);
             case FRONT_CLIMATE:
             default:
                 return c.getString(R.string.auto_setting_front_climate);

@@ -190,6 +190,7 @@
     <string name="smart_button_action_theater_driver">وضع السينما (السائق)</string>
     <string name="smart_button_action_theater_passenger">وضع السينما (الراكب)</string>
     <string name="smart_button_action_camping">وضع التخييم</string>
+    <string name="smart_button_action_park_comfort">راحة الركن</string>
     <string name="smart_button_action_sentry">وضع الحراسة</string>
     <string name="msg_car_action_unavailable">تعذّر تنفيذ %1$s</string>
     <string name="msg_car_action_no_change">لم يتغير شيء بعد تنفيذ %1$s؛ قد لا تتوفر هذه الميزة في هذه السيارة</string>
@@ -1454,7 +1455,7 @@
     <string name="auto_pick_get_in_blocked">الركوب (غير متاح عند وجود إجراء يوقف ميزة أمان)</string>
     <string name="auto_pick_then_drive_desc">وضع القيادة، التحكم في النزول على المنحدرات، الكبح الطارئ منخفض السرعة</string>
     <string name="auto_pick_then_climate_desc">دوران الهواء، تكييف الصف الثاني</string>
-    <string name="auto_pick_then_scenes_desc">وضع الحراسة</string>
+    <string name="auto_pick_then_scenes_desc">وضع الحراسة، راحة الركن</string>
 
     <string name="auto_group_places">الأماكن</string>
     <string name="auto_place_here">المكان الحالي: %1$s</string>
@@ -1542,6 +1543,7 @@
     <string name="msg_ntfy_server_address_only">أدخل عنوان الخادم فقط، مثل ntfy.sh</string>
 
     <string name="auto_setting_tailgate_limit">حد فتح الباب الخلفي</string>
+    <string name="auto_setting_park_comfort">راحة الركن</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">حد فتح الباب الخلفي</string>
     <string name="auto_tailgate_note">يُغيَّر فقط في وضع P والباب الخلفي مغلق. عند التغيير يصدر صوتان قصيران من مؤخرة المقصورة للإشارة إلى أن حد فتح الباب الخلفي قد عُدِّل. لا تتم استعادته عند انتهاء القاعدة.</string>

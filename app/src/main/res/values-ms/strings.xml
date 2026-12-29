@@ -183,6 +183,7 @@
     <string name="smart_button_action_theater_driver">Mod teater (pemandu)</string>
     <string name="smart_button_action_theater_passenger">Mod teater (penumpang)</string>
     <string name="smart_button_action_camping">Mod perkhemahan</string>
+    <string name="smart_button_action_park_comfort">Keselesaan parkir</string>
     <string name="smart_button_action_sentry">Mod Sentry</string>
     <string name="msg_car_action_unavailable">Tidak dapat menjalankan %1$s</string>
     <string name="msg_car_action_no_change">%1$s tidak berkesan; kereta ini mungkin tiada ciri ini</string>
@@ -1398,7 +1399,7 @@
     <string name="auto_pick_get_in_blocked">Anda masuk kereta (tidak boleh apabila ada tindakan yang mematikan ciri keselamatan)</string>
     <string name="auto_pick_then_drive_desc">Mod pemanduan, kawalan menuruni bukit, brek kecemasan kelajuan rendah</string>
     <string name="auto_pick_then_climate_desc">Peredaran udara, penyaman udara baris kedua</string>
-    <string name="auto_pick_then_scenes_desc">Mod Sentry</string>
+    <string name="auto_pick_then_scenes_desc">Mod Sentry, keselesaan parkir</string>
 
     <string name="auto_group_places">Tempat</string>
     <string name="auto_place_here">Tempat semasa: %1$s</string>
@@ -1447,6 +1448,7 @@
     <string name="auto_template_away_unavailable">Hidupkan Mod Sentry apabila diletak di luar tempat anda (tambah tempat di bawah Tempat dahulu)</string>
 
     <string name="auto_setting_tailgate_limit">Had bukaan but belakang</string>
+    <string name="auto_setting_park_comfort">Keselesaan parkir</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">Had bukaan but belakang</string>
     <string name="auto_tailgate_note">Diubah hanya dalam gear P dengan but belakang tertutup. Apabila ia berubah, dua bunyi pendek kedengaran dari bahagian belakang kabin untuk memberitahu had bukaan but belakang telah dilaraskan. Tidak dipulihkan apabila peraturan tamat.</string>

@@ -186,6 +186,8 @@ public final class ButtonAction {
                 CarMoves.toggle("ISceneMode", "SCENE_FUNC_THEATER_MODE_PASS", CarNames.ALL)));
         all.add(car("camping", Group.SCENES, R.string.smart_button_action_camping,
                 CarMoves.toggle("IVehicle", "SETTING_FUNC_CAMPING_MOD_SWITCH", CarNames.ALL)));
+        all.add(car("park_comfort", Group.SCENES, R.string.smart_button_action_park_comfort,
+                CarMoves.parkComfortToggle()));
         all.add(car("sentry", Group.SCENES, R.string.smart_button_action_sentry, CarMoves.sentryToggle()));
         return Collections.unmodifiableList(all);
     }

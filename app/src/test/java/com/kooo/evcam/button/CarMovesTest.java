@@ -73,6 +73,7 @@ public class CarMovesTest {
     private static final int HILL_DESCENT = 0xCF00;
     private static final int PEB = 0xD500;
     private static final int TAILGATE = 0xD600;
+    private static final int PARK_COMFORT = 0xD700;
     private static final int PEB_ON = 0xD501;
     private static final int GEAR_P = 0x00200230;
     private static final int GEAR_D = 0x00200220;
@@ -215,6 +216,7 @@ public class CarMovesTest {
             functions.put("IADAS.SETTING_FUNC_PEB_MODE", PEB);
             functions.put("IVehicle.PEB_MODE_PEB", PEB_ON);
             functions.put("IBcm.BCM_FUN_TAILGATE_PERC", TAILGATE);
+            functions.put("IVehicle.SETTING_FUNC_PARK_COMFORT_MODE_TIMER", PARK_COMFORT);
             functions.put("IAmbienceLight.SETTING_FUNC_AMBIENCE_LIGHT_MAINZONES_COLOR_SET", AMBIENT_MAIN);
             functions.put("IAmbienceLight.SETTING_FUNC_AMBIENCE_LIGHT_TOPZONES_COLOR_SET", AMBIENT_TOP);
         }
@@ -1211,6 +1213,38 @@ public class CarMovesTest {
         assertEquals("读不到尾门：不写", CarMoves.Result.MOVING,
                 run(unknown, automation(CarMoves.Target.TAILGATE_LIMIT, 70)));
         assertTrue(unknown.writes.isEmpty());
+    }
+
+    @Test
+    public void parkComfortIsAlwaysOnOrOff() {
+        FakeCar car = new FakeCar();
+        String key = PARK_COMFORT + "@" + ALL;
+        car.floats.put(key, 0f);
+        assertEquals(0, (int) CarMoves.value(car(car), CarMoves.Target.PARK_COMFORT));
+        assertEquals(CarMoves.Result.DONE, run(car, automation(CarMoves.Target.PARK_COMFORT, 1)));
+        assertEquals(Collections.singletonList(key + "=8.5"), car.writes);
+        assertEquals(1, (int) CarMoves.value(car(car), CarMoves.Target.PARK_COMFORT));
+
+        car.floats.put(key, 2.5f);
+        assertEquals("开着别的时长也算开着", 1, (int) CarMoves.value(car(car), CarMoves.Target.PARK_COMFORT));
+        assertEquals(CarMoves.Result.DONE, run(car, automation(CarMoves.Target.PARK_COMFORT, 1)));
+        assertEquals(1, car.writes.size());
+
+        assertEquals(CarMoves.Result.DONE, run(car, CarMoves.parkComfortToggle()));
+        assertEquals(key + "=0.0", car.writes.get(1));
+        assertEquals(CarMoves.Result.DONE, run(car, CarMoves.parkComfortToggle()));
+        assertEquals(key + "=8.5", car.writes.get(2));
+
+        car.floats.put(key, Float.MAX_VALUE);
+        assertNull(CarMoves.value(car(car), CarMoves.Target.PARK_COMFORT));
+
+        FakeCar stuck = new FakeCar();
+        stuck.applies = false;
+        stuck.floats.put(key, 0f);
+        assertEquals("写了读回来没变", CarMoves.Result.NO_CHANGE, run(stuck, CarMoves.parkComfortToggle()));
+        FakeCar refused = new FakeCar();
+        refused.acceptZoned = false;
+        assertEquals(CarMoves.Result.UNAVAILABLE, run(refused, CarMoves.parkComfortToggle()));
     }
 
     @Test
