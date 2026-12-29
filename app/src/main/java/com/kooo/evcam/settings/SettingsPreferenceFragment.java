@@ -1875,7 +1875,7 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
 
     private void tagExperimental() {
         for (String key : new String[] {"cat_smart_buttons", "cat_drive_sound",
-                "pref_vehicle_status", SentryAlertRows.CATEGORY_KEY}) {
+                SentryAlertRows.CATEGORY_KEY}) {
             Preference pref = findPreference(key);
             if (pref != null && getContext() != null) {
                 pref.setTitle(com.kooo.evcam.ui.TagSpan.append(requireContext(), pref.getTitle(),
