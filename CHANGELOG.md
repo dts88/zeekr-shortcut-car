@@ -11,6 +11,16 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.26.1-beta] - 2026-12-29
+
+**New since 4.13.9-beta**
+
+- **Places and automation.** Rules of the form when / and / then, with up to 10 places (arriving at, leaving, at or away from a place). Rules can change the drive mode, hill descent control, low-speed emergency braking, air circulation, rear climate, Sentry Mode, the tailgate opening limit and parking comfort. A rule can be shared as a share code or QR code, or shared to zeekr.autos, which receives only the code. Built on Calvin Bui's restore-at-start work.
+- **Sentry alerts over ntfy (experimental), designed by Fabbbrrr.** When Sentry Mode is triggered, one alert, with a compressed surround view picture if chosen, goes straight to your phone through ntfy. One-way: the car takes no commands.
+- **Speed limits on the floating button** for Singapore, Malaysia and Hong Kong, from OpenStreetMap data packages on zeekr.autos.
+- **New button action: Parking comfort.**
+- **Info bar:** Sentry Mode alert and alarm, and whether someone is sitting in the rear seats.
+
 ## [4.26.0-alpha] - 2026-12-29
 
 - Floating button, smart buttons and Places and automation: new Parking comfort action ([#307](https://github.com/dts88/zeekr-shortcut-car/issues/307)).
