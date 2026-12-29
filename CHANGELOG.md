@@ -11,6 +11,10 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.26.0-alpha] - 2026-12-29
+
+- Floating button, smart buttons and Places and automation: new Parking comfort action ([#307](https://github.com/dts88/zeekr-shortcut-car/issues/307)).
+
 ## [4.25.2-alpha] - 2026-12-02
 
 - Cluster: the blind spot view is drawn larger.
