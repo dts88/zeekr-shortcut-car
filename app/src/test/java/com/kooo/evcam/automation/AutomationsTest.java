@@ -584,6 +584,24 @@ public class AutomationsTest {
     }
 
     @Test
+    public void parkComfortTurnsOnInPWithEnoughBattery() {
+        FakeWorld w = new FakeWorld();
+        w.rules.add(rule(Trigger.gear("P"), Collections.singletonList(Condition.batteryAtLeast(40)), false,
+                Change.of(Setting.PARK_COMFORT, "on")));
+        w.car.put(Setting.PARK_COMFORT, 0);
+        w.battery = 60;
+        w.gear = "D";
+        Automations a = new Automations(w);
+        a.screenWentLit();
+        a.readingsChanged();
+        w.gear = "P";
+        a.readingsChanged();
+        w.run(1_000);
+        assertEquals(Collections.singletonList("park_comfort=on"), w.writes);
+        assertTrue(Setting.PARK_COMFORT.parkOnly());
+    }
+
+    @Test
     public void anUnreadableConditionWaitsThenGivesUp() {
         FakeWorld w = new FakeWorld();
         w.rules.add(rule(Trigger.gear("P"), Collections.singletonList(Condition.batteryAtLeast(20)), false,

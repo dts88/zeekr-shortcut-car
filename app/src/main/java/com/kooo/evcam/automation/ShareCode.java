@@ -50,9 +50,10 @@ public final class ShareCode {
     public static final int MAX_PLACES = 9;
 
     static final Setting[] SETTINGS = {Setting.SENTRY, Setting.DRIVE_MODE, Setting.CIRCULATION, Setting.REAR_CLIMATE,
-            Setting.HILL_DESCENT, Setting.TAILGATE_LIMIT, Setting.LOW_SPEED_BRAKING, Setting.FRONT_CLIMATE};
+            Setting.HILL_DESCENT, Setting.TAILGATE_LIMIT, Setting.LOW_SPEED_BRAKING, Setting.FRONT_CLIMATE,
+            Setting.PARK_COMFORT};
     static final String[][] VALUES = {{"off", "on"}, {"comfort", "standard", "sport"}, {"auto", "outer", "inner"},
-            {"off", "on"}, {"off", "on"}, null, {"off", "on"}, {"off", "on"}};
+            {"off", "on"}, {"off", "on"}, null, {"off", "on"}, {"off", "on"}, {"off", "on"}};
     static final String[] GEARS = {"P", "R", "N", "D"};
 
     private ShareCode() {

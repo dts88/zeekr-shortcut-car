@@ -24,7 +24,9 @@ public enum Setting {
     LOW_SPEED_BRAKING("low_speed_braking", CarMoves.Target.LOW_SPEED_BRAKING, new String[]{"on", "off"},
             new int[]{1, 0}, Setting.SAFETY),
     FRONT_CLIMATE("front_climate", CarMoves.Target.FRONT_CLIMATE, new String[]{"on", "off"}, new int[]{1, 0},
-            Setting.READ_ONLY);
+            Setting.READ_ONLY),
+    PARK_COMFORT("park_comfort", CarMoves.Target.PARK_COMFORT, new String[]{"on", "off"}, new int[]{1, 0},
+            Setting.PARK_ONLY);
 
     static final int PARK_ONLY = 1;
     static final int WAIT_AVAILABLE = 2;

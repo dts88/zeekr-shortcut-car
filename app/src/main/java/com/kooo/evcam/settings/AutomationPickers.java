@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 final class AutomationPickers {
 
     static final Setting[] STATES = {Setting.FRONT_CLIMATE, Setting.DRIVE_MODE, Setting.CIRCULATION,
-            Setting.REAR_CLIMATE, Setting.HILL_DESCENT, Setting.LOW_SPEED_BRAKING, Setting.SENTRY};
+            Setting.REAR_CLIMATE, Setting.HILL_DESCENT, Setting.LOW_SPEED_BRAKING, Setting.SENTRY, Setting.PARK_COMFORT};
     private static final String[] GEARS = {"P", "R", "D", "N"};
 
     enum ChangeGroup {
@@ -48,7 +48,8 @@ final class AutomationPickers {
         CLIMATE(R.string.smart_button_group_climate, R.string.auto_pick_then_climate_desc,
                 Setting.CIRCULATION, Setting.REAR_CLIMATE),
         BODY(R.string.smart_button_group_body, R.string.auto_pick_then_body_desc, Setting.TAILGATE_LIMIT),
-        SCENES(R.string.smart_button_group_scenes, R.string.auto_pick_then_scenes_desc, Setting.SENTRY);
+        SCENES(R.string.smart_button_group_scenes, R.string.auto_pick_then_scenes_desc, Setting.SENTRY,
+                Setting.PARK_COMFORT);
 
         final int label;
         final int desc;

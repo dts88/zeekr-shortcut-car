@@ -73,6 +73,14 @@
         "on"
       ],
       "readOnly": true
+    },
+    {
+      "no": 8,
+      "key": "park_comfort",
+      "values": [
+        "off",
+        "on"
+      ]
     }
   ],
   "gears": [
@@ -435,6 +443,36 @@
       },
       "code": "1A1G0M020T07000900W12345X2C102131585R743",
       "display": "1A1G 0M02 0T07 0009 00W1 2345 X2C1 0213 1585 R743"
+    },
+    {
+      "name": "挂入 P 挡，电量不低于 40%，不在地点 → 驻车舒享开启",
+      "rule": {
+        "when": {
+          "kind": "gear",
+          "gear": "P"
+        },
+        "if": [
+          {
+            "kind": "battery_at_least",
+            "n": 40
+          },
+          {
+            "kind": "not_in_places",
+            "places": [
+              "place-7f3a"
+            ]
+          }
+        ],
+        "then": [
+          {
+            "setting": "park_comfort",
+            "value": "on"
+          }
+        ],
+        "restore": false
+      },
+      "code": "1G0M040X1C81265",
+      "display": "1G0M 040X 1C81 265"
     }
   ],
   "sameCode": [
@@ -1180,6 +1218,35 @@
           }
         ],
         "restore": true
+      }
+    },
+    {
+      "name": "挂入 P 挡，电量不低于 40%，不在地点 → 驻车舒享开启",
+      "input": "1G0M040X1C81265",
+      "rule": {
+        "when": {
+          "kind": "gear",
+          "gear": "P"
+        },
+        "if": [
+          {
+            "kind": "battery_at_least",
+            "n": 40
+          },
+          {
+            "kind": "not_in_places",
+            "places": [
+              "1"
+            ]
+          }
+        ],
+        "then": [
+          {
+            "setting": "park_comfort",
+            "value": "on"
+          }
+        ],
+        "restore": false
       }
     },
     {

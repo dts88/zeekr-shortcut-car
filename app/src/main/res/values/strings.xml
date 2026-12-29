@@ -192,6 +192,7 @@
     <string name="smart_button_action_theater_driver">观影模式（主驾）</string>
     <string name="smart_button_action_theater_passenger">观影模式（副驾）</string>
     <string name="smart_button_action_camping">露营模式</string>
+    <string name="smart_button_action_park_comfort">驻车舒享</string>
     <string name="smart_button_action_sentry">哨兵模式</string>
     <string name="msg_car_action_unavailable">无法执行「%1$s」</string>
     <string name="msg_car_action_no_change">「%1$s」未生效，此车可能没有该功能</string>
@@ -1407,7 +1408,7 @@
     <string name="auto_pick_get_in_blocked">上车（有关闭安全功能的动作时不能选）</string>
     <string name="auto_pick_then_drive_desc">驾驶模式、陡坡缓降、低速紧急制动</string>
     <string name="auto_pick_then_climate_desc">循环模式、二排空调</string>
-    <string name="auto_pick_then_scenes_desc">哨兵模式</string>
+    <string name="auto_pick_then_scenes_desc">哨兵模式、驻车舒享</string>
 
     <string name="auto_group_places">地点</string>
     <string name="auto_place_here">所在地点：%1$s</string>
@@ -1456,6 +1457,7 @@
     <string name="auto_template_away_unavailable">停在常用地点以外时开启哨兵模式（先在下面的「地点」里添加地点）</string>
 
     <string name="auto_setting_tailgate_limit">尾门开启上限</string>
+    <string name="auto_setting_park_comfort">驻车舒享</string>
     <string name="auto_value_percent">%1$s%%</string>
     <string name="auto_pick_then_body_desc">尾门开启上限</string>
     <string name="auto_tailgate_note">只在 P 挡、尾门关着时调整。调整时车厢后部会传来两声短促的提示音，表示尾门开启上限已调整。结束时不恢复。</string>
