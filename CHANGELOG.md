@@ -13,6 +13,8 @@ Nothing yet.
 
 ## [4.26.1-beta] - 2026-12-29
 
+**Do not update App Lab to 1.0.0.26 or later: you would lose the ability to sideload apps.**
+
 **New since 4.13.9-beta**
 
 - **Places and automation.** Rules of the form when / and / then, with up to 10 places (arriving at, leaving, at or away from a place). Rules can change the drive mode, hill descent control, low-speed emergency braking, air circulation, rear climate, Sentry Mode, the tailgate opening limit and parking comfort. A rule can be shared as a share code or QR code, or shared to zeekr.autos, which receives only the code. Built on Calvin Bui's restore-at-start work.
