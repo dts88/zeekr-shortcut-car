@@ -1874,7 +1874,7 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
     }
 
     private void tagExperimental() {
-        for (String key : new String[] {"pref_info_bar", "cat_smart_buttons", "cat_drive_sound",
+        for (String key : new String[] {"cat_smart_buttons", "cat_drive_sound",
                 "pref_vehicle_status", SentryAlertRows.CATEGORY_KEY}) {
             Preference pref = findPreference(key);
             if (pref != null && getContext() != null) {
