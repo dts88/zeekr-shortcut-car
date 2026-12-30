@@ -100,6 +100,7 @@ public final class ButtonAction {
         all.add(drive("drive_mode_comfort", 0, Signal.DRIVE_MODE_COMFORT, 0, 0));
         all.add(drive("drive_mode_standard", 0, Signal.DRIVE_MODE_STANDARD, 0, 0));
         all.add(drive("drive_mode_sport", 0, Signal.DRIVE_MODE_SPORT, 0, 0));
+        all.add(drive("drive_mode_snow", 0, Signal.DRIVE_MODE_SNOW, 0, 0));
         all.add(drive("drive_mode_up", R.string.smart_button_action_drive_up, 0, 1, 0));
         all.add(drive("drive_mode_down", R.string.smart_button_action_drive_down, 0, -1, 0));
         all.add(car("sport_one_touch", Group.DRIVE, R.string.smart_button_action_sport, CarMoves.saving(CarMoves.sport())));
@@ -247,6 +248,9 @@ public final class ButtonAction {
         }
         if (driveMode == Signal.DRIVE_MODE_SPORT) {
             return R.string.vi_v_drive_sport;
+        }
+        if (driveMode == Signal.DRIVE_MODE_SNOW) {
+            return R.string.vi_v_drive_snow;
         }
         return 0;
     }

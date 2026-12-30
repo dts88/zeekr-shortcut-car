@@ -14,6 +14,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.kooo.evcam.R;
 import com.kooo.evcam.overlay.FloatingAction;
 import com.kooo.evcam.telemetry.Signal;
 
@@ -38,7 +39,7 @@ public class ButtonActionTest {
             assertSame(floating, action.floating);
             assertEquals(0, action.driveMode);
         }
-        assertEquals(1 + FloatingAction.values().length + 3 + 4 + 45, all.size());
+        assertEquals(1 + FloatingAction.values().length + 4 + 4 + 45, all.size());
     }
 
     @Test
@@ -119,10 +120,12 @@ public class ButtonActionTest {
     }
 
     @Test
-    public void driveModesWriteTheThreeKnownValues() {
+    public void driveModesWriteTheKnownValues() {
         assertEquals(Signal.DRIVE_MODE_COMFORT, ButtonAction.fromKey("drive_mode_comfort").driveMode);
         assertEquals(Signal.DRIVE_MODE_STANDARD, ButtonAction.fromKey("drive_mode_standard").driveMode);
         assertEquals(Signal.DRIVE_MODE_SPORT, ButtonAction.fromKey("drive_mode_sport").driveMode);
+        assertEquals(Signal.DRIVE_MODE_SNOW, ButtonAction.fromKey("drive_mode_snow").driveMode);
+        assertEquals(R.string.vi_v_drive_snow, ButtonAction.fromKey("drive_mode_snow").driveModeLabelRes());
         assertNull(ButtonAction.fromKey("drive_mode_sport").floating);
         assertNotNull(ButtonAction.fromKey("lock_footage").floating);
     }
