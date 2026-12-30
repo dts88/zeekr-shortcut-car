@@ -24,6 +24,12 @@ its own previews as a distorted strip. Zeekr Shortcut splits it back into four v
 - **Blind spot view** — the side camera on the center screen or the HUD while the turn signal is on.
 - **Playback** — every camera together, in sync; send a photo or clip to your phone.
 
+Beyond the cameras:
+
+- **Shortcut buttons** — trigger a car action from the on-screen floating button, a smart button, or the X knob: close the doors, take a screenshot, switch drive mode, toggle Sentry Mode, and more. Smart buttons and X knobs are accessories you buy separately.
+- **Places and automation** — rules of the form *when … and … then …*: change the drive mode, climate, Sentry Mode, the tailgate opening limit and more by place, time, battery or gear. A rule can be shared as a code or QR.
+- **Speed limits** — the floating button shows the speed limit of the road you're on, from OpenStreetMap data (Singapore, Malaysia, Hong Kong, New Zealand).
+
 Every feature, setting and tip is described in the **[wiki](../../wiki)**.
 
 ---
