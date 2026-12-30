@@ -21,7 +21,8 @@
       "values": [
         "comfort",
         "standard",
-        "sport"
+        "sport",
+        "snow"
       ]
     },
     {
@@ -473,6 +474,24 @@
       },
       "code": "1G0M040X1C81265",
       "display": "1G0M 040X 1C81 265"
+    },
+    {
+      "name": "上车 → 驾驶模式：雪地",
+      "rule": {
+        "when": {
+          "kind": "get_in"
+        },
+        "if": [],
+        "then": [
+          {
+            "setting": "drive_mode",
+            "value": "snow"
+          }
+        ],
+        "restore": false
+      },
+      "code": "1EC13537",
+      "display": "1EC1 3537"
     }
   ],
   "sameCode": [
@@ -1250,6 +1269,23 @@
       }
     },
     {
+      "name": "上车 → 驾驶模式：雪地",
+      "input": "1EC13537",
+      "rule": {
+        "when": {
+          "kind": "get_in"
+        },
+        "if": [],
+        "then": [
+          {
+            "setting": "drive_mode",
+            "value": "snow"
+          }
+        ],
+        "restore": false
+      }
+    },
+    {
       "name": "照显示的样子打（4 个一组，空一格）",
       "input": "1A1G 0M02 0T07 0009 00W1 2345 X2C1 0213 1585 R743",
       "rule": {
@@ -1467,6 +1503,11 @@
     {
       "name": "挡位 4",
       "input": "1G4C01637",
+      "error": "value"
+    },
+    {
+      "name": "驾驶模式 4",
+      "input": "1EC14507",
       "error": "value"
     },
     {

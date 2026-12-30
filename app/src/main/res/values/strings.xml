@@ -1350,6 +1350,7 @@
     <string name="auto_value_comfort">舒适</string>
     <string name="auto_value_standard">标准</string>
     <string name="auto_value_sport">运动</string>
+    <string name="auto_value_snow">雪地</string>
     <string name="auto_value_auto">自动</string>
     <string name="auto_value_outer">外循环</string>
     <string name="auto_value_inner">内循环</string>

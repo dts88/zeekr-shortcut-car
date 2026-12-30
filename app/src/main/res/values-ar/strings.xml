@@ -1401,6 +1401,7 @@
     <string name="auto_value_comfort">مريح</string>
     <string name="auto_value_standard">قياسي</string>
     <string name="auto_value_sport">رياضي</string>
+    <string name="auto_value_snow">ثلج</string>
     <string name="auto_value_auto">تلقائي</string>
     <string name="auto_value_outer">دوران خارجي</string>
     <string name="auto_value_inner">دوران داخلي</string>
