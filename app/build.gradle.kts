@@ -40,8 +40,8 @@ android {
         applicationId = "io.github.dts88.zeekrshortcut"
         minSdk = 28
         targetSdk = 36
-        versionCode = 399
-        versionName = "4.26.1-beta"
+        versionCode = 400
+        versionName = "4.27.0-alpha"
     }
 
     buildTypes {

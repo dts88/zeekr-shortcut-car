@@ -11,6 +11,12 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.27.0-alpha] - 2026-12-30
+
+- Floating button, smart buttons and Places and automation: Snow added to the drive modes.
+- Speed limits on the floating button: data for New Zealand.
+- The info bar and Vehicle status are no longer marked experimental.
+
 ## [4.26.1-beta] - 2026-12-29
 
 **Do not update App Lab to 1.0.0.26 or later: you would lose the ability to sideload apps.**
