@@ -741,6 +741,17 @@ public class AutomationsTest {
         assertEquals(Signal.DRIVE_MODE_SPORT, (int) w.car.get(Setting.DRIVE_MODE));
     }
 
+    @Test
+    public void snowModeCanBeSet() {
+        FakeWorld w = new FakeWorld();
+        w.rules.add(rule(Trigger.getIn(), Change.of(Setting.DRIVE_MODE, "snow")));
+        w.car.put(Setting.DRIVE_MODE, Signal.DRIVE_MODE_STANDARD);
+        new Automations(w).screenWentLit();
+        w.run(5_000);
+        assertEquals(Collections.singletonList("drive_mode=snow"), w.writes);
+        assertEquals(Signal.DRIVE_MODE_SNOW, (int) w.car.get(Setting.DRIVE_MODE));
+    }
+
     private static final Place HOME = Place.of("home", "家", 10d, 20d, 200);
     private static final double INSIDE = 10.0005;
     private static final double EDGE = 10.0019;

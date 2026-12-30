@@ -12,8 +12,9 @@ import com.kooo.evcam.telemetry.Signal;
 
 public enum Setting {
     SENTRY("sentry", CarMoves.Target.SENTRY, new String[]{"on", "off"}, new int[]{1, 0}, 0),
-    DRIVE_MODE("drive_mode", CarMoves.Target.DRIVE_MODE, new String[]{"comfort", "standard", "sport"},
-            new int[]{Signal.DRIVE_MODE_COMFORT, Signal.DRIVE_MODE_STANDARD, Signal.DRIVE_MODE_SPORT}, Setting.PARK_ONLY),
+    DRIVE_MODE("drive_mode", CarMoves.Target.DRIVE_MODE, new String[]{"comfort", "standard", "sport", "snow"},
+            new int[]{Signal.DRIVE_MODE_COMFORT, Signal.DRIVE_MODE_STANDARD, Signal.DRIVE_MODE_SPORT,
+                    Signal.DRIVE_MODE_SNOW}, Setting.PARK_ONLY),
     CIRCULATION("circulation", CarMoves.Target.CIRCULATION, new String[]{"auto", "outer", "inner"},
             new int[]{CarMoves.CIRCULATION_AUTO, CarMoves.CIRCULATION_OUTER, CarMoves.CIRCULATION_INNER}, 0),
     REAR_CLIMATE("rear_climate", CarMoves.Target.REAR_CLIMATE, new String[]{"on", "off"}, new int[]{1, 0}, 0),

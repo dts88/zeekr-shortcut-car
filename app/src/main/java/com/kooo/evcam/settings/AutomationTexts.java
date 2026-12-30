@@ -66,6 +66,8 @@ final class AutomationTexts {
                 return c.getString(R.string.auto_value_standard);
             case "sport":
                 return c.getString(R.string.auto_value_sport);
+            case "snow":
+                return c.getString(R.string.auto_value_snow);
             case "auto":
                 return c.getString(R.string.auto_value_auto);
             case "outer":
