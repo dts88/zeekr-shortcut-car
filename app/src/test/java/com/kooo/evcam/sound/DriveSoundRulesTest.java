@@ -158,13 +158,12 @@ public class DriveSoundRulesTest {
     }
 
     @Test
-    public void theExteriorVolumeIsReadAsDecibelsUpTo18() {
+    public void theExteriorVolumeIsReadAsDecibelsUpTo3() {
         assertEquals(0f, DriveSoundRules.exteriorDb("0"), 0f);
-        assertEquals(12f, DriveSoundRules.exteriorDb("12"), 0f);
-        assertEquals(18f, DriveSoundRules.exteriorDb("18"), 0f);
-        assertEquals("不超过 18 dB", 18f, DriveSoundRules.exteriorDb("30"), 0f);
+        assertEquals(3f, DriveSoundRules.exteriorDb("3"), 0f);
+        assertEquals("不超过 3 dB", 3f, DriveSoundRules.exteriorDb("18"), 0f);
         assertEquals("不往下压", 0f, DriveSoundRules.exteriorDb("-6"), 0f);
-        assertEquals(12f, DriveSoundRules.exteriorDb(null), 0f);
+        assertEquals(3f, DriveSoundRules.exteriorDb(null), 0f);
     }
 
     @Test

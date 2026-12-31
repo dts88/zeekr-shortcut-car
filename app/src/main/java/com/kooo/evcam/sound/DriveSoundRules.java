@@ -95,12 +95,14 @@ final class DriveSoundRules {
         }
     }
 
+    static final float EXTERIOR_MAX_DB = 3f;
+
     static float exteriorDb(String stored) {
         try {
             float db = Float.parseFloat(stored);
-            return Math.max(0f, Math.min(18f, db));
+            return Math.max(0f, Math.min(EXTERIOR_MAX_DB, db));
         } catch (RuntimeException e) {
-            return 12f;
+            return EXTERIOR_MAX_DB;
         }
     }
 

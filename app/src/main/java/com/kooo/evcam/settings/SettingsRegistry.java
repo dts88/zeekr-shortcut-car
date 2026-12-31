@@ -141,11 +141,9 @@ public final class SettingsRegistry {
             entry(com.kooo.evcam.AppConfig.DRIVE_SOUND_ROUTE_PLAYBACK, "BUS11（外部播放）", R.string.dev_drive_sound_route_playback));
 
     public static final SettingSpec DRIVE_SOUND_EXTERIOR_VOLUME = SettingSpec.of(
-            "drive_sound_exterior_volume", "车外音量", "12",
+            "drive_sound_exterior_volume", "车外音量", "3",
             entry("0", "0 dB"),
-            entry("6", "+6 dB"),
-            entry("12", "+12 dB"),
-            entry("18", "+18 dB"));
+            entry("3", "+3 dB"));
 
     public static final List<SettingSpec> ALL = Collections.unmodifiableList(Arrays.asList(
             RECORDING_MODE,
