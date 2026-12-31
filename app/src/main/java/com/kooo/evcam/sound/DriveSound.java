@@ -66,7 +66,7 @@ public final class DriveSound {
     private volatile boolean cabinView;
     private volatile String outputMode = AppConfig.DRIVE_SOUND_OUTPUT_CABIN;
     private volatile String exteriorRoute = AppConfig.DRIVE_SOUND_ROUTE_NOTIFY;
-    private volatile float exteriorDb = 12f;
+    private volatile float exteriorDb = DriveSoundRules.EXTERIOR_MAX_DB;
     private volatile Run latest;
 
     private DriveSound() {
