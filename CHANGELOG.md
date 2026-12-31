@@ -11,6 +11,10 @@ commit message, not here.
 
 Nothing yet.
 
+## [4.28.0-alpha] - 2026-12-31
+
+- Exterior volume: 0 or +3 dB, +3 dB by default.
+
 ## [4.27.0-alpha] - 2026-12-30
 
 - Floating button, smart buttons and Places and automation: Snow added to the drive modes.
